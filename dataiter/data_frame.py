@@ -783,11 +783,27 @@ class DataFrame(dict):
         return ab.rbind(b.unselect(*conflicts).rename(**renames))
 
     @staticmethod
+    def _as_integer(x):
+        # Return float x as int64 if all values are integers, e.g. IDs upcast
+        # by missing values, which can then be encoded by their range instead
+        # of slow sorting or hashing. Missing values become the maximum + 1,
+        # i.e. one value, last in sort order. Otherwise return None.
+        na = np.isnan(x)
+        valid = x[~na] if na.any() else x
+        if not np.all((np.abs(valid) < 2**62) & (valid == np.trunc(valid))): return None
+        y = np.where(na, 0, x).astype(np.int64)
+        if na.any():
+            y[na] = y[~na].max(initial=-1) + 1
+        return y
+
+    @staticmethod
     def _encode(x, dense=False, ordered=True):
         # Return integer codes for a numeric or datetime x and an upper bound
         # for them, offsetting integers by their minimum and falling back to
         # dense codes for floats or if the range would overflow. If ordered,
         # codes follow the sort order of x.
+        if x.dtype.kind == "f" and (y := DataFrame._as_integer(x)) is not None:
+            x = y
         if not dense and x.dtype.kind in "biumM" and x.dtype != np.uint64 and len(x) > 0:
             x = x.astype(np.int64)
             lo, hi = int(x.min()), int(x.max())
@@ -849,11 +865,8 @@ class DataFrame(dict):
             elif column.is_datetime() or column.is_timedelta():
                 column = column.view(np.int64)
             elif column.is_float():
-                # Integer-valued floats, e.g. IDs upcast by missing values,
-                # can be encoded as integers, which avoids slow sorting.
-                valid = column[~na] if na.any() else column
-                if np.all((np.abs(valid) < 2**62) & (valid == np.trunc(valid))):
-                    column = np.where(na, 0, column).astype(np.int64)
+                if (integer := self._as_integer(column)) is not None:
+                    column = integer
                 else:
                     column = np.unique(column, return_inverse=True)[1]
             column = np.asarray(column)

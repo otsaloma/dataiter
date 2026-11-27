@@ -795,6 +795,13 @@ class TestDataFrame:
         assert a.left_join(b, *by).y.tolist() == [1, None, 2]
         assert b.left_join(a, *by).x.tolist() == [1, 3]
 
+    @pytest.mark.parametrize("offset", [0, 0.5])
+    def test_left_join_by_columns_floats(self, offset):
+        a = DataFrame(i=[1 + offset, np.nan, 3 + offset, -0.0], j=[1, 1, 1, 1])
+        b = DataFrame(i=[np.nan, 3 + offset, 1 + offset, 0.0], j=[1, 1, 1, 1], y=[1, 2, 3, 4])
+        assert a.left_join(b, "i").y.tolist() == [3, None, 2, 4]
+        assert a.left_join(b, "i", "j").y.tolist() == [3, None, 2, 4]
+
     def test_left_join_by_columns_strings(self):
         # Test both self smaller and larger than other.
         a = DataFrame(s=["a", "b", "c"], t=["x", "x", "x"], x=[1, 2, 3])
@@ -1873,6 +1880,12 @@ NULL,2.5,"test",TRUE,2025-01-01
         data = orig.unique()
         assert data.i.tolist() == [0, 2**61, 2**61, 5]
         assert data.k.tolist() == [1, 2, 3, 4]
+
+    @pytest.mark.parametrize("offset", [0, 0.5])
+    def test_unique_by_floats(self, offset):
+        orig = DataFrame(i=[np.nan, 1 + offset, -0.0, np.nan, 1 + offset, 0.0, 2 + offset], x=[1, 2, 3, 4, 5, 6, 7])
+        assert orig.unique("i").x.tolist() == [1, 2, 3, 7]
+        assert orig.modify(j=1).unique("j", "i").x.tolist() == [1, 2, 3, 7]
 
     def test_unique_by_one(self):
         orig = test.data_frame("vehicles.csv")
