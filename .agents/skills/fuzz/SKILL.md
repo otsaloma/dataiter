@@ -80,6 +80,7 @@ tabular data and the `DataFrame` class.
 - Low Carbon London smart meter readings (82.7M-row Parquet subset) and 2013 tariffs
 - MarineCadastre/NOAA AIS vessel positions (US coasts, 2023-07-01 through 2023-07-08)
 - MBTA GTFS schedule
+- MediaWiki history dumps (Finnish and Swedish Wikipedia, all years, 101M events)
 - Meteostat Heathrow daily weather (2011–2014)
 - mledoze/countries (country names, regions and currencies)
 - MovieLens 25M
