@@ -950,42 +950,38 @@ class DataFrame(dict):
         return (large, small) if swap else (small, large)
 
     @staticmethod
+    @deco.release_arrow_memory
+    def _get_join_codes_lookup(a, b):
+        # Return codes for a and b by hashing only the smaller side and looking
+        # up the larger side, rows not found getting -1, which can't match.
+        swap = len(a) > len(b)
+        small, large = (b, a) if swap else (a, b)
+        unique, _, small = util.unique_codes(small)
+        type = pa.large_string() if large.dtype.kind == "T" else None
+        large = pc.index_in(pa.array(np.asarray(large), type=type),
+                            value_set=pa.array(np.asarray(unique), type=type))
+        large = large.fill_null(-1).to_numpy().astype(np.int64)
+        return (large, small) if swap else (small, large)
+
+    @staticmethod
     def _get_join_codes_sparse(codes, n):
         # Return dense codes for sparse integer codes, of which the first n
         # are of self and the rest of other. If one side is much smaller,
-        # hash only it and look up the larger side, rows not found getting
-        # -1, which can't match. Hashing the larger side too would build a
-        # large hash table, slow for many unique values. Otherwise hashing
-        # both sides together is faster.
+        # look it up, as hashing the larger side too would build a large hash
+        # table, slow for many unique values. Otherwise hashing both sides
+        # together is faster.
         if 50 * min(n, len(codes) - n) > max(n, len(codes) - n):
             return util.unique_codes(codes)[2]
-        a, b = codes[:n], codes[n:]
-        swap = len(a) > len(b)
-        small, large = (b, a) if swap else (a, b)
-        unique, _, small = util.unique_codes(small)
-        with util.release_arrow_memory():
-            large = pc.index_in(pa.array(large), value_set=pa.array(unique))
-            large = large.fill_null(-1).to_numpy().astype(np.int64)
-        return np.concatenate([large, small] if swap else [small, large])
+        return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:]))
 
     @staticmethod
-    @deco.release_arrow_memory
     def _get_join_codes_strings(a, b):
         # Return codes for string columns a and b. If one side is much smaller,
-        # hash only it and look up the larger side, rows not found getting a
-        # shared code past the smaller side's, which can't match. Otherwise
-        # hashing both sides together is faster.
+        # look it up, otherwise hashing both sides together is faster.
         if 2 * min(len(a), len(b)) > max(len(a), len(b)):
             codes = util.unique_codes(np.concatenate([a, b]))[2]
             return codes[:len(a)], codes[len(a):]
-        swap = len(a) > len(b)
-        small, large = (b, a) if swap else (a, b)
-        unique, _, small = util.unique_codes(small)
-        type = pa.large_string()
-        large = pc.index_in(pa.array(np.asarray(large), type=type),
-                            value_set=pa.array(np.asarray(unique), type=type))
-        large = large.fill_null(len(unique)).to_numpy().astype(np.int64)
-        return (large, small) if swap else (small, large)
+        return DataFrame._get_join_codes_lookup(a, b)
 
     def _get_join_indices(self, other, by1, by2, multiple="first"):
         # Return aligned indices of rows in self and their matches in other.
