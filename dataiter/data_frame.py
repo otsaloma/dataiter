@@ -429,8 +429,8 @@ class DataFrame(dict):
         >>> data.drop_na("sqft")
         """
         drop = Vector.fast([False], bool).repeat(self.nrow)
-        for colname in colnames or self.colnames:
-            drop = drop | self[colname].is_na()
+        for na in [util.submit(Vector.is_na, self[x]) for x in colnames or self.colnames]:
+            drop = drop | util.result(na)
         return self.filter_out(drop)
 
     @classmethod

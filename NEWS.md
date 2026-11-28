@@ -3,6 +3,7 @@
 - `DataFrame.read_parquet`: Reduce peak memory use, by around 25%
 - `dt.isoyear`: New function to extract the ISO 8601 year matching `dt.isoweek`
 - `row_number`: New window function to number rows within groups
+- Speed up `DataFrame.drop_na` for wide data
 - Speed up joins of a large data frame with a much smaller one
 - Speed up sorting, grouping and ranking by strings with mostly unique values
 - Speed up `Vector.map` with a lookup dict when values repeat
