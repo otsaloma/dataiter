@@ -47,6 +47,7 @@ class TestUtil:
         for x in [np.array([f"user_{x}" for x in rng.integers(0, 50_000, 100_000)], StringDType(na_object="")),
                   pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)]]:
             assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
+            assert np.array_equal(util.argsort_strings(x)[1], np.unique(x, return_inverse=True)[1])
 
     def test_count_digits(self):
         assert util.count_digits(0) == (0, 0)

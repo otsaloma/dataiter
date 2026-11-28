@@ -60,17 +60,6 @@ therein does not need to be any state-of-the-art web app.
 
 Do not complain about these or spend too much time investigating.
 
-- Sorting by `StringDType` columns of nearly unique strings is slow,
-  about 4 s for 7M unique strings. NumPy's string sort is simply slow.
-  `DataFrame.sort` and grouping sort strings via sorted codes
-  (`util.sorted_codes`: hashing with PyArrow, then sorting only unique
-  values), which is fast for repeated strings, but for unique strings
-  adds hashing on top of a full string sort. Rejected alternatives:
-  PyArrow's `sort_indices` (fast only for already sorted data, ~3 s for
-  7M random rows, slower than NumPy for a single numeric key), Numba
-  (doesn't support `StringDType`) and a categorical type or string
-  interning (would need a second string type).
-
 - `DataFrame` methods return new data frames with all columns copied,
   which makes long method chains on large and wide data frames slow,
   e.g. 0.2 s per `modify` for 3.4M rows and 101 columns. This is by

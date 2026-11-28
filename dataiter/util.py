@@ -55,7 +55,7 @@ def argsort(x, *, descending=False):
     # 8- and 16-bit integers get a radix sort. Strings get our own radix sort,
     # which for small data doesn't pay off its overhead, e.g. Arrow conversion.
     if x.dtype.kind == "T" and len(x) >= 10_000 and not descending:
-        return argsort_strings(x)
+        return argsort_strings(x)[0]
     if (len(x) < 50_000 or
         pa.cpu_count() == 1 or
         x.dtype.kind not in "iufmM" or
@@ -68,18 +68,21 @@ def argsort(x, *, descending=False):
     return indices[np.argsort(x[indices], stable=True, descending=descending)]
 
 def argsort_strings(x):
-    # Return np.argsort(x, stable=True) for StringDType x, faster by an MSD
-    # radix sort on the UTF-8 bytes of the strings. NumPy sorts StringDType
-    # with a generic comparison sort, unpacking both strings for each of the
-    # ~n log n comparisons, slow for many unique strings. Bytewise UTF-8 order
-    # equals code point order, which is NumPy's order, so the result is
-    # identical. Missing values in StringDType(na_object="") are "" in Arrow.
+    # Return np.argsort(x, stable=True) and sorted_codes(x) for StringDType x,
+    # faster by an MSD radix sort on the UTF-8 bytes of the strings. NumPy
+    # sorts StringDType with a generic comparison sort, unpacking both strings
+    # for each of the ~n log n comparisons, slow for many unique strings.
+    # Bytewise UTF-8 order equals code point order, which is NumPy's order,
+    # so the result is identical. Missing values in StringDType(na_object="")
+    # are "" in Arrow.
     #
     # Each round builds one uint64 key per row from the next k bytes of the
     # string and sorts rows by it with argsort, which is stable and parallel.
     # Rows tied with a neighbor, whose strings continue past those k bytes, go
     # on to the next round, until no ties remain. Stability of each round
-    # traces the order of rows still tied back to input order.
+    # traces the order of rows still tied back to input order. Rows with equal
+    # keys whose strings end within those k bytes are equal strings, which
+    # gives codes directly, without hashing.
     #
     # Getting bytes of strings via np.strings is slow, Arrow's large_string
     # gives them as one contiguous buffer with int64 offsets. Pad the buffer
@@ -122,8 +125,10 @@ def argsort_strings(x):
 
     # Rows still tied, positions of those rows in order, which are contiguous
     # per tie class, the dense tie class of each and the byte position the
-    # strings are tied up to.
+    # strings are tied up to. Whether the string at each position in order
+    # equals the previous one, set for rows as their ties resolve.
     order = np.arange(len(x))
+    same = np.zeros(len(x), bool)
     rows, slots, classes, pos = order.copy(), order.copy(), None, 0
     while len(rows):
         if classes is None:
@@ -151,6 +156,7 @@ def argsort_strings(x):
         change[1:] = keys[1:] != keys[:-1]
         classes = np.cumsum(change) - 1
         more = (keys & np.uint64(0xFF)) > np.uint64(k)
+        same[slots] = ~change & ~more
         keep = (np.bincount(classes)[classes] > 1) & more
         rows, slots, classes = rows[keep], slots[keep], classes[keep]
         if len(classes):
@@ -158,7 +164,9 @@ def argsort_strings(x):
             change[1:] = classes[1:] != classes[:-1]
             classes = np.cumsum(change) - 1
         pos += k
-    return order
+    codes = np.empty(len(x), np.int64)
+    codes[order] = np.cumsum(~same) - 1
+    return order, codes
 
 def count_digits(value):
     if np.isnan(value): return 0, 0
@@ -334,12 +342,14 @@ def sequencify(value):
     raise ValueError(f"Unexpected type: {type(value)}")
 
 def sorted_codes(x):
-    # Return codes of elements of x as ranks of unique elements in
-    # sorted order. Sorting only unique elements is faster than
-    # sorting all strings, unless all are unique.
+    # Return codes of elements of x as ranks of unique elements in sorted
+    # order. Sorting only unique elements is faster than sorting all, unless
+    # most are unique, for which hashing is slow too, sort strings instead.
+    if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x):
+        return argsort_strings(x)[1]
     unique, _, codes = unique_codes(x)
     rank = np.empty(len(unique), np.int64)
-    rank[np.argsort(unique, stable=True)] = np.arange(len(unique))
+    rank[argsort(unique)] = np.arange(len(unique))
     return rank[codes]
 
 def submit(function, *args, parallel=None):
