@@ -9,7 +9,8 @@ Dataiter's :class:`.DataFrame` is a class for tabular data similar to R's
 under the hood a dictionary of NumPy arrays and thus capable of fast vectorized
 operations. You can consider it to be a light-weight alternative to Pandas with
 a simple and consistent API. Performance-wise Dataiter relies on NumPy and
-PyArrow and is likely to be at best comparable to Pandas.
+PyArrow and is slightly faster than Pandas, but significantly slower than
+Polars.
 
 Additionally Dataiter includes :class:`.ListOfDicts`, a class for manipulating
 hierarchical data, such as from JSON APIs or document databases, and
