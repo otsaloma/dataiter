@@ -1097,12 +1097,11 @@ class Vector(np.ndarray):
             # Sorting only unique values and repeating each by its count
             # is faster than sorting all strings if values repeat.
             unique, _, codes = util.unique_codes(self)
-            order = np.argsort(unique, stable=True)
+            order = util.argsort(unique)
             counts = np.bincount(codes, minlength=len(unique))
             new = np.repeat(unique[order], counts[order]).view(self.__class__)
         else:
-            new = self.copy()
-            np.ndarray.sort(new, stable=True)
+            new = np.take(self, util.argsort(self))
         if dir < 0:
             new = new[::-1]
         na = new.is_na()

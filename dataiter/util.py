@@ -52,7 +52,10 @@ def argsort(x, *, descending=False):
     # Return np.argsort(x, stable=True), for large numeric data faster by
     # sorting slices in parallel threads and then all at once: NumPy's
     # stable sort detects the sorted slices as runs and only merges them.
-    # Strings don't benefit and 8- and 16-bit integers get a radix sort.
+    # 8- and 16-bit integers get a radix sort. Strings get our own radix sort,
+    # which for small data doesn't pay off its overhead, e.g. Arrow conversion.
+    if x.dtype.kind == "T" and len(x) >= 10_000 and not descending:
+        return argsort_strings(x)
     if (len(x) < 50_000 or
         pa.cpu_count() == 1 or
         x.dtype.kind not in "iufmM" or
@@ -63,6 +66,99 @@ def argsort(x, *, descending=False):
                for lo, hi in zip(bounds[:-1], bounds[1:])]
     indices = np.concatenate([lo + f.result() for lo, f in zip(bounds, futures)])
     return indices[np.argsort(x[indices], stable=True, descending=descending)]
+
+def argsort_strings(x):
+    # Return np.argsort(x, stable=True) for StringDType x, faster by an MSD
+    # radix sort on the UTF-8 bytes of the strings. NumPy sorts StringDType
+    # with a generic comparison sort, unpacking both strings for each of the
+    # ~n log n comparisons, slow for many unique strings. Bytewise UTF-8 order
+    # equals code point order, which is NumPy's order, so the result is
+    # identical. Missing values in StringDType(na_object="") are "" in Arrow.
+    #
+    # Each round builds one uint64 key per row from the next k bytes of the
+    # string and sorts rows by it with argsort, which is stable and parallel.
+    # Rows tied with a neighbor, whose strings continue past those k bytes, go
+    # on to the next round, until no ties remain. Stability of each round
+    # traces the order of rows still tied back to input order.
+    #
+    # Getting bytes of strings via np.strings is slow, Arrow's large_string
+    # gives them as one contiguous buffer with int64 offsets. Pad the buffer
+    # with zeros so that reading k bytes from the end of the last string
+    # stays in bounds. Copy both out of Arrow so that its memory can be freed.
+    with release_arrow_memory():
+        array = pa.array(np.asarray(x), pa.large_string())
+        offsets = np.frombuffer(array.buffers()[1], np.int64)[:len(x) + 1].copy()
+        data = np.concatenate([np.frombuffer(array.buffers()[2], np.uint8), np.zeros(8, np.uint8)])
+        del array
+
+    def build_keys(rows, pos, k):
+        # Return the k bytes of strings at rows from byte pos on as a
+        # big-endian integer, zeros past the end of the string, followed by
+        # a byte of remaining bytes, capped at k + 1. That last byte sorts a
+        # string ending within the k bytes before longer ones ("ab" before
+        # "abc"), distinguishes padding from real NULs ("ab" vs. "ab\0") and
+        # tells which strings continue to the next round (value k + 1).
+        start, end = offsets[rows] + pos, offsets[rows + 1]
+        keys = np.zeros(len(rows), np.uint64)
+        for j in range(k):
+            byte = data[start + j]
+            byte[start + j >= end] = 0
+            keys = (keys << np.uint64(8)) | byte
+        remaining = np.clip(end - start, 0, k + 1).astype(np.uint64)
+        return (keys << np.uint64(8)) | remaining
+
+    def build_keys_parallel(rows, pos, k):
+        # Gathering from data is random memory access, which dominates the
+        # time of a round and parallelizes well, as NumPy releases the GIL.
+        # Chunks of less than ~20,000 rows lose to contention for the GIL,
+        # which build_keys holds between its many NumPy calls.
+        chunks = min(pa.cpu_count(), len(rows) // 20_000)
+        if chunks < 2:
+            return build_keys(rows, pos, k)
+        bounds = np.linspace(0, len(rows), chunks + 1).astype(np.int64)
+        futures = [get_executor().submit(build_keys, rows[lo:hi], pos, k)
+                   for lo, hi in zip(bounds[:-1], bounds[1:])]
+        return np.concatenate([f.result() for f in futures])
+
+    # Rows still tied, positions of those rows in order, which are contiguous
+    # per tie class, the dense tie class of each and the byte position the
+    # strings are tied up to.
+    order = np.arange(len(x))
+    rows, slots, classes, pos = order.copy(), order.copy(), None, 0
+    while len(rows):
+        if classes is None:
+            # uint64 is the widest integer NumPy sorts natively, holding 7
+            # bytes of the string and the byte of remaining bytes. 8 bytes of
+            # the string would need the latter as a second key, two sorts.
+            k = 7
+            keys = build_keys_parallel(rows, pos, k)
+        else:
+            # Pack the tie class into the high bits so that one sort of one
+            # key orders rows both by class and within. That leaves fewer
+            # bytes for the string, e.g. for 5M rows, at most 2.5M classes
+            # take 22 bits, leaving 42 bits: 4 bytes of the string and the
+            # byte of remaining bytes. Reserve at least one bit for classes,
+            # as shifting a uint64 by 64 bits is undefined.
+            k = (64 - max(int(classes[-1]).bit_length(), 1)) // 8 - 1
+            keys = (classes.astype(np.uint64) << np.uint64(8 * (k + 1))) | build_keys_parallel(rows, pos, k)
+        # Skip sorting keys already in order, e.g. for a prefix shared within
+        # each tie class, which is common, e.g. URLs or IDs like user_<int>.
+        if classes is None or (keys[1:] < keys[:-1]).any():
+            o = argsort(keys)
+            rows, keys = rows[o], keys[o]
+            order[slots] = rows
+        change = np.ones(len(keys), bool)
+        change[1:] = keys[1:] != keys[:-1]
+        classes = np.cumsum(change) - 1
+        more = (keys & np.uint64(0xFF)) > np.uint64(k)
+        keep = (np.bincount(classes)[classes] > 1) & more
+        rows, slots, classes = rows[keep], slots[keep], classes[keep]
+        if len(classes):
+            change = np.ones(len(classes), bool)
+            change[1:] = classes[1:] != classes[:-1]
+            classes = np.cumsum(change) - 1
+        pos += k
+    return order
 
 def count_digits(value):
     if np.isnan(value): return 0, 0

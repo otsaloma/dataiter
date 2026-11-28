@@ -27,6 +27,7 @@ import pytest
 import sys
 
 from dataiter import util
+from numpy.dtypes import StringDType
 
 class TestUtil:
 
@@ -39,6 +40,13 @@ class TestUtil:
                   rng.integers(0, 2**34, 100_000).astype("datetime64[ms]")]:
             expected = np.argsort(x, stable=True, descending=descending)
             assert np.array_equal(util.argsort(x, descending=descending), expected)
+
+    def test_argsort_strings(self):
+        rng = np.random.default_rng(1)
+        pieces = np.array(["", "a", "b", "ab", "\0", "ä", "😀", "x" * 10], StringDType(na_object=""))
+        for x in [np.array([f"user_{x}" for x in rng.integers(0, 50_000, 100_000)], StringDType(na_object="")),
+                  pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)]]:
+            assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
 
     def test_count_digits(self):
         assert util.count_digits(0) == (0, 0)
