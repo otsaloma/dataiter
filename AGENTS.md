@@ -58,7 +58,9 @@ therein does not need to be any state-of-the-art web app.
 
 ## Known Issues
 
-Do not complain about these or spend too much time investigating.
+Do not complain about these or spend too much time investigating, unless
+I specifically ask you to think outside the box, consider bigger
+changes, for example ideas for further speed-ups.
 
 - `DataFrame` methods copy all columns, making long chains on large,
   wide data slow, e.g. 0.2 s per `modify` for 3.4M rows × 101 columns.
