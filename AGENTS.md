@@ -60,81 +60,48 @@ therein does not need to be any state-of-the-art web app.
 
 Do not complain about these or spend too much time investigating.
 
-- `DataFrame` methods return new data frames with all columns copied,
-  which makes long method chains on large and wide data frames slow,
-  e.g. 0.2 s per `modify` for 3.4M rows and 101 columns. This is by
-  design: it's consistent (no Pandas-style duality of copy-returning and
-  in-place methods), safe (columns are mutable NumPy arrays, so sharing
-  them would leak in-place edits between data frames) and what enables
-  method chaining. Rejected alternative: sharing unchanged columns as
-  read-only with copy-on-write (would prevent in-place edits of
-  columns).
+- `DataFrame` methods copy all columns, making long chains on large,
+  wide data slow, e.g. 0.2 s per `modify` for 3.4M rows × 101 columns.
+  By design: consistent, safe (sharing mutable NumPy arrays would leak
+  in-place edits) and what enables chaining. Rejected: sharing unchanged
+  columns read-only with copy-on-write (prevents in-place edits).
 
-- Ungrouped `DataFrame.aggregate`, `DataFrame.count` and
-  `ListOfDicts.aggregate` return no rows for empty data, unlike e.g.
-  dplyr's `summarise`, which returns one row. This is by design: no
-  data, no rows, and functions are never called on empty data. Many
-  common functions raise for empty input, e.g. `max`, indexing the first
-  element or a weighted average, and others give NumPy warnings, e.g.
-  `mean`, which would break aggregating subsets of data in a loop.
-  Similarly, grouped aggregation of empty data gives float64 columns, as
-  data types can't be known without calling the functions;
-  `DataFrame.rbind` ignores data types of empty data frames to deal with
-  this.
+- Ungrouped `aggregate` and `count` return no rows for empty data,
+  unlike dplyr's `summarise`. By design: functions are never called on
+  empty data, as many raise (`max`, `x[0]`) or warn (`mean`). Grouped
+  aggregation of empty data gives float64 columns, as types can't be
+  known; `DataFrame.rbind` ignores types of empty data frames for this.
 
-- Grouping is supported only by some operations, listed in the
-  docstrings of `DataFrame.group_by` and `ListOfDicts.group_by`, and
-  other operations ignore it. This is by design. Grouped support for
-  further operations should be evaluated on its own merit, not added for
-  completeness or to match what other libraries do.
+- Grouping is supported only by operations listed in the `group_by`
+  docstrings, others ignore it. By design: evaluate grouped support for
+  further operations on its own merit, not for completeness.
 
-- Group columns (`DataFrame`) and keys (`ListOfDicts`) are kept only for
-  the operation immediately following `group_by`, all operations return
-  ungrouped data. This is by design: `group_by` chained immediately
-  before the grouped operation, e.g.
-  `data.group_by(...).aggregate(...)`, is explicit and clear code.
-  Carrying grouping along longer would be concealed state that leads to
-  surprises.
+- Grouping is kept only for the operation immediately following
+  `group_by`, all operations return ungrouped data. By design:
+  `data.group_by(...).aggregate(...)` is explicit, carrying grouping
+  further would be concealed state that leads to surprises.
 
-- NumPy integers can't represent missing values, so operations that
-  introduce missing values upcast integer columns to float64, e.g.
-  `pivot_wider` for missing combinations, `rbind` for missing columns
-  and joins for unmatched rows. Replacing the missing values afterwards,
-  e.g. with `replace_na(x=0)`, keeps the column float64; users can
-  convert back with e.g. `Vector.as_integer`. This is a NumPy
-  limitation, not something we can work around: integers can't always
-  have an integer data type.
+- Operations that introduce missing values upcast integer columns to
+  float64, e.g. `pivot_wider`, `rbind` and joins; `replace_na` keeps
+  them float64, users can convert back with `Vector.as_integer`. A NumPy
+  limitation: integers can't represent missing values.
 
-- NumPy booleans can't represent missing values, so operations that
-  introduce missing values cast boolean columns to object and use
-  `None`. Object columns behave differently from boolean columns, e.g.
-  `di.sum` and `di.mean` reject them. Users can explicitly convert to
-  float with `Vector.as_float`, using 0.0 for false, 1.0 for true and
-  NaN for missing values. This conversion is left to users. This is a
-  NumPy limitation, not something for us to fix: booleans can't always
-  have a boolean data type.
+- Operations that introduce missing values cast boolean columns to
+  object with `None`, which e.g. `di.sum` and `di.mean` reject. Users
+  can convert explicitly with `Vector.as_float` (NaN for missing). A
+  NumPy limitation: booleans can't represent missing values.
 
 - Nanosecond datetimes and timedeltas are rare and not expected to work
-  fully. Python's datetime and timedelta don't support nanoseconds, so
-  NumPy converts such values to int when casting to object, breaking
-  e.g. `tolist`, `dt` functions and aggregation. `from_arrow` (used by
-  `read_csv` and `read_parquet`) and `from_pandas` convert nanoseconds
-  to microseconds unless explicitly requested. Elsewhere, convert to
-  microseconds before any operation that could break with nanoseconds.
-  Losing nanosecond precision in any operation or I/O round-trip is
-  fine, don't try to preserve it.
+  fully: NumPy casts them to int for object, e.g. in `tolist`. Readers
+  and aggregation convert to microseconds; elsewhere, do so before any
+  operation that would break. Losing nanosecond precision is fine.
 
-- Datetime and timedelta results of `mean`, `median` and `quantile` keep
-  the unit of the input, rounded, e.g. the mean of 1 and 2 days
-  (`timedelta64[D]`) is 2 days, not 1.5 days. This is by design and
-  matches NumPy, which also keeps the unit (but truncates). Promoting to
-  a finer unit would turn e.g. mean dates into datetimes. Users can cast
-  to a finer unit before aggregating.
+- `mean`, `median` and `quantile` of datetimes and timedeltas keep the
+  input unit, rounded, e.g. the mean of 1 and 2 days (`timedelta64[D]`)
+  is 2 days. By design, matching NumPy (which truncates); a finer unit
+  would turn mean dates into datetimes. Users can cast before.
 
-- CSV is an inherently lossy format, not everything survives a
-  `write_csv`-`read_csv` round-trip. Examples: a missing value in a
-  one-column data frame is written as an empty line, which `read_csv`
-  skips, and timedeltas are written as text, which `read_csv` can't
-  parse back, even with `dtypes`. Do not try to make everything survive.
-  Users can be expected to be aware of this and to use NPZ or Parquet
-  when they need a lossless round-trip.
+- CSV is lossy, not everything survives a `write_csv`-`read_csv`
+  round-trip, e.g. missing values in a one-column data frame (empty
+  lines are skipped) or timedeltas (written as text). Don't try to fix
+  this, users can use NPZ or Parquet for lossless round-trips.
