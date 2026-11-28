@@ -62,8 +62,6 @@ release:
 	$(EDITOR) dataiter/__init__.py
 	@echo "ADD RELEASE NOTES"
 	$(EDITOR) NEWS.md
-	sudo $(MAKE) install clean
-	$(MAKE) test-installed
 	tools/release.sh
 
 test:

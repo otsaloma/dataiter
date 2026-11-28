@@ -1,4 +1,4 @@
-# PENDING: Dataiter 2.2
+# 2026-11-28: Dataiter 2.2
 
 - `DataFrame.drop_na`: Speed up for wide data
 - `DataFrame.read_parquet`: Reduce peak memory use, by around 25%
