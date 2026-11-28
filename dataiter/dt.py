@@ -303,6 +303,11 @@ def isoformat(x):
     out[na] = dtypes.string.na_object
     return out
 
+def _iso_thursday(x):
+    # ISO week and year are those of the Thursday of the same Monday-start week.
+    x = x.astype("datetime64[D]")
+    return x - ((x.astype(int) + 3) % 7).astype("timedelta64[D]") + np.timedelta64(3, "D")
+
 def isoweek(x):
     """
     Extract ISO 8601 week from datetime `x`.
@@ -318,19 +323,6 @@ def isoweek(x):
         return (thursday - thursday.astype("datetime64[Y]").astype("datetime64[D]")).astype(int) // 7 + 1
     return _pull_int(x, f)
 
-def isoyear(x):
-    """
-    Extract ISO 8601 week-numbering year from datetime `x`.
-
-    This is the year that :func:`isoweek` belongs to, which differs from
-    :func:`year` for some days around New Year.
-
-    >>> x = dt.new(["2019-12-30"])
-    >>> dt.year(x)
-    >>> dt.isoyear(x)
-    """
-    return _pull_int(x, lambda y: _iso_thursday(y).astype("datetime64[Y]").astype(int) + 1970)
-
 def isoweekday(x):
     """
     Extract day of the week from datetime `x`.
@@ -344,6 +336,19 @@ def isoweekday(x):
     >>> dt.isoweekday(x)
     """
     return weekday(x) + 1
+
+def isoyear(x):
+    """
+    Extract ISO 8601 week-numbering year from datetime `x`.
+
+    This is the year that :func:`isoweek` belongs to, which differs from
+    :func:`year` for some days around New Year.
+
+    >>> x = dt.new(["2019-12-30"])
+    >>> dt.year(x)
+    >>> dt.isoyear(x)
+    """
+    return _pull_int(x, lambda y: _iso_thursday(y).astype("datetime64[Y]").astype(int) + 1970)
 
 def microsecond(x):
     """
@@ -410,11 +415,6 @@ def _parse_unit(unit):
     if not found or n < 1:
         raise ValueError(f"Bad {unit=}")
     return n, found[0]
-
-def _iso_thursday(x):
-    # ISO week and year are those of the Thursday of the same Monday-start week.
-    x = x.astype("datetime64[D]")
-    return x - ((x.astype(int) + 3) % 7).astype("timedelta64[D]") + np.timedelta64(3, "D")
 
 @_vectorized_datetime
 def _pull_int(x, function):
