@@ -127,6 +127,7 @@ tabular data and the `DataFrame` class.
 - US flights
 - USGS earthquake catalog (2016–2025 events, M6+ GeoJSON, contributors)
 - Wikipedia clickstream
+- Wikipedia pageview_complete daily user dumps (2024-11-04 and 2024-11-05), Wikimedia sitematrix API JSON
 - World Bank country population (datasets/population on GitHub)
 
 When done, add the datasets you used to the above list in this file
