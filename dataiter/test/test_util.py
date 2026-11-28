@@ -49,20 +49,6 @@ class TestUtil:
             assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
             assert np.array_equal(util.argsort_strings(x)[1], np.unique(x, return_inverse=True)[1])
 
-    def test_count_digits(self):
-        assert util.count_digits(0) == (0, 0)
-        assert util.count_digits(0.1) == (0, 1)
-        assert util.count_digits(1.000) == (1, 0)
-        assert util.count_digits(123.456) == (3, 3)
-        assert util.count_digits(1e-1) == (0, 1)
-        assert util.count_digits(1e-10) == (0, 10)
-        assert util.count_digits(-0.1) == (0, 1)
-        assert util.count_digits(-123.456) == (3, 3)
-
-    def test_count_digits_special(self):
-        assert util.count_digits(np.nan) == (0, 0)
-        assert util.count_digits(math.inf) == (0, 0)
-
     def test_format_floats_1(self):
         a = [1/1000000000, 1/1000000, 1/1000, np.nan]
         b = ["1e-09", "1e-06", "1e-03", "nan"]

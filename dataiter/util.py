@@ -168,14 +168,6 @@ def argsort_strings(x):
     codes[order] = np.cumsum(~same) - 1
     return order, codes
 
-def count_digits(value):
-    if np.isnan(value): return 0, 0
-    if math.isinf(value): return 0, 0
-    parts = np.format_float_positional(abs(value)).split(".")
-    n = len(parts[0].lstrip("0"))
-    m = len(parts[1].rstrip("0"))
-    return n, m
-
 def format_alias_doc(alias, target):
     return (f"{target.__doc__}\n\n{' '*8}"
             f".. note:: :func:`{alias.__name__}` is a convenience "
