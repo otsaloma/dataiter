@@ -1,3 +1,4 @@
+
 ---
 name: fuzz
 description: End-to-end fuzzing of dataiter — work independently 30–60
@@ -12,10 +13,10 @@ science and data engineering with dataiter, including joins, filtering
 etc. Like fuzzing, but end-to-end: do realistic full tasks, such as
 calculating dashboard-type figures from raw data, not isolated little
 operations. Download some suitable data from the internet. Keep a record
-of any API surprises, broken functionality, complicated operations and
-slow operations. Then write your findings as numbered items into
-`ISSUES.md` and present them to me, and we'll see if there's something
-in dataiter that we should fix.
+of any API surprises, broken functionality, complicated operations, slow
+operations and excessive peak memory use. Then write your findings as
+numbered items into `ISSUES.md` and present them to me, and we'll see if
+there's something in dataiter that we should fix.
 
 Regarding API surprises, note that Pandas is a pile of shit and our goal
 is not to clone Pandas. Compare broadly across data frame
@@ -30,6 +31,11 @@ test other kind of data as well to make sure your suggestion would not
 introduce regressions elsewhere. For example, if you find a join slow
 for wide data with multiple integer join keys, test your suggestion also
 for long data, string keys, datetime keys, single keys etc.
+
+Regarding peak memory use, note that 2–3x is normal as per our API
+design of returning copies as well as some parallel operations and
+possibly delayed Arrow memory release. Anything over 3x is a candidate
+to check if it's really necessary or could be avoided.
 
 Only list findings that your analysis code itself hit, not ones from
 artificial benchmarks or probes written afterwards, and only ones for
