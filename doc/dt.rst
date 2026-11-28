@@ -11,6 +11,7 @@ datetime arithmetic and are fast. :func:`~dataiter.dt.from_string` and
 module, calling it once per unique value where possible, which is fast when
 values repeat, but slow for many unique values.
 
+:func:`~dataiter.dt.convert_timezone`
 :func:`~dataiter.dt.day`
 :func:`~dataiter.dt.day_of_year`
 :func:`~dataiter.dt.floor`

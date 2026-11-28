@@ -31,6 +31,38 @@ NaT = np.datetime64("NaT", "D")
 
 class TestDT:
 
+    def test_convert_timezone(self):
+        # Clocks were turned back from 02:00 to 01:00 on 2024-11-03.
+        a = dt.new(["2024-11-03T05:30:00", "2024-11-03T06:30:00", "2024-11-05T23:00:00", NaT])
+        b = dt.convert_timezone(a, "UTC", "America/New_York")
+        assert b.dtype == np.dtype("datetime64[s]")
+        assert b.tolist() == [
+            datetime.datetime(2024, 11, 3, 1, 30),
+            datetime.datetime(2024, 11, 3, 1, 30),
+            datetime.datetime(2024, 11, 5, 18, 0),
+            None,
+        ]
+
+    def test_convert_timezone_date(self):
+        a = dt.new(["2024-07-01"])
+        b = dt.convert_timezone(a, "Asia/Kolkata", "UTC")
+        assert b.tolist() == [datetime.datetime(2024, 6, 30, 18, 30)]
+
+    def test_convert_timezone_errors_replace(self):
+        a = dt.new(["2024-11-03T01:30:00", "2024-03-10T02:30:00", "2024-07-01T12:00:00"])
+        b = dt.convert_timezone(a, "America/New_York", "UTC", errors="replace")
+        assert b.tolist() == [None, None, datetime.datetime(2024, 7, 1, 16, 0)]
+
+    def test_convert_timezone_errors_strict(self):
+        for x in ["2024-11-03T01:30:00", "2024-03-10T02:30:00"]:
+            with pytest.raises(ValueError):
+                dt.convert_timezone(dt.new([x]), "America/New_York", "UTC")
+
+    def test_convert_timezone_scalar(self):
+        x = np.datetime64("2024-07-01T12:00:00.123")
+        y = dt.convert_timezone(x, "Europe/Helsinki", "America/New_York")
+        assert y == np.datetime64("2024-07-01T05:00:00.123")
+
     def test_day(self):
         a = dt.new(["2022-10-15", NaT])
         assert dt.day(a).tolist() == [15, None]

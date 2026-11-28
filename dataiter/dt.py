@@ -23,6 +23,8 @@
 import datetime
 import functools
 import numpy as np
+import pyarrow as pa
+import pyarrow.compute as pc
 import re
 
 from dataiter import dtypes
@@ -40,6 +42,41 @@ def _vectorized_datetime(function):
             raise TypeError(f"Expected datetime, got {_type_label(x)}")
         return function(x, *args, **kwargs)
     return wrapper
+
+@_vectorized_datetime
+def convert_timezone(x, current, to, *, errors="strict"):
+    """
+    Return datetime `x` converted from timezone `current` to `to`.
+
+    Datetimes don't carry a timezone, `current` is the one `x` is in, e.g.
+    ``"UTC"`` for data read with UTC offsets. Timezones are IANA names, e.g.
+    ``"America/New_York"``, and conversions follow their daylight saving time.
+    The data type is that of `x`, or seconds if coarser.
+
+    Around daylight saving time transitions, local times can be ambiguous,
+    occurring twice as clocks are turned back, or nonexistent, skipped as
+    clocks are turned forward. `errors` determines how to handle those in
+    `current`: ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace
+    them with missing values.
+
+    >>> x = dt.new(["2024-11-05T23:00:00"])
+    >>> dt.convert_timezone(x, "UTC", "America/New_York")
+    """
+    if errors not in ["strict", "replace"]:
+        raise ValueError(f"Bad {errors=}")
+    unit = np.datetime_data(x.dtype)[0]
+    if unit not in ["s", "ms", "us", "ns"]:
+        x, unit = x.astype("datetime64[s]"), "s"
+    def convert(choose):
+        with util.release_arrow_memory():
+            y = pc.assume_timezone(pa.array(np.asarray(x)), current, ambiguous=choose, nonexistent=choose)
+            return pc.local_timestamp(y.cast(pa.timestamp(unit, to))).to_numpy(zero_copy_only=False)
+    if errors == "strict":
+        return Vector.fast(convert("raise"), x.dtype)
+    # Ambiguous and nonexistent times are the ones
+    # for which the earliest and latest choices differ.
+    earliest, latest = convert("earliest"), convert("latest")
+    return Vector.fast(np.where(earliest == latest, earliest, np.datetime64("NaT", unit)), x.dtype)
 
 def day(x):
     """

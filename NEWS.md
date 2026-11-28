@@ -2,6 +2,7 @@
 
 - `DataFrame.drop_na`: Speed up for wide data
 - `DataFrame.read_parquet`: Reduce peak memory use, by around 25%
+- `dt.convert_timezone`: New function to convert datetimes between timezones
 - `dt.isoyear`: New function to extract the ISO 8601 year matching `dt.isoweek`
 - `row_number`: New window function to number rows within groups
 - `Vector.map`: Speed up using a lookup dict

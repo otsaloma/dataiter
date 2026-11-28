@@ -124,6 +124,7 @@ class DtProxy:
     def __init__(self, vector):
         self._vector = vector
 
+    convert_timezone = dt_method("convert_timezone")
     day = dt_method("day")
     day_of_year = dt_method("day_of_year")
     floor = dt_method("floor")
