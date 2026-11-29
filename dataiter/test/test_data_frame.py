@@ -1234,6 +1234,41 @@ class TestDataFrame:
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_csv(path, select=["x_*"])
 
+    def test_read_csv_directory(self, tmp_path):
+        (tmp_path / "1.csv").write_text("a,b\n1,x\n2,y\n", "utf-8")
+        (tmp_path / "2.csv").write_text("a,b\n3,z\n", "utf-8")
+        (tmp_path / "3.txt").write_text("a,b\n4,w\n", "utf-8")
+        data = DataFrame.read_csv(tmp_path)
+        assert data == DataFrame(a=[1, 2, 3], b=["x", "y", "z"])
+
+    def test_read_csv_glob(self, tmp_path):
+        (tmp_path / "1.csv").write_text("a,b\n1,x\n2,\n", "utf-8")
+        (tmp_path / "2.csv").write_text("a,b\n3.5,\n", "utf-8")
+        (tmp_path / "3.csv").write_text("a,c\n4,w\n", "utf-8")
+        data = DataFrame.read_csv(tmp_path / "*.csv")
+        assert data.a.tolist() == [1, 2, 3.5, 4]
+        assert data.b.tolist() == ["x", None, None, None]
+        assert data.c.tolist() == [None, None, None, "w"]
+        with pytest.raises(FileNotFoundError, match="No files match"):
+            DataFrame.read_csv(tmp_path / "*.tsv")
+
+    def test_read_csv_glob_incompatible(self, tmp_path):
+        (tmp_path / "1.csv").write_text("a\n2024-01-01\n", "utf-8")
+        (tmp_path / "2.csv").write_text("a\n2024-01-01T12:00:00\n", "utf-8")
+        data = DataFrame.read_csv(tmp_path / "*.csv")
+        assert data.a.is_datetime()
+        assert data.a.tolist() == [datetime.datetime(2024, 1, 1), datetime.datetime(2024, 1, 1, 12)]
+        (tmp_path / "3.csv").write_text("a\nx\n", "utf-8")
+        with pytest.raises(TypeError, match="Can't combine column 'a'"):
+            DataFrame.read_csv(tmp_path / "*.csv")
+
+    def test_read_csv_glob_error(self, tmp_path):
+        (tmp_path / "1.csv").write_text("a,b\n1,2\n", "utf-8")
+        (tmp_path / "2.csv").write_text("a,b\n1,2,3\n", "utf-8")
+        with pytest.raises(pa.ArrowInvalid) as error:
+            DataFrame.read_csv(tmp_path / "*.csv")
+        assert str(tmp_path / "2.csv") in "".join(error.value.__notes__)
+
     def test_read_csv_dtypes(self):
         path = test.get_data_path("vehicles.csv")
         dtypes = {"make": object, "model": object}

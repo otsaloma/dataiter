@@ -1583,7 +1583,11 @@ class DataFrame(dict):
         """
         Return a new data frame from CSV file `path`.
 
-        Will automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
+        `path` can also be a directory or a glob pattern, e.g.
+        ``"data/*.csv"``, to read multiple files into one data frame. For a
+        directory, files ending in ``.csv`` are read. Will automatically
+        decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
+
         `quote` is the character used to quote values, ``None`` to disable
         quoting. `header` is whether the first row contains column names.
         `colnames` is an optional list of column names to use instead of those
@@ -1601,6 +1605,13 @@ class DataFrame(dict):
         UTC.
         """
         na = [na] if isinstance(na, str) else list(na)
+        if Path(path).is_dir():
+            path = Path(glob.escape(str(path))) / "*.csv"
+        paths = [path]
+        if not Path(path).exists() and util.is_glob(str(path)):
+            paths = sorted(glob.glob(str(path), recursive=True))
+            if not paths:
+                raise FileNotFoundError(f"No files match {str(path)!r}")
         # Strings need to be requested already at parse time,
         # otherwise e.g. leading zeros would be lost to type guessing.
         column_types = {k: pa.string() for k, v in dtypes.items() if Vector.fast([], v).is_string()}
@@ -1616,7 +1627,7 @@ class DataFrame(dict):
             names = colnames
             if not names:
                 # Get column names to match select against by parsing only the first block.
-                with util.xopen(path, "rb") as f:
+                with util.xopen(paths[0], "rb") as f:
                     names = csv.open_csv(f, read_options=read_options, parse_options=parse_options).schema.names
                 names = names if header else util.generate_colnames(len(names))
             select = util.glob_all(select, names)
@@ -1626,36 +1637,55 @@ class DataFrame(dict):
             to_arrow = {x: f"f{names.index(x)}" for x in [*select, *column_types] if x in names}
             select = [to_arrow.get(x, x) for x in select]
             column_types = {to_arrow.get(k, k): v for k, v in column_types.items()}
-        with util.xopen(path, "rb") as f:
-            table = csv.read_csv(
-                f,
-                read_options=read_options,
-                parse_options=parse_options,
-                convert_options=csv.ConvertOptions(include_columns=select,
-                                                   column_types=column_types,
-                                                   null_values=csv.ConvertOptions().null_values + na))
+        convert_options = csv.ConvertOptions(include_columns=select,
+                                             column_types=column_types,
+                                             null_values=csv.ConvertOptions().null_values + na)
 
-        if not header and not colnames:
-            # Translate pyarrow's f0, f1, ... back to our generated column names.
-            indices = [int(x[1:]) for x in table.column_names]
-            names = util.generate_colnames(max(indices, default=-1) + 1)
-            table = table.rename_columns([names[i] for i in indices])
-        for name in table.column_names:
-            # Non-ISO dates, e.g. YYYYMMDD, are parsed as numbers,
-            # which NumPy would cast to datetimes as offsets from epoch.
-            if (name in dtypes and
-                Vector.fast([], dtypes[name]).is_datetime() and
-                (pa.types.is_integer(table[name].type) or pa.types.is_floating(table[name].type))):
-                raise ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}, expected ISO 8601 text, "
-                                 "read as string and use dt.from_string with a format, e.g. '%Y%m%d'")
-        for i, column in enumerate(table.columns):
-            if na and (pa.types.is_string(column.type) or pa.types.is_large_string(column.type)):
-                # pyarrow's strings_can_be_null would apply also the default
-                # null_values to strings, so handle our na values separately.
-                missing = pc.is_in(column, pa.array(na, column.type))
-                column = pc.if_else(missing, pa.scalar(None, column.type), column)
-                table = table.set_column(i, table.column_names[i], column)
-        return cls.from_arrow(table, dtypes=dtypes)
+        def read(path):
+            try:
+                with util.xopen(path, "rb") as f:
+                    return csv.read_csv(f,
+                                        read_options=read_options,
+                                        parse_options=parse_options,
+                                        convert_options=convert_options)
+            except Exception as error:
+                if len(paths) > 1:
+                    error.add_note(f"File: {path}")
+                raise
+
+        def to_data_frame(table):
+            if not header and not colnames:
+                # Translate pyarrow's f0, f1, ... back to our generated column names.
+                indices = [int(x[1:]) for x in table.column_names]
+                names = util.generate_colnames(max(indices, default=-1) + 1)
+                table = table.rename_columns([names[i] for i in indices])
+            for name in table.column_names:
+                # Non-ISO dates, e.g. YYYYMMDD, are parsed as numbers,
+                # which NumPy would cast to datetimes as offsets from epoch.
+                if (name in dtypes and
+                    Vector.fast([], dtypes[name]).is_datetime() and
+                    (pa.types.is_integer(table[name].type) or pa.types.is_floating(table[name].type))):
+                    raise ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}, expected ISO 8601 text, "
+                                     "read as string and use dt.from_string with a format, e.g. '%Y%m%d'")
+            for i, column in enumerate(table.columns):
+                if na and (pa.types.is_string(column.type) or pa.types.is_large_string(column.type)):
+                    # pyarrow's strings_can_be_null would apply also the default
+                    # null_values to strings, so handle our na values separately.
+                    missing = pc.is_in(column, pa.array(na, column.type))
+                    column = pc.if_else(missing, pa.scalar(None, column.type), column)
+                    table = table.set_column(i, table.column_names[i], column)
+            return cls.from_arrow(table, dtypes=dtypes)
+
+        # Combine files in Arrow to convert to NumPy only once,
+        # which for many small files is much faster than rbind.
+        tables = list(util.get_executor().map(read, paths))
+        try:
+            table = pa.concat_tables(tables, promote_options="permissive")
+        except pa.ArrowTypeError:
+            # Arrow can't combine e.g. dates and datetimes, which rbind can.
+            data = [to_data_frame(x) for x in tables]
+            return data[0].rbind(*data[1:])
+        return to_data_frame(table)
 
     @classmethod
     @deco.release_arrow_memory

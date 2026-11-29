@@ -1,3 +1,7 @@
+# PENDING: Dataiter 2.3
+
+- `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
+
 # 2026-11-28: Dataiter 2.2
 
 - `DataFrame.drop_na`: Speed up for wide data
