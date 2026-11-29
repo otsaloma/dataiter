@@ -119,7 +119,8 @@ skill](.agents/skills/speed-comparison/SKILL.md).
   vs. 0.8 s. This dominates the clickstream analysis.
 
 - Reading many small files is slow in Dataiter and Pandas, which read
-  each file separately, while Polars reads a glob in parallel.
+  each file separately, while Polars reads a glob in parallel. (fixed
+  since in [152db58](https://github.com/otsaloma/dataiter/commit/152db58))
 
 - Polars is six to seven times faster than Dataiter and Pandas, largely
   thanks to multi-threading.
