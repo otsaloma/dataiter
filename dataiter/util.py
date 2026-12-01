@@ -62,9 +62,9 @@ def argsort(x, *, descending=False):
         x.dtype.kind in "iu" and x.dtype.itemsize <= 2):
         return np.argsort(x, stable=True, descending=descending)
     bounds = np.linspace(0, len(x), pa.cpu_count() + 1).astype(np.int64)
-    futures = [get_executor().submit(np.argsort, x[lo:hi], stable=True, descending=descending)
+    futures = [submit(lambda x: np.argsort(x, stable=True, descending=descending), x[lo:hi], parallel=True)
                for lo, hi in zip(bounds[:-1], bounds[1:])]
-    indices = np.concatenate([lo + f.result() for lo, f in zip(bounds, futures)])
+    indices = np.concatenate([lo + result(f) for lo, f in zip(bounds, futures)])
     return indices[np.argsort(x[indices], stable=True, descending=descending)]
 
 def argsort_strings(x):
@@ -119,9 +119,9 @@ def argsort_strings(x):
         if chunks < 2:
             return build_keys(rows, pos, k)
         bounds = np.linspace(0, len(rows), chunks + 1).astype(np.int64)
-        futures = [get_executor().submit(build_keys, rows[lo:hi], pos, k)
+        futures = [submit(build_keys, rows[lo:hi], pos, k, parallel=True)
                    for lo, hi in zip(bounds[:-1], bounds[1:])]
-        return np.concatenate([f.result() for f in futures])
+        return np.concatenate([result(f) for f in futures])
 
     # Rows still tied, positions of those rows in order, which are contiguous
     # per tie class, the dense tie class of each and the byte position the
@@ -222,16 +222,12 @@ def generate_colnames(n):
     return list(itertools.islice(yield_colnames(), n))
 
 @functools.cache
-def get_executor(nesting=0):
+def get_executor():
     # Size like Arrow's thread pool, which users can limit with environment
     # variables OMP_NUM_THREADS and OMP_THREAD_LIMIT or pa.set_cpu_count.
-    # A task can submit further tasks of lower nesting and wait for them,
-    # e.g. encoding columns, which can sort in parallel. In the same pool,
-    # all threads could end up waiting, none left to run those tasks.
-    # Call without argument for nesting 0, see functools.cache.
-    return ThreadPoolExecutor(pa.cpu_count(), thread_name_prefix=f"dataiter-{nesting}")
+    return ThreadPoolExecutor(pa.cpu_count(), thread_name_prefix="dataiter")
 
-# Threads don't survive fork, a child needs its own executors.
+# Threads don't survive fork, a child needs its own executor.
 if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=get_executor.cache_clear)
 
@@ -325,7 +321,14 @@ def release_arrow_memory():
 
 def result(value):
     # Return the result of a future from submit, other values as is.
-    return value.result() if isinstance(value, Future) else value
+    # Run a future not yet started in this thread instead of waiting for it,
+    # like work stealing, so that tasks can submit tasks of their own and wait
+    # for them, without all threads ending up waiting, none left to run them.
+    if not isinstance(value, Future):
+        return value
+    if value.cancel():
+        return value.call()
+    return value.result()
 
 def sequencify(value):
     if isinstance(value, (np.ndarray, list, tuple)):
@@ -348,7 +351,7 @@ def sorted_codes(x):
     rank[argsort(unique)] = np.arange(len(unique))
     return rank[codes]
 
-def submit(function, *args, parallel=None, nesting=0):
+def submit(function, *args, parallel=None):
     # Return a future of function called with args, run in a thread, or the
     # result directly if the largest array in args, e.g. a column or indices,
     # is too small for threads to pay off. NumPy releases the GIL for most
@@ -356,13 +359,15 @@ def submit(function, *args, parallel=None, nesting=0):
     # especially wide data frames of numbers. For strings, np.take releases
     # the GIL, but indexing x[indices] doesn't, so use np.take for reordering.
     # Pass parallel to skip the size check, which is slow for many args.
-    # Pass nesting if function submits tasks of its own, see get_executor.
+    # Wait for the future with result, not Future.result, see result.
     # See deco.new_from_parallel_generator.
     if parallel is None:
         parallel = max((len(x) for x in args if isinstance(x, np.ndarray)), default=0) >= 50_000
     if not parallel:
         return function(*args)
-    return (get_executor(nesting) if nesting else get_executor()).submit(function, *args)
+    future = get_executor().submit(function, *args)
+    future.call = functools.partial(function, *args)
+    return future
 
 def unique_codes(x):
     # Return unique elements of x, indices of their first occurrences and

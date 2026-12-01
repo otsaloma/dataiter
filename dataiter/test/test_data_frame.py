@@ -346,11 +346,11 @@ class TestDataFrame:
 
     def test_count_parallel(self):
         # Columns are encoded in threads, which sort unique strings in further
-        # threads. With only one small pool for both, this would hang.
+        # threads. With a small pool, all threads could end up waiting.
         rng = np.random.default_rng(0)
         data = DataFrame(**{x: rng.integers(0, 100_000, 100_000).astype(str).astype(di.dtypes.string) for x in "abcd"})
-        pools = [ThreadPoolExecutor(2), ThreadPoolExecutor(2)]
-        with patch("dataiter.util.get_executor", lambda nesting=0: pools[nesting]):
+        pool = ThreadPoolExecutor(2)
+        with patch("dataiter.util.get_executor", lambda: pool):
             stat = data.count("a", "b", "c", "d")
         expected = sorted(collections.Counter(zip(*[data[x].tolist() for x in "abcd"])).items())
         assert list(zip(stat.a, stat.b, stat.c, stat.d)) == [x for x, n in expected]

@@ -877,7 +877,7 @@ class DataFrame(dict):
 
         # Columns can be encoded in parallel, even strings, for which NumPy
         # serializes access to each array, but not separate arrays.
-        columns = [util.submit(encode, self[x], nesting=1) for x in colnames]
+        columns = [util.submit(encode, self[x]) for x in colnames]
         key = self._get_codes([util.result(x) for x in columns])
         if key.max(initial=0) < 2**16:
             # Stable sort of 16-bit integers is a radix sort, much faster.
@@ -2055,7 +2055,7 @@ class DataFrame(dict):
         if any(x not in [1, -1] for x in colname_dir_pairs.values()):
             raise ValueError("dir should be 1 or -1")
         # Columns can be encoded in parallel, see _get_groups.
-        keys = [util.submit(sort_key, self[x], dir, nesting=1) for x, dir in colname_dir_pairs.items()]
+        keys = [util.submit(sort_key, self[x], dir) for x, dir in colname_dir_pairs.items()]
         keys = [util.result(x) for x in keys]
         combined = combine(keys)
         if combined is not None:
