@@ -222,12 +222,16 @@ def generate_colnames(n):
     return list(itertools.islice(yield_colnames(), n))
 
 @functools.cache
-def get_executor():
+def get_executor(nesting=0):
     # Size like Arrow's thread pool, which users can limit with environment
     # variables OMP_NUM_THREADS and OMP_THREAD_LIMIT or pa.set_cpu_count.
-    return ThreadPoolExecutor(pa.cpu_count(), thread_name_prefix="dataiter")
+    # A task can submit further tasks of lower nesting and wait for them,
+    # e.g. encoding columns, which can sort in parallel. In the same pool,
+    # all threads could end up waiting, none left to run those tasks.
+    # Call without argument for nesting 0, see functools.cache.
+    return ThreadPoolExecutor(pa.cpu_count(), thread_name_prefix=f"dataiter-{nesting}")
 
-# Threads don't survive fork, a child needs its own executor.
+# Threads don't survive fork, a child needs its own executors.
 if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=get_executor.cache_clear)
 
@@ -344,7 +348,7 @@ def sorted_codes(x):
     rank[argsort(unique)] = np.arange(len(unique))
     return rank[codes]
 
-def submit(function, *args, parallel=None):
+def submit(function, *args, parallel=None, nesting=0):
     # Return a future of function called with args, run in a thread, or the
     # result directly if the largest array in args, e.g. a column or indices,
     # is too small for threads to pay off. NumPy releases the GIL for most
@@ -352,10 +356,13 @@ def submit(function, *args, parallel=None):
     # especially wide data frames of numbers. For strings, np.take releases
     # the GIL, but indexing x[indices] doesn't, so use np.take for reordering.
     # Pass parallel to skip the size check, which is slow for many args.
+    # Pass nesting if function submits tasks of its own, see get_executor.
     # See deco.new_from_parallel_generator.
     if parallel is None:
         parallel = max((len(x) for x in args if isinstance(x, np.ndarray)), default=0) >= 50_000
-    return get_executor().submit(function, *args) if parallel else function(*args)
+    if not parallel:
+        return function(*args)
+    return (get_executor(nesting) if nesting else get_executor()).submit(function, *args)
 
 def unique_codes(x):
     # Return unique elements of x, indices of their first occurrences and

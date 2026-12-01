@@ -1,6 +1,7 @@
 # PENDING: Dataiter 2.3
 
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
+- Speed up grouping, joins and sorting by multiple string columns
 
 # 2026-11-28: Dataiter 2.2
 

@@ -210,7 +210,8 @@ class DataFrame(dict):
         group_colnames = self._group_colnames
         order, starts = self._get_groups(*group_colnames)
         rows = order[starts]
-        stat = self.__class__({x: self[x][rows] for x in group_colnames}, _index_=rows)
+        keys = {x: util.submit(np.take, self[x], rows) for x in group_colnames}
+        stat = self.__class__({x: util.result(y) for x, y in keys.items()}, _index_=rows)
         # Reorder columns upon first use to make groups contiguous,
         # so that slices make cheap NumPy views instead of copies.
         # Data sorted by group needs no reordering.
@@ -854,9 +855,8 @@ class DataFrame(dict):
         # that preserve order and put missing values last into one key.
         if not colnames:
             return np.arange(self.nrow), np.arange(min(1, self.nrow))
-        columns = []
-        for colname in colnames:
-            column = self[colname]
+
+        def encode(column):
             na = column.is_na()
             if column.is_string() or column.is_bytes():
                 column = util.sorted_codes(column)
@@ -873,8 +873,12 @@ class DataFrame(dict):
             if na.any():
                 column = column.astype(np.int64)
                 column[na] = column[~na].max(initial=0) + 1
-            columns.append(column)
-        key = self._get_codes(columns)
+            return column
+
+        # Columns can be encoded in parallel, even strings, for which NumPy
+        # serializes access to each array, but not separate arrays.
+        columns = [util.submit(encode, self[x], nesting=1) for x in colnames]
+        key = self._get_codes([util.result(x) for x in columns])
         if key.max(initial=0) < 2**16:
             # Stable sort of 16-bit integers is a radix sort, much faster.
             key = key.astype(np.uint16)
@@ -901,7 +905,8 @@ class DataFrame(dict):
         for colname1, colname2 in zip(by1, by2):
             a, b = self[colname1][~a_na], other[colname2][~b_na]
             if a.is_string() and b.is_string():
-                numeric.append(np.concatenate(self._get_join_codes_strings(a, b)))
+                # Columns can be encoded in parallel, see _get_groups.
+                numeric.append(util.submit(lambda a, b: np.concatenate(self._get_join_codes_strings(a, b)), a, b))
             elif all(x.dtype.kind in "biufcmM" for x in (a, b)):
                 dtype = np.result_type(a.dtype, b.dtype)
                 if dtype.kind in "fc":
@@ -916,7 +921,7 @@ class DataFrame(dict):
                 hashable.append((a, b))
         if hashable:
             numeric.append(np.concatenate(self._get_join_codes_hashable(hashable)))
-        codes = self._get_codes(numeric, ordered=False)
+        codes = self._get_codes([util.result(x) for x in numeric], ordered=False)
         n = self.nrow - a_na.sum()
         if codes.max(initial=0) > 2 * len(codes):
             codes = self._get_join_codes_sparse(codes, n)
@@ -2012,10 +2017,7 @@ class DataFrame(dict):
         >>> data = di.read_csv("data/listings.csv")
         >>> data.sort(hood=1, zipcode=1)
         """
-        def sort_key(colname, dir):
-            if dir not in [1, -1]:
-                raise ValueError("dir should be 1 or -1")
-            column = self[colname]
+        def sort_key(column, dir):
             na = column.is_na()
             if column.is_string():
                 column = util.sorted_codes(column)
@@ -2050,7 +2052,11 @@ class DataFrame(dict):
             # so yielding na after the values takes precedence.
             if na.any(): yield na, 1
 
-        keys = [sort_key(*x) for x in colname_dir_pairs.items()]
+        if any(x not in [1, -1] for x in colname_dir_pairs.values()):
+            raise ValueError("dir should be 1 or -1")
+        # Columns can be encoded in parallel, see _get_groups.
+        keys = [util.submit(sort_key, self[x], dir, nesting=1) for x, dir in colname_dir_pairs.items()]
+        keys = [util.result(x) for x in keys]
         combined = combine(keys)
         if combined is not None:
             indices = util.argsort(combined)
