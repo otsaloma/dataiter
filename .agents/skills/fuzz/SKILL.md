@@ -109,6 +109,7 @@ tabular data and the `DataFrame` class.
 - opentransportdata.swiss Ist-Daten v2 (September 2026), service points
 - OurAirports airports and countries
 - PUDL EPA CEMS hourly emissions (2022–2023), EIA plants, generators, EPA–EIA crosswalk
+- REES46 multi-category store e-commerce events (November 2019, 67.5M views, carts and purchases)
 - Seattle Public Library checkouts (monthly and events), data dictionary
 - sensor.community (Luftdaten) SDS011 and DHT22 readings (2017-06 and 2017-07 via ClickHouse S3, 88M rows)
 - SF Fire Department calls for service and fire incidents (data.sf.gov)
