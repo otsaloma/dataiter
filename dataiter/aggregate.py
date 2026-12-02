@@ -145,16 +145,25 @@ def count_unique(x, *, drop_na=False):
         m = codes.max(initial=0) + 1
         if len(starts) * (m + 5000) <= 100 * len(codes):
             # Counting codes group by group into a table that fits in cache is
-            # faster than hashing pairs of group and code, unless the per-group
+            # faster than sorting pairs of group and code, unless the per-group
             # overhead and table size add up, i.e. many groups or many codes.
             ends = np.append(starts[1:], len(codes))
             return np.array([np.count_nonzero(np.bincount(codes[a:b]))
                              for a, b in zip(starts.tolist(), ends.tolist())], np.int64)
+        # Sort by code, keeping group order within code, then count changes of
+        # group or code. NumPy's stable sort of 16-bit integers is a radix
+        # sort, much faster than other sorts or hashing pairs, so sort 16 bits
+        # at a time, least significant first.
+        order = np.argsort(codes.astype(np.uint16), kind="stable")
+        for shift in range(16, int(m - 1).bit_length(), 16):
+            digit = (codes[order] >> shift).astype(np.uint16)
+            order = order[np.argsort(digit, kind="stable")]
         n = np.diff(starts, append=len(codes))
-        group = np.repeat(np.arange(len(starts)), n)
-        # Count unique pairs of group and value.
-        keys = util.unique_codes(group * m + codes)[0]
-        return np.bincount(keys // m, minlength=len(starts))
+        group = np.repeat(np.arange(len(starts)), n)[order]
+        codes = codes[order]
+        new = np.ones(len(codes), bool)
+        new[1:] = (group[1:] != group[:-1]) | (codes[1:] != codes[:-1])
+        return np.bincount(group[new], minlength=len(starts))
     return dispatch_codes(count_unique_groups, x, drop_na)
 
 def datetime_as_float(x):

@@ -3,7 +3,7 @@
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
 - `DataFrame.read_csv`, `ListOfDicts.read_csv`: Add `skip` argument to skip lines at the start
 - `DataFrame.write_csv`: Speed up by writing in parallel, around 3–6x
-- `count_unique`: Speed up group-wise counting for large groups
+- `count_unique`: Speed up group-wise counting for large groups and many groups
 - `count_unique`, `mode`: Speed up for integers with a small range, e.g. IDs
 - Speed up grouping, joins and sorting by multiple string columns
 

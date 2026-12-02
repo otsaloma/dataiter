@@ -270,8 +270,15 @@ class TestAggregate:
         data = data.group_by("g").modify(n=count_unique("a", drop_na=True))
         assert data.n.tolist() == [2, 1, 2, 1, 2, 1]
 
+    def test_count_unique_grouped_many(self):
+        # Many groups sort pairs of group and code, codes over 16 bits in two passes.
+        rng = np.random.default_rng(1)
+        data = DataFrame(g=rng.integers(0, 20_000, 100_000), x=rng.integers(0, 90_000, 100_000))
+        stat = data.group_by("g").aggregate(a=count_unique("x"))
+        assert stat.a.tolist() == data.group_by("g").aggregate(a=lambda x: len(set(x.x.tolist()))).a.tolist()
+
     def test_count_unique_grouped_large(self):
-        # Large groups use per-group counting instead of hashing pairs.
+        # Large groups use per-group counting instead of sorting pairs.
         # With drop_na, some groups are left empty.
         rng = np.random.default_rng(1)
         g = rng.integers(0, 20, 100_000)
