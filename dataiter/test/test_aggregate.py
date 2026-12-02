@@ -254,6 +254,12 @@ class TestAggregate:
         assert count_unique(Vector([1, 1, 2, NaN]), drop_na=True) == 2
         assert count_unique(Vector([b"a", b"a", b"b"])) == 2
 
+    def test_count_unique_integer_range(self):
+        # Integers with a small range are coded as offsets from the minimum.
+        assert count_unique(Vector(np.arange(-128, 128, dtype=np.int8))) == 256
+        assert count_unique(Vector(np.array([2**64-1, 2**64-2, 2**64-1], np.uint64))) == 2
+        assert count_unique(Vector(np.array([2**63-1, 2**63, 5], np.uint64))) == 3
+
     def test_count_unique_grouped(self):
         data = DataFrame(g=[2, 1, 2, 1, 2, 1], a=["a", "b", "a", "", "c", "b"], b=[1, 2, 1, 3, 2, 2])
         stat = data.group_by("g").aggregate(a=count_unique("a"), b=count_unique("a", drop_na=True), c=max("b"), d=count_unique("b"))

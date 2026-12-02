@@ -601,6 +601,14 @@ def value_codes(x):
     if x.is_object():
         found = {}
         return np.fromiter(map(found.setdefault, x.tolist(), itertools.count()), np.int64, len(x))
+    if x.is_integer() and len(x) > 0:
+        # Integers with a small range, e.g. IDs, are faster to offset than to
+        # hash. The codes aren't dense, but bounded by len(x). Values above
+        # int64 wrap around, still differing by their true difference.
+        y = np.asarray(x).astype(np.int64, copy=False)
+        lo, hi = int(y.min()), int(y.max())
+        if hi - lo < len(y):
+            return y - lo
     return util.unique_codes(x)[2]
 
 @composite
