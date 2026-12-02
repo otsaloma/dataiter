@@ -75,6 +75,7 @@ tabular data and the `DataFrame` class.
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
 - FEC campaign finance bulk data (contributions, committees, candidates)
 - GDELT daily event exports (2024-01-01 through 2025-03-01)
+- GeoNames cities15000 and countryInfo
 - GHCN-Daily weather (1900 and 1920 year files, stations, inventory)
 - GH Archive GitHub events (2024-01-08 through 2024-01-21, hourly files)
 - Hacker News items (ClickHouse S3 dump of 2023-08-18, 37M stories, comments, polls)
@@ -109,6 +110,7 @@ tabular data and the `DataFrame` class.
 - OurAirports airports and countries
 - PUDL EPA CEMS hourly emissions (2022–2023), EIA plants, generators, EPA–EIA crosswalk
 - Seattle Public Library checkouts (monthly and events), data dictionary
+- sensor.community (Luftdaten) SDS011 and DHT22 readings (2017-06 and 2017-07 via ClickHouse S3, 88M rows)
 - SF Fire Department calls for service and fire incidents (data.sf.gov)
 - SSA baby names (national and state counts, card-holder totals)
 - Stack Overflow data dump via ClickHouse S3
