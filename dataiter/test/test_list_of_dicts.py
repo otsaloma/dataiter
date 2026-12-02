@@ -593,6 +593,12 @@ class TestListOfDicts:
         assert data.pluck("a") == ['"x']
         assert data.pluck("b") == ["1"]
 
+    def test_read_csv_skip(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text('# a "comment\n# another\na,b\n1,2\n', "utf-8")
+        data = ListOfDicts.read_csv(path, skip=2)
+        assert data == [{"a": "1", "b": "2"}]
+
     def test_read_csv_select_order(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("a,b,c\n1,2,3\n", "utf-8")

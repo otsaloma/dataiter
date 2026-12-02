@@ -740,23 +740,27 @@ class ListOfDicts(list):
             print(f"... {key}: {n} ({pc:.1f}%)")
 
     @classmethod
-    def read_csv(cls, path, *, encoding="utf-8", sep=",", quote='"', header=True, colnames=[], na=[], select=[], types={}):
+    def read_csv(cls, path, *, encoding="utf-8", sep=",", quote='"', skip=0, header=True, colnames=[], na=[], select=[], types={}):
         """
         Return a new list from CSV file `path`.
 
         Will automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
         `quote` is the character used to quote values, ``None`` to disable
-        quoting. `header` is whether the first row contains keys. `colnames`
-        is an optional list of keys to use instead of those in the header row
-        or, if there's no header row, instead of the default "a", "b", "c",
-        etc. `na` is an optional string or list of strings to read as
-        ``None``. `select` is an optional list of keys or glob patterns to
-        limit to, as in :meth:`.ListOfDicts.select`, and `types` an optional
-        dict mapping keys to datatypes, both using `colnames` if given.
+        quoting. `skip` is the amount of lines to skip at the start of the
+        file, before the header row, e.g. comments or metadata. `header` is
+        whether the first row contains keys. `colnames` is an optional list
+        of keys to use instead of those in the header row or, if there's no
+        header row, instead of the default "a", "b", "c", etc. `na` is an
+        optional string or list of strings to read as ``None``. `select` is
+        an optional list of keys or glob patterns to limit to, as in
+        :meth:`.ListOfDicts.select`, and `types` an optional dict mapping
+        keys to datatypes, both using `colnames` if given.
         """
         na = {na} if isinstance(na, str) else set(na)
         quoting = csv.QUOTE_MINIMAL if quote else csv.QUOTE_NONE
         with util.xopen(path, "rt", encoding=encoding) as f:
+            for i in range(skip):
+                next(f, None)
             # Process row by row to not hold all fields of all rows in memory.
             rows = csv.reader(f, dialect="unix", delimiter=sep, quotechar=quote or None, quoting=quoting)
             first = next(rows, None)

@@ -1444,6 +1444,13 @@ int,float,string,bool,date,other
         assert data.a.tolist() == ['"x']
         assert data.b.tolist() == [1]
 
+    def test_read_csv_skip(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text('# a "comment\n# another\na,b\n1,2\n', "utf-8")
+        data = DataFrame.read_csv(path, skip=2, select=["b"])
+        assert data.colnames == ["b"]
+        assert data.b.tolist() == [2]
+
     def test_read_csv_missing_null(self, tmp_path):
         text = """
 int,float,string,bool,date

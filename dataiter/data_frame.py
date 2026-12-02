@@ -1584,7 +1584,7 @@ class DataFrame(dict):
 
     @classmethod
     @deco.release_arrow_memory
-    def read_csv(cls, path, *, encoding="utf-8", sep=",", quote='"', header=True, colnames=[], na=[], select=[], dtypes={}):
+    def read_csv(cls, path, *, encoding="utf-8", sep=",", quote='"', skip=0, header=True, colnames=[], na=[], select=[], dtypes={}):
         """
         Return a new data frame from CSV file `path`.
 
@@ -1594,15 +1594,17 @@ class DataFrame(dict):
         decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
 
         `quote` is the character used to quote values, ``None`` to disable
-        quoting. `header` is whether the first row contains column names.
-        `colnames` is an optional list of column names to use instead of those
-        in the header row or, if there's no header row, instead of the default
-        "a", "b", "c", etc. `na` is an optional string or list of strings to
-        read as missing values, in addition to the defaults: blanks in all
-        columns and common markers such as "NA" and "NULL" in non-string
-        columns. `select` is an optional list of columns or glob patterns to
-        limit to, as in :meth:`.DataFrame.select`, and `dtypes` an optional
-        dict mapping column names to NumPy datatypes, both using `colnames` if
+        quoting. `skip` is the amount of lines to skip at the start of the
+        file, before the header row, e.g. comments or metadata. `header` is
+        whether the first row contains column names. `colnames` is an
+        optional list of column names to use instead of those in the header
+        row or, if there's no header row, instead of the default "a", "b",
+        "c", etc. `na` is an optional string or list of strings to read as
+        missing values, in addition to the defaults: blanks in all columns and
+        common markers such as "NA" and "NULL" in non-string columns.
+        `select` is an optional list of columns or glob patterns to limit to,
+        as in :meth:`.DataFrame.select`, and `dtypes` an optional dict
+        mapping column names to NumPy datatypes, both using `colnames` if
         given. Columns with no values are read as float, use `dtypes` to
         specify. Date and datetime `dtypes` expect ISO 8601 text, for other
         formats, read as string and use :func:`.dt.from_string`. Timestamps
@@ -1621,6 +1623,7 @@ class DataFrame(dict):
         # otherwise e.g. leading zeros would be lost to type guessing.
         column_types = {k: pa.string() for k, v in dtypes.items() if Vector.fast([], v).is_string()}
         read_options = csv.ReadOptions(encoding=encoding,
+                                       skip_rows=skip,
                                        column_names=colnames,
                                        autogenerate_column_names=not header and not colnames,
                                        # Unlike skip_rows, this counts parsed rows,
