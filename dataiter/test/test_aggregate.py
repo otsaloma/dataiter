@@ -264,6 +264,20 @@ class TestAggregate:
         data = data.group_by("g").modify(n=count_unique("a", drop_na=True))
         assert data.n.tolist() == [2, 1, 2, 1, 2, 1]
 
+    def test_count_unique_grouped_large(self):
+        # Large groups use per-group counting instead of hashing pairs.
+        # With drop_na, some groups are left empty.
+        rng = np.random.default_rng(1)
+        g = rng.integers(0, 20, 100_000)
+        x = rng.integers(0, 1000, len(g)).astype(float)
+        x[g == 5] = NaN
+        x[rng.random(len(g)) < 0.1] = NaN
+        data = DataFrame(g=g, x=x)
+        stat = data.group_by("g").aggregate(a=count_unique("x"), b=count_unique("x", drop_na=True))
+        assert stat.a.tolist() == data.group_by("g").aggregate(a=lambda x: len(set(x.x.tolist()))).a.tolist()
+        assert stat.b.tolist() == data.group_by("g").aggregate(b=lambda x: len(set(x.x.drop_na().tolist()))).b.tolist()
+        assert stat.b[5] == 0
+
     def test_first(self):
         assert first(Vector([1, 2, 3])) == 1
         assert first(Vector([NaN, 1, 2]), drop_na=True) == 1

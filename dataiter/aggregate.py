@@ -142,9 +142,16 @@ def count_unique(x, *, drop_na=False):
     >>> di.count_unique("x")
     """
     def count_unique_groups(codes, starts, take):
+        m = codes.max(initial=0) + 1
+        if len(starts) * (m + 5000) <= 100 * len(codes):
+            # Counting codes group by group into a table that fits in cache is
+            # faster than hashing pairs of group and code, unless the per-group
+            # overhead and table size add up, i.e. many groups or many codes.
+            ends = np.append(starts[1:], len(codes))
+            return np.array([np.count_nonzero(np.bincount(codes[a:b]))
+                             for a, b in zip(starts.tolist(), ends.tolist())], np.int64)
         n = np.diff(starts, append=len(codes))
         group = np.repeat(np.arange(len(starts)), n)
-        m = codes.max(initial=0) + 1
         # Count unique pairs of group and value.
         keys = util.unique_codes(group * m + codes)[0]
         return np.bincount(keys // m, minlength=len(starts))
