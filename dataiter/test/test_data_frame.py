@@ -2035,6 +2035,20 @@ NULL,2.5,"test",TRUE,2025-01-01
         data = DataFrame.read_csv(path)
         assert data == orig
 
+    @pytest.mark.parametrize("header", [True, False])
+    def test_write_csv_chunks(self, tmp_path, header):
+        orig = DataFrame(a=np.arange(50_001))
+        path = tmp_path / "test.csv"
+        orig.write_csv(path, header=header)
+        rows = "".join(f"{i}\n" for i in range(50_001))
+        assert path.read_text("utf-8") == ('"a"\n' if header else "") + rows
+
+    def test_write_csv_empty(self, tmp_path):
+        orig = DataFrame(a=np.array([], int))
+        path = tmp_path / "test.csv"
+        orig.write_csv(path)
+        assert path.read_text("utf-8") == '"a"\n'
+
     def test_write_csv_path(self, tmp_path):
         orig = test.data_frame("vehicles.csv")
         path = tmp_path / "test.csv"

@@ -2316,11 +2316,22 @@ class DataFrame(dict):
                 strings[column.is_na()] = ""
                 data[colname] = strings
         table = data.to_arrow()
+        # Arrow's CSV writer is single-threaded, write chunks of rows in
+        # parallel to buffers and those in order, a batch at a time.
+        chunk_size = 20_000
+        def write_chunk(start):
+            buffer = pa.BufferOutputStream()
+            csv.write_csv(table.slice(start, chunk_size), buffer,
+                          write_options=csv.WriteOptions(include_header=header and start == 0,
+                                                         delimiter=sep,
+                                                         quoting_style="needed"))
+            return buffer.getvalue()
+        starts = range(0, max(table.num_rows, 1), chunk_size)
         util.makedirs_for_file(path)
         with util.xopen(path, "wb") as f:
-            csv.write_csv(table, f, write_options=csv.WriteOptions(include_header=header,
-                                                                   delimiter=sep,
-                                                                   quoting_style="needed"))
+            for batch in itertools.batched(starts, pa.cpu_count()):
+                for chunk in util.get_executor().map(write_chunk, batch):
+                    f.write(chunk)
 
         # XXX: Arrow's WriteOptions doesn't include encoding.
         # If user requested something else than UTF-8, we need to rewrite!

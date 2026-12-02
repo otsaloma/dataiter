@@ -2,6 +2,7 @@
 
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
 - `DataFrame.read_csv`, `ListOfDicts.read_csv`: Add `skip` argument to skip lines at the start
+- `DataFrame.write_csv`: Speed up by writing in parallel, around 3–6x
 - Speed up grouping, joins and sorting by multiple string columns
 
 # 2026-11-28: Dataiter 2.2
