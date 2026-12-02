@@ -867,6 +867,9 @@ class DataFrame(dict):
             elif column.is_float():
                 if (integer := self._as_integer(column)) is not None:
                     column = integer
+                elif util.is_repetitive(column):
+                    # Hashing and sorting only unique values is faster than np.unique.
+                    column = util.sorted_codes(column)
                 else:
                     column = np.unique(column, return_inverse=True)[1]
             column = np.asarray(column)

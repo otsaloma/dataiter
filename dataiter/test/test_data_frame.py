@@ -172,12 +172,15 @@ class TestDataFrame:
 
     @pytest.mark.parametrize("values", [[3.0, np.nan, -1.0, 3.0, -0.0, 0.0, 2.0**53],
                                         [3.5, np.nan, -1.0, 3.5, -0.0, 0.0, np.inf]])
-    def test_aggregate_float(self, values):
+    @pytest.mark.parametrize("repeat", [1, 1000])
+    def test_aggregate_float(self, values, repeat):
+        values = values * repeat
         data = DataFrame(g=values, x=range(len(values)))
         stat = data.group_by("g").aggregate(x=di.sum("x"))
         expected = sorted(set(x for x in values if not np.isnan(x)))
         assert stat.g.tolist() == expected + [None]
-        assert stat.x.tolist() == [sum(i for i, x in enumerate(values) if x == g) for g in expected] + [1]
+        assert stat.x.tolist() == ([sum(i for i, x in enumerate(values) if x == g) for g in expected] +
+                                   [sum(i for i, x in enumerate(values) if np.isnan(x))])
 
     @pytest.mark.parametrize("by", [("a", "b"), ("b", "a"), ("a", "c"), ("c", "a")])
     def test_aggregate_large_integers_overflowing(self, by):
