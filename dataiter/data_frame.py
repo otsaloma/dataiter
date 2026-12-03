@@ -914,9 +914,12 @@ class DataFrame(dict):
         for colname1, colname2 in zip(by1, by2):
             a_na |= self[colname1].is_na()
             b_na |= other[colname2].is_na()
+        # Boolean indexing copies, slow for strings, so skip it if not needed.
+        a_rows = ~a_na if a_na.any() else slice(None)
+        b_rows = ~b_na if b_na.any() else slice(None)
         numeric, hashable = [], []
         for colname1, colname2 in zip(by1, by2):
-            a, b = self[colname1][~a_na], other[colname2][~b_na]
+            a, b = self[colname1][a_rows], other[colname2][b_rows]
             if a.is_string() and b.is_string():
                 # Columns can be encoded in parallel, see _get_groups.
                 numeric.append(util.submit(lambda a, b: np.concatenate(self._get_join_codes_strings(a, b)), a, b))
