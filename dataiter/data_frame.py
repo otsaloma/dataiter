@@ -30,6 +30,7 @@ import numpy as np
 import pickle
 import pyarrow as pa
 import pyarrow.compute as pc
+import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 import random
 import warnings
@@ -1806,11 +1807,13 @@ class DataFrame(dict):
             if not paths:
                 raise FileNotFoundError(f"No files match {str(path)!r}")
             path = paths
-        dataset = pq.ParquetDataset(path)
+        # Unlike pq.ParquetDataset, this reads partitions as plain strings,
+        # not dictionaries, which can't merge with the same column in files.
+        dataset = ds.dataset(path, format="parquet", partitioning="hive")
         names = dataset.schema.names
         if select:
             names = util.glob_all(select, names)
-        columns = dict(zip(names, dataset.read(columns=names).columns))
+        columns = dict(zip(names, dataset.to_table(columns=names).columns))
         return cls._from_arrow_columns(columns, dtypes=dtypes, timezone=timezone)
 
     @classmethod

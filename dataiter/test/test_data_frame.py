@@ -1596,6 +1596,14 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.a.tolist() == [1, 2, 3]
         assert data.date.tolist() == ["2024-01-01", "2024-01-01", "2024-01-02"]
 
+    def test_read_parquet_partitioned_column_in_files(self, tmp_path):
+        for date, a in [("2024-01-01", [1, 2]), ("2024-01-02", [3])]:
+            (tmp_path / f"date={date}").mkdir()
+            DataFrame(a=a, date=date).write_parquet(tmp_path / f"date={date}" / "part.parquet")
+        data = DataFrame.read_parquet(tmp_path).sort(a=1)
+        assert data.a.tolist() == [1, 2, 3]
+        assert data.date.tolist() == ["2024-01-01", "2024-01-01", "2024-01-02"]
+
     def test_read_parquet_select_glob(self, tmp_path):
         path = str(tmp_path / "test.parquet")
         DataFrame(a=[1], price_x=[2], price_y=[3]).write_parquet(path)
