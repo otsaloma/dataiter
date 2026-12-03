@@ -60,6 +60,7 @@ this time. Find preferably something with 50–100M rows. Focus primarily on
 tabular data and the `DataFrame` class.
 
 - Amazon Reviews 2023 (Electronics and Cell Phones ratings, metadata)
+- AWS Public Blockchain Data, Ethereum, CoinGecko, Binance
 - Backblaze hard drive stats (daily SMART snapshots)
 - Binance spot aggregated trades and 1-minute klines (October 2025)
 - BLS QCEW employment and wages (annual and quarterly files, titles)
