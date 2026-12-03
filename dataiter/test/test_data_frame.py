@@ -1331,6 +1331,13 @@ class TestDataFrame:
         assert data.b.is_float()
         assert data.b.is_na().all()
 
+    def test_read_csv_long_row(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\n" + "1,y\n" * 500_000 + f"2,{'x' * 2_000_000}\n", "utf-8")
+        data = DataFrame.read_csv(path)
+        assert data.nrow == 500_001
+        assert data.b.str.str_len().max() == 2_000_000
+
     def test_read_csv_time(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("time\n16:06\n08:00:00\n", "utf-8")

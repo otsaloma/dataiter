@@ -1632,7 +1632,10 @@ class DataFrame(dict):
                                        autogenerate_column_names=not header and not colnames,
                                        # Unlike skip_rows, this counts parsed rows,
                                        # handling line breaks in quoted names.
-                                       skip_rows_after_names=int(header and bool(colnames)))
+                                       skip_rows_after_names=int(header and bool(colnames)),
+                                       # Rows longer than the default 1 MB fail to parse,
+                                       # while a larger block size doesn't slow reading.
+                                       block_size=16*1024**2)
 
         parse_options = csv.ParseOptions(delimiter=sep, quote_char=quote or False, newlines_in_values=True)
         if select:
