@@ -76,6 +76,7 @@ tabular data and the `DataFrame` class.
 - EPA AQS air quality (hourly ozone, daily PM2.5 and AQI, monitors)
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
 - FEC campaign finance bulk data (contributions, committees, candidates)
+- GBIF species occurrence snapshot, dataset API, datasets/country-codes
 - GDELT daily event exports (2024-01-01 through 2025-03-01)
 - GeoNames cities15000 and countryInfo
 - GHCN-Daily weather (1900 and 1920 year files, stations, inventory)
