@@ -49,6 +49,17 @@ class TestUtil:
             assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
             assert np.array_equal(util.argsort_strings(x)[1], np.unique(x, return_inverse=True)[1])
 
+    def test_dense_codes(self):
+        rng = np.random.default_rng(1)
+        for x in [rng.integers(0, 2**40, 100_000),
+                  rng.integers(0, 2**40, 100)[rng.integers(0, 100, 100_000)]]:
+            codes, first = util.dense_codes(x)
+            n = len(np.unique(x))
+            assert codes.min() == 0 and codes.max() == n - 1
+            # Codes and values map one-to-one.
+            assert len(np.unique(np.stack([codes, x]), axis=1)[0]) == n
+            assert np.array_equal(first, np.sort(np.unique(x, return_index=True)[1]))
+
     def test_format_floats_1(self):
         a = [1/1000000000, 1/1000000, 1/1000, np.nan]
         b = ["1e-09", "1e-06", "1e-03", "nan"]

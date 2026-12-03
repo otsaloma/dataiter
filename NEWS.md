@@ -11,6 +11,7 @@
 - Print floats in scientific notation with the same amount of decimals for all values
 - Speed up grouping by floats with repeating values, e.g. prices or rounded values
 - Speed up grouping, joins and sorting by multiple string columns
+- Speed up joins and `unique` by mostly unique integer keys, e.g. multiple ID columns, and reduce peak memory use
 - Speed up reordering repetitive string columns, e.g. in sorts and joins
 
 # 2026-11-28: Dataiter 2.2

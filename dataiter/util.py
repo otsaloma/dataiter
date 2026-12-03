@@ -169,6 +169,25 @@ def argsort_strings(x):
     codes[order] = np.cumsum(~same) - 1
     return order, codes
 
+def dense_codes(x):
+    # Return dense codes of elements of x, in no particular order, and indices
+    # of first occurrences in ascending order. For mostly unique integers, e.g.
+    # combined codes of multiple columns, sorting is faster than hashing, which
+    # builds a hash table, slow and taking several times the memory of x.
+    if x.dtype.kind not in "iu" or is_repetitive(x):
+        unique, first, codes = unique_codes(x)
+        return codes, first
+    order = argsort(x)
+    y = x[order]
+    change = np.ones(len(x), bool)
+    np.not_equal(y[1:], y[:-1], out=change[1:])
+    codes = np.empty(len(x), np.int64)
+    codes[order] = np.cumsum(change) - 1
+    # The sort is stable, so the first of each run is the first occurrence.
+    first = np.zeros(len(x), bool)
+    first[order[change]] = True
+    return codes, np.flatnonzero(first)
+
 def format_alias_doc(alias, target):
     return (f"{target.__doc__}\n\n{' '*8}"
             f".. note:: :func:`{alias.__name__}` is a convenience "

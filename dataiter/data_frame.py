@@ -821,8 +821,8 @@ class DataFrame(dict):
             if hi - lo < 2**62:
                 return x - lo, hi - lo + 1
         if not ordered and x.dtype.kind in "iufmM":
-            # Hashing is faster than np.unique, which sorts.
-            codes = util.unique_codes(x)[2]
+            # Hashing or parallel sorting is faster than np.unique.
+            codes = util.dense_codes(x)[0]
         elif x.dtype.kind in "iufmM" and util.is_repetitive(x):
             # Hashing and sorting only unique values is faster than np.unique.
             codes = util.sorted_codes(x)
@@ -986,10 +986,10 @@ class DataFrame(dict):
         # Return dense codes for sparse integer codes, of which the first n
         # are of self and the rest of other. If one side is much smaller,
         # look it up, as hashing the larger side too would build a large hash
-        # table, slow for many unique values. Otherwise hashing both sides
+        # table, slow for many unique values. Otherwise encoding both sides
         # together is faster.
         if 50 * min(n, len(codes) - n) > max(n, len(codes) - n):
-            return util.unique_codes(codes)[2]
+            return util.dense_codes(codes)[0]
         return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:]))
 
     @staticmethod
@@ -2262,7 +2262,7 @@ class DataFrame(dict):
             is_first[first] = True
             first = np.flatnonzero(is_first[:-1])
         else:
-            first = util.unique_codes(codes)[1]
+            first = util.dense_codes(codes)[1]
         if len(rows) == nrow:
             return first
         keep[rows[first]] = True
