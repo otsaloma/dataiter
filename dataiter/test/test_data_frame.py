@@ -484,6 +484,16 @@ class TestDataFrame:
         data = DataFrame.from_arrow(data)
         assert data == orig
 
+    def test_from_arrow_writeable(self):
+        a = pa.chunked_array([[1, 2, 3]])
+        b = pa.chunked_array([[1, 2], [3]])
+        data = DataFrame.from_arrow(pa.table({"a": a, "b": b}))
+        assert data.a.flags.writeable
+        assert data.b.flags.writeable
+        data.a[0] = data.b[0] = 9
+        assert a.to_pylist() == [1, 2, 3]
+        assert b.to_pylist() == [1, 2, 3]
+
     def test_from_arrow_dtypes_missing(self):
         data = DataFrame(a=[1]).to_arrow()
         with pytest.raises(KeyError, match="b"):

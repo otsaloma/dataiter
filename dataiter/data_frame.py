@@ -685,9 +685,17 @@ class DataFrame(dict):
                     # Likely to be strings, but not necessarily.
                     # Force type-guessing in Vector.fast.
                     column = column.tolist()
-                with np.errstate(invalid="ignore"):
-                    # Casting NaN to int warns, but missing values are set below.
-                    column = DataFrameColumn.fast(column, req_dtype)
+                if (isinstance(column, np.ndarray) and
+                    column.dtype.kind in "biufmM" and
+                    column.flags.writeable and
+                    (req_dtype is None or np.dtype(req_dtype) == column.dtype)):
+                    # Unless zero-copy, i.e. read-only, to_numpy already gave
+                    # a new array, e.g. by concatenating chunks, don't copy again.
+                    column = column.view(DataFrameColumn)
+                else:
+                    with np.errstate(invalid="ignore"):
+                        # Casting NaN to int warns, but missing values are set below.
+                        column = DataFrameColumn.fast(column, req_dtype)
             if na.any():
                 if column.dtype != column.na_dtype:
                     # Upcast integer to float if needed.
