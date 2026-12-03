@@ -1,6 +1,6 @@
 # PENDING: Dataiter 2.3
 
-- `DataFrame.read_csv`: Fix error reading long rows, now supported up to 16 MB
+- `DataFrame.read_csv`: Fix error reading rows longer than 1 MB
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
 - `DataFrame.read_csv`, `ListOfDicts.read_csv`: Add `skip` argument to skip lines at the start
 - `DataFrame.read_parquet`: Fix error reading partitioned data with the partition column also in files

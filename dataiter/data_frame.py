@@ -21,6 +21,7 @@
 # THE SOFTWARE.
 
 import codecs
+import copy
 import dataiter
 import functools
 import glob
@@ -1632,10 +1633,7 @@ class DataFrame(dict):
                                        autogenerate_column_names=not header and not colnames,
                                        # Unlike skip_rows, this counts parsed rows,
                                        # handling line breaks in quoted names.
-                                       skip_rows_after_names=int(header and bool(colnames)),
-                                       # Rows longer than the default 1 MB fail to parse,
-                                       # while a larger block size doesn't slow reading.
-                                       block_size=16*1024**2)
+                                       skip_rows_after_names=int(header and bool(colnames)))
 
         parse_options = csv.ParseOptions(delimiter=sep, quote_char=quote or False, newlines_in_values=True)
         if select:
@@ -1656,7 +1654,7 @@ class DataFrame(dict):
                                              column_types=column_types,
                                              null_values=csv.ConvertOptions().null_values + na)
 
-        def read(path):
+        def read(path, read_options=read_options):
             try:
                 with util.xopen(path, "rb") as f:
                     return csv.read_csv(f,
@@ -1664,6 +1662,15 @@ class DataFrame(dict):
                                         parse_options=parse_options,
                                         convert_options=convert_options)
             except Exception as error:
+                if (isinstance(error, pa.ArrowInvalid) and
+                    "straddling object" in str(error) and
+                    read_options.block_size < 1024**3):
+                    # Rows longer than block_size, by default 1 MB, fail to parse.
+                    # Retry with larger blocks, keeping the default, which gives
+                    # more parallelism, for normal files.
+                    larger = copy.copy(read_options)
+                    larger.block_size *= 4
+                    return read(path, larger)
                 if len(paths) > 1:
                     error.add_note(f"File: {path}")
                 raise
