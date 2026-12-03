@@ -78,7 +78,8 @@ def extract(pattern, string, group=0, flags=0):
     p = re.compile(pattern, flags)
     def f(x):
         m = p.search(x)
-        return (m.group(group) or "") if m else ""
+        value = m.group(group) if m else None
+        return dtypes.string.na_object if value is None else value
     return _apply(f, string, dtypes.string, dtypes.string.na_object)
 
 def findall(pattern, string, flags=0):

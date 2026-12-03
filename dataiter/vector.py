@@ -1184,7 +1184,7 @@ class Vector(np.ndarray):
         missing values, i.e. blank strings, as regular strings, e.g. ``x +
         "-"`` gives ``"-"`` and ``x.str.str_len()`` gives ``0`` for missing
         values. If you need to keep missing values missing, use e.g.
-        ``np.where(x.is_na(), "", x + "-")``.
+        ``np.where(x.is_na(), x.na_value, x + "-")``.
 
         >>> x = di.Vector(["asdf", "1234"])
         >>> x.str.contains("sd")

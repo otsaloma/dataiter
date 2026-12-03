@@ -2362,7 +2362,7 @@ class DataFrame(dict):
                 # Arrow would write integers with no indication of unit,
                 # write as printed instead, e.g. "1 day 04:44:39".
                 strings = column.to_strings(quote=False)
-                strings[column.is_na()] = ""
+                strings[column.is_na()] = strings.na_value
                 data[colname] = strings
         table = data.to_arrow()
         # Arrow's CSV writer is single-threaded, write chunks of rows in
