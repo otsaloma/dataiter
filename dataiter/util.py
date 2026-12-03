@@ -369,6 +369,27 @@ def submit(function, *args, parallel=None):
     future.call = functools.partial(function, *args)
     return future
 
+def take(x, indices):
+    # Return np.take(x, indices), for strings with scattered indices faster
+    # via codes. np.take of strings copies element by element, each waiting
+    # on cache misses for scattered indices, several times slower than in
+    # order. If values repeat, take integer codes instead, whose misses
+    # overlap, and then strings from the few unique values, which stay in
+    # cache. Judge scattering by a sample of adjacent pairs, as e.g. sorting
+    # by time often gives local, but not monotonic, indices, which are fast.
+    # For small data, all fits in cache, and for a few indices, it doesn't
+    # pay off to hash all of x.
+    if (x.dtype.kind != "T" or
+        len(x) < 500_000 or
+        len(indices) < len(x) // 2):
+        return np.take(x, indices)
+    starts = np.linspace(0, len(indices) - 2, 1000).astype(np.int64)
+    jumps = np.abs(indices[starts + 1] - indices[starts])
+    if np.mean(jumps > 256) <= 0.5 or not is_repetitive(x):
+        return np.take(x, indices)
+    unique, first, codes = unique_codes(x)
+    return np.take(unique, codes[indices])
+
 def unique_codes(x):
     # Return unique elements of x, indices of their first occurrences and
     # codes of elements as indices to unique, all in order of appearance.

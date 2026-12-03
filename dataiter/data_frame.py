@@ -1129,7 +1129,7 @@ class DataFrame(dict):
         for colname, column in other.items():
             if colname in by2: continue
             if colname in self: continue
-            yield colname, util.submit(np.take, column, src)
+            yield colname, util.submit(util.take, column, src)
 
     @deco.new_from_parallel_generator
     def left_join(self, other, *by, multiple="first"):
@@ -1171,16 +1171,16 @@ class DataFrame(dict):
                 # element, a missing value appended to column. Appending
                 # copies column, so it's faster only if not longer than src.
                 na = DataFrameColumn(column.na_value, column.na_dtype, 1)
-                return np.take(np.concatenate([column.astype(column.na_dtype), na]), src)
+                return util.take(np.concatenate([column.astype(column.na_dtype), na]), src)
             new = DataFrameColumn(column.na_value, column.na_dtype, len(src))
-            new[found] = np.take(column, src[found])
+            new[found] = util.take(column, src[found])
             return new
         for colname, column in other.items():
             if colname in by2: continue
             if colname in self: continue
             if len(found) == len(src):
                 # No missing values needed, keep data type.
-                yield colname, util.submit(np.take, column, src)
+                yield colname, util.submit(util.take, column, src)
                 continue
             yield colname, util.submit(take_with_na, column, src, found)
 
@@ -1987,7 +1987,7 @@ class DataFrame(dict):
         rows = self._parse_rows(rows)
         cols = self._parse_cols(cols)
         for colname in (self.colnames[x] for x in cols):
-            yield colname, util.submit(np.take, self[colname], rows)
+            yield colname, util.submit(util.take, self[colname], rows)
 
     @deco.new_from_parallel_generator
     def slice_off(self, rows=None, cols=None):
@@ -2076,7 +2076,7 @@ class DataFrame(dict):
                 order = util.argsort(key, descending=dir < 0)
                 indices = order if indices is None else indices[order]
         for colname, column in self.items():
-            yield colname, util.submit(np.take, column, indices)
+            yield colname, util.submit(util.take, column, indices)
 
     def split(self, *by):
         """
@@ -2517,7 +2517,7 @@ class LazyDataFrame(DataFrame):
         if isinstance(self._rows, slice):
             dict.update(self, {k: source[k][self._rows] for k in keys})
             return
-        columns = {k: util.submit(np.take, source[k], self._rows) for k in keys}
+        columns = {k: util.submit(util.take, source[k], self._rows) for k in keys}
         dict.update(self, {k: util.result(v) for k, v in columns.items()})
 
     def values(self):

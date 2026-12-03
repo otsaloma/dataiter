@@ -160,6 +160,13 @@ class TestUtil:
         assert util.sequencify(1) == [1]
         assert util.sequencify(map(math.sqrt, [1, 4, 9])) == [1, 2, 3]
 
+    def test_take(self):
+        rng = np.random.default_rng(1)
+        pieces = np.array(["", "a", "ä", "😀", "x" * 20], StringDType(na_object=""))
+        x = pieces[rng.integers(0, 5, 500_000)]
+        for indices in [rng.permutation(500_000), rng.integers(0, 500_000, 1_000_000), np.arange(500_000)]:
+            assert np.array_equal(util.take(x, indices), np.take(x, indices))
+
     def test_unique_keys(self):
         assert util.unique_keys([1, 2, 3]) == [1, 2, 3]
         assert util.unique_keys([1, 2, 3, 1]) == [1, 2, 3]
