@@ -581,6 +581,14 @@ class TestDataFrame:
         assert data.a.is_string()
         assert data.a.tolist() == [None, "x"]
 
+    @pytest.mark.parametrize("repetitive", [False, True])
+    def test_from_arrow_strings_large_missing(self, repetitive):
+        values = [None if i % 3 == 0 else str(i % 10 if repetitive else i) for i in range(1_500_000)]
+        table = pa.table({"a": pa.chunked_array([values[:700_000], values[700_000:]])})
+        data = DataFrame.from_arrow(table)
+        assert data.a.is_string()
+        assert data.a.tolist() == values
+
     def test_from_arrow_time(self):
         table = pa.table({"a": pa.array([datetime.time(16, 6, 30), None], pa.time32("s"))})
         data = DataFrame.from_arrow(table)

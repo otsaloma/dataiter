@@ -4,6 +4,7 @@
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
 - `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Speed up reading numeric data, by around 25–50%
 - `DataFrame.read_csv`, `ListOfDicts.read_csv`: Add `skip` argument to skip lines at the start
+- `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Reduce peak memory use reading mostly unique strings, e.g. IDs, by up to 3x
 - `DataFrame.read_parquet`: Fix error reading partitioned data with the partition column also in files
 - `DataFrame.write_csv`: Speed up by writing in parallel, around 3–6x
 - `count_unique`: Speed up group-wise counting for large groups and many groups

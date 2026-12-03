@@ -601,7 +601,7 @@ class DataFrame(dict):
             # Arrow, which releases the GIL, and convert only unique values.
             # Judge by a sample of evenly spaced blocks, as util.is_repetitive
             # does. For small data, threads and hashing don't pay off.
-            column = column.fill_null(dataiter.dtypes.string.na_object)
+            na_object = dataiter.dtypes.string.na_object
             if len(column) >= 50_000:
                 sample = column
                 if len(column) > 100_000:
@@ -611,10 +611,20 @@ class DataFrame(dict):
                     starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
                     sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
                 if pc.count_distinct(sample).as_py() < 0.9 * len(sample):
+                    # Point nulls to an appended missing value instead of
+                    # filling them first, which would copy all strings.
                     encoded = pc.dictionary_encode(column).combine_chunks()
                     unique = encoded.dictionary.to_numpy(zero_copy_only=False).astype(dataiter.dtypes.string)
-                    return np.take(unique, encoded.indices.to_numpy()).view(DataFrameColumn)
-            return column.to_numpy().astype(dataiter.dtypes.string).view(DataFrameColumn)
+                    unique = np.append(unique, na_object)
+                    indices = encoded.indices.fill_null(len(unique) - 1).to_numpy()
+                    return np.take(unique, indices).view(DataFrameColumn)
+            # Convert in slices, as Python objects of all at once
+            # would take several times the memory of the result.
+            strings = np.empty(len(column), dataiter.dtypes.string)
+            for start in range(0, len(column), 1_000_000):
+                piece = column.slice(start, 1_000_000).fill_null(na_object)
+                strings[start:start + len(piece)] = piece.to_numpy()
+            return strings.view(DataFrameColumn)
 
         def column_from_arrow(column, req_dtype):
             if (timezone == "keep" and
