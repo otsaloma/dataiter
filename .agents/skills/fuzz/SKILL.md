@@ -71,6 +71,7 @@ tabular data and the `DataFrame` class.
 - Citi Bike GBFS station feeds
 - Citi Bike trips
 - Complete Journey retail purchases, products, households, campaigns
+- crates.io database dump and version download archive
 - EIA-930 hourly electricity balance and balancing-authority interchange
 - EPA AQS air quality (hourly ozone, daily PM2.5 and AQI, monitors)
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
