@@ -909,21 +909,34 @@ class DataFrame(dict):
         # arithmetically with numeric and datetime columns. Sparse codes,
         # e.g. from random IDs or microsecond datetimes, are made dense by
         # hashing, for which the matching in _get_join_indices is fast.
+        # Encode string columns whole, as boolean indexing to drop missing
+        # values copies, slow for strings, and the codes give missing values.
+        # Columns can be encoded in parallel, see _get_groups.
+        strings = {}
+        for i, (colname1, colname2) in enumerate(zip(by1, by2)):
+            a, b = self[colname1], other[colname2]
+            if a.is_string() and b.is_string():
+                strings[i] = util.submit(self._get_join_codes_strings, a, b)
         a_na = np.zeros(self.nrow, bool)
         b_na = np.zeros(other.nrow, bool)
-        for colname1, colname2 in zip(by1, by2):
+        for i, (colname1, colname2) in enumerate(zip(by1, by2)):
+            if i in strings: continue
             a_na |= self[colname1].is_na()
             b_na |= other[colname2].is_na()
-        # Boolean indexing copies, slow for strings, so skip it if not needed.
+        for i, future in strings.items():
+            a, b = strings[i] = util.result(future)
+            a_na |= a < 0
+            b_na |= b < 0
         a_rows = ~a_na if a_na.any() else slice(None)
         b_rows = ~b_na if b_na.any() else slice(None)
         numeric, hashable = [], []
-        for colname1, colname2 in zip(by1, by2):
+        for i, (colname1, colname2) in enumerate(zip(by1, by2)):
+            if i in strings:
+                a, b = strings[i]
+                numeric.append(np.concatenate([a[a_rows], b[b_rows]]))
+                continue
             a, b = self[colname1][a_rows], other[colname2][b_rows]
-            if a.is_string() and b.is_string():
-                # Columns can be encoded in parallel, see _get_groups.
-                numeric.append(util.submit(lambda a, b: np.concatenate(self._get_join_codes_strings(a, b)), a, b))
-            elif all(x.dtype.kind in "biufcmM" for x in (a, b)):
+            if all(x.dtype.kind in "biufcmM" for x in (a, b)):
                 dtype = np.result_type(a.dtype, b.dtype)
                 if dtype.kind in "fc":
                     # Promotion to float rounds integer keys beyond its exact range.
@@ -937,7 +950,7 @@ class DataFrame(dict):
                 hashable.append((a, b))
         if hashable:
             numeric.append(np.concatenate(self._get_join_codes_hashable(hashable)))
-        codes = self._get_codes([util.result(x) for x in numeric], ordered=False)
+        codes = self._get_codes(numeric, ordered=False)
         n = self.nrow - a_na.sum()
         if codes.max(initial=0) > 2 * len(codes):
             codes = self._get_join_codes_sparse(codes, n)
@@ -974,7 +987,8 @@ class DataFrame(dict):
     @deco.release_arrow_memory
     def _get_join_codes_lookup(a, b):
         # Return codes for a and b by hashing only the smaller side and looking
-        # up the larger side, rows not found getting -1, which can't match.
+        # up the larger side, rows not found getting -1, which can't match,
+        # and the unique values of the smaller side, which codes index.
         swap = len(a) > len(b)
         small, large = (b, a) if swap else (a, b)
         unique, _, small = util.unique_codes(small)
@@ -982,7 +996,7 @@ class DataFrame(dict):
         large = pc.index_in(pa.array(np.asarray(large), type=type),
                             value_set=pa.array(np.asarray(unique), type=type))
         large = large.fill_null(-1).to_numpy().astype(np.int64)
-        return (large, small) if swap else (small, large)
+        return (large, small, unique) if swap else (small, large, unique)
 
     @staticmethod
     def _get_join_codes_sparse(codes, n):
@@ -993,16 +1007,24 @@ class DataFrame(dict):
         # together is faster.
         if 50 * min(n, len(codes) - n) > max(n, len(codes) - n):
             return util.dense_codes(codes)[0]
-        return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:]))
+        return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:])[:2])
 
     @staticmethod
     def _get_join_codes_strings(a, b):
-        # Return codes for string columns a and b. If one side is much smaller,
-        # look it up, otherwise hashing both sides together is faster.
+        # Return codes for string columns a and b, -1 for missing values and
+        # rows not found in a lookup. If one side is much smaller, look it up,
+        # otherwise hashing both sides together is faster. Finding missing
+        # values among unique values is faster than comparing all strings.
         if 2 * min(len(a), len(b)) > max(len(a), len(b)):
-            codes = util.unique_codes(np.concatenate([a, b]))[2]
-            return codes[:len(a)], codes[len(a):]
-        return DataFrame._get_join_codes_lookup(a, b)
+            unique, _, codes = util.unique_codes(np.concatenate([a, b]))
+            a, b = codes[:len(a)], codes[len(a):]
+        else:
+            a, b, unique = DataFrame._get_join_codes_lookup(a, b)
+        na = np.flatnonzero(unique == dataiter.dtypes.string.na_object)
+        if len(na) > 0:
+            a[a == na[0]] = -1
+            b[b == na[0]] = -1
+        return a, b
 
     def _get_join_indices(self, other, by1, by2, multiple="first"):
         # Return aligned indices of rows in self and their matches in other.

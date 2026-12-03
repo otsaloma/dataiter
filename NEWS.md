@@ -12,7 +12,7 @@
 - Speed up grouping by floats with repeating values, e.g. prices or rounded values
 - Speed up grouping, joins and sorting by multiple string columns
 - Speed up joins and `unique` by mostly unique integer keys, e.g. multiple ID columns, and reduce peak memory use
-- Speed up joins by string keys without missing values, by around 20%
+- Speed up joins by string keys, by around 20%, or 2x if one side is much smaller
 - Speed up reordering repetitive string columns, e.g. in sorts and joins
 
 # 2026-11-28: Dataiter 2.2
