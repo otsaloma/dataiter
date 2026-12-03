@@ -549,8 +549,9 @@ class TestDataFrame:
         data = DataFrame.from_arrow(table.slice(3), dtypes={"a": int})
         assert data.a.is_integer()
         table = pa.table({"a": pa.array(["1", "", "E2"])})
-        with pytest.raises(ValueError, match="'E2'"):
+        with pytest.raises(ValueError, match="'E2'") as error:
             DataFrame.from_arrow(table, dtypes={"a": float})
+        assert error.value.__notes__ == ["Column: a"]
 
     @pytest.mark.parametrize("type", [pa.binary(), pa.large_binary()])
     def test_from_arrow_numbers_from_bytes(self, type):
@@ -1316,6 +1317,13 @@ class TestDataFrame:
         path.write_text("zip\n02134\n", "utf-8")
         data = DataFrame.read_csv(path, dtypes={"zip": str})
         assert data.zip.tolist() == ["02134"]
+
+    def test_read_csv_dtypes_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\n1,2\n3,x\n", "utf-8")
+        with pytest.raises(ValueError, match="'x'") as error:
+            DataFrame.read_csv(path, dtypes={"a": float, "b": float})
+        assert error.value.__notes__ == ["Column: b"]
 
     def test_read_csv_dtypes_missing(self, tmp_path):
         path = tmp_path / "test.csv"

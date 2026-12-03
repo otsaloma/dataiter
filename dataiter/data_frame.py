@@ -714,7 +714,12 @@ class DataFrame(dict):
             return column
 
         for name in list(columns):
-            yield name, column_from_arrow(columns.pop(name), dtypes.get(name))
+            try:
+                column = column_from_arrow(columns.pop(name), dtypes.get(name))
+            except Exception as error:
+                error.add_note(f"Column: {name}")
+                raise
+            yield name, column
 
     @classmethod
     def from_json(cls, string, *, select=[], dtypes={}, **kwargs):
