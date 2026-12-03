@@ -36,6 +36,7 @@ import os
 import pyarrow as pa
 import shutil
 import string
+import sys
 import wcwidth
 
 from concurrent.futures import Future
@@ -177,9 +178,20 @@ def format_floats(seq, ksep=None):
     precision = dataiter.PRINT_FLOAT_PRECISION
     if any(0 < abs(x) < 1/10**precision or
            10**16 - 1 < abs(x) < math.inf for x in seq):
-        # Format tiny and huge numbers in scientific notation.
-        f = np.format_float_scientific
-        return [f(x, precision=precision, trim="-") for x in seq]
+        # Format tiny and huge numbers in scientific notation, using NumPy's
+        # array printing, which gives all the most decimals any value needs.
+        # Options are explicit to not depend on np.set_printoptions.
+        text = np.array2string(np.asarray(seq, float),
+                               max_line_width=sys.maxsize,
+                               precision=precision,
+                               suppress_small=False,
+                               separator=",",
+                               threshold=sys.maxsize,
+                               sign="-",
+                               floatmode="maxprec",
+                               legacy=False)
+
+        return [x.strip().replace(".e", "e") for x in text[1:-1].split(",")]
     if ksep is None:
         ksep = dataiter.PRINT_THOUSAND_SEPARATOR
     # Like R, use for all the most decimals that any value needs

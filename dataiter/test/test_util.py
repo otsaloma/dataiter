@@ -92,6 +92,11 @@ class TestUtil:
         b = ["1.234568e+07", "1.234568e+15", "1.234568e+23", "nan"]
         assert util.format_floats(a) == b
 
+    def test_format_floats_scientific_common_decimals(self):
+        a = [0.04, 3.2e-8, 1.5e-12, 0, np.nan]
+        b = ["4.0e-02", "3.2e-08", "1.5e-12", "0.0e+00", "nan"]
+        assert util.format_floats(a) == b
+
     def test_format_floats_6(self):
         a = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5]
         b = ["0.10000", "0.01000", "0.00100", "0.00010", "0.00001"]

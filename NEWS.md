@@ -6,6 +6,7 @@
 - `DataFrame.write_csv`: Speed up by writing in parallel, around 3–6x
 - `count_unique`: Speed up group-wise counting for large groups and many groups
 - `count_unique`, `mode`: Speed up for integers with a small range, e.g. IDs
+- Print floats in scientific notation with the same amount of decimals for all values
 - Speed up grouping by floats with repeating values, e.g. prices or rounded values
 - Speed up grouping, joins and sorting by multiple string columns
 - Speed up reordering repetitive string columns, e.g. in sorts and joins
