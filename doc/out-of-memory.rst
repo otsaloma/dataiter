@@ -39,10 +39,10 @@ integers once and keeping a mapping to decode them, e.g. in final results.
 
 .. code-block:: python
 
-    users = data.unique("user_id").select("user_id")
-    users.uid = np.arange(users.nrow)
+    data.uid = data.user_id.rank(method="dense")
+    users = data.select("user_id", "uid").unique("uid")
     users.write_parquet("users.parquet")
-    data = data.left_join(users, "user_id").unselect("user_id")
+    data = data.unselect("user_id")
     # Decode user IDs of the ten most active users.
     data.count("uid").sort(n=-1).head(10).left_join(users, "uid")
 
