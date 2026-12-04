@@ -371,10 +371,30 @@ def sequencify(value):
         return list(value)
     raise ValueError(f"Unexpected type: {type(value)}")
 
+def sorted_changes(x):
+    # Return whether elements of x differ from the previous one if x is
+    # strings already in ascending order, else None. Data is often sorted by
+    # an identifier, e.g. database dumps, for which this is much faster than
+    # hashing or sorting. A sample of adjacent pairs rules out most unsorted
+    # data without comparing all. Missing values are left to the general
+    # path, so as to not depend on how they compare.
+    if x.dtype.kind != "T" or len(x) < 10_000:
+        return None
+    sample = np.linspace(0, len(x) - 2, 1000).astype(np.int64)
+    if (x[sample + 1] < x[sample]).any():
+        return None
+    if (x[1:] < x[:-1]).any() or (x == dataiter.dtypes.string.na_object).any():
+        return None
+    change = np.ones(len(x), bool)
+    np.not_equal(x[1:], x[:-1], out=change[1:])
+    return change
+
 def sorted_codes(x):
     # Return codes of elements of x as ranks of unique elements in sorted
     # order. Sorting only unique elements is faster than sorting all, unless
     # most are unique, for which hashing is slow too, sort strings instead.
+    if (change := sorted_changes(x)) is not None:
+        return np.cumsum(change) - 1
     if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x):
         return argsort_strings(x)[1]
     unique, _, codes = unique_codes(x)
@@ -429,6 +449,9 @@ def unique_codes(x):
     # does, so hash floats and datetimes as integers, with floats normalized
     # first, -0.0 to 0.0 and all NaNs to one, as their bits differ.
     # large_string avoids a chunked array for large data.
+    if (change := sorted_changes(x)) is not None:
+        first = np.flatnonzero(change)
+        return x[first], first, np.cumsum(change) - 1
     y = x
     if x.dtype.kind == "f":
         y = np.where(np.isnan(x), np.nan, x.astype(float) + 0.0).view(np.int64)

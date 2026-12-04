@@ -12,6 +12,7 @@
 - `group_id`: New window function to number groups, e.g. to encode string identifiers as integers
 - Print floats in scientific notation with the same amount of decimals for all values
 - Speed up grouping by floats with repeating values, e.g. prices or rounded values
+- Speed up grouping, sorting and `unique` by already sorted strings, e.g. IDs, around 2–4x
 - Speed up grouping, joins and sorting by multiple string columns
 - Speed up joins and `unique` by mostly unique integer keys, e.g. multiple ID columns, and reduce peak memory use
 - Speed up joins by string keys, by around 20%, or 2x if one side is much smaller

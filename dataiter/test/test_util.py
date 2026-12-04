@@ -176,12 +176,37 @@ class TestUtil:
         assert util.sequencify(1) == [1]
         assert util.sequencify(map(math.sqrt, [1, 4, 9])) == [1, 2, 3]
 
+    def test_sorted_changes(self):
+        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], StringDType(na_object=""))
+        assert util.sorted_changes(x) is not None
+        y = x.copy()
+        y[:10] = ""
+        assert util.sorted_changes(y) is None
+        y = x.copy()
+        y[[12345, 12346]] = y[[12346, 12345]]
+        assert util.sorted_changes(y) is None
+
+    def test_sorted_codes(self):
+        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], StringDType(na_object=""))
+        expected = np.repeat(np.arange(50_000), 2)
+        assert np.array_equal(util.sorted_codes(x), expected)
+        x[[12345, 12346]] = x[[12346, 12345]]
+        expected[[12345, 12346]] = expected[[12346, 12345]]
+        assert np.array_equal(util.sorted_codes(x), expected)
+
     def test_take(self):
         rng = np.random.default_rng(1)
         pieces = np.array(["", "a", "ä", "😀", "x" * 20], StringDType(na_object=""))
         x = pieces[rng.integers(0, 5, 500_000)]
         for indices in [rng.permutation(500_000), rng.integers(0, 500_000, 1_000_000), np.arange(500_000)]:
             assert np.array_equal(util.take(x, indices), np.take(x, indices))
+
+    def test_unique_codes(self):
+        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], StringDType(na_object=""))
+        unique, first, codes = util.unique_codes(x)
+        assert np.array_equal(unique, x[::2])
+        assert np.array_equal(first, np.arange(0, 100_000, 2))
+        assert np.array_equal(codes, np.repeat(np.arange(50_000), 2))
 
     def test_unique_keys(self):
         assert util.unique_keys([1, 2, 3]) == [1, 2, 3]
