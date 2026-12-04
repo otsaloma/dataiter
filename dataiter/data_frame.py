@@ -620,9 +620,11 @@ class DataFrame(dict):
                     return np.take(unique, indices).view(DataFrameColumn)
             # Convert in slices, as Python objects of all at once
             # would take several times the memory of the result.
+            # Small slices keep memory low also for long strings,
+            # e.g. text, and are faster too.
             strings = np.empty(len(column), dataiter.dtypes.string)
-            for start in range(0, len(column), 1_000_000):
-                piece = column.slice(start, 1_000_000).fill_null(na_object)
+            for start in range(0, len(column), 20_000):
+                piece = column.slice(start, 20_000).fill_null(na_object)
                 strings[start:start + len(piece)] = piece.to_numpy()
             return strings.view(DataFrameColumn)
 
