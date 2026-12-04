@@ -70,6 +70,7 @@ tabular data and the `DataFrame` class.
 - CMS Medicare Physician & Other Practitioners
 - Citi Bike GBFS station feeds
 - Citi Bike trips
+- Common Crawl columnar URL index (CC-MAIN-2024-33, 10 warc parts, 85M pages, and a crawldiagnostics part)
 - Complete Journey retail purchases, products, households, campaigns
 - crates.io database dump and version download archive
 - EIA-930 hourly electricity balance and balancing-authority interchange
@@ -83,9 +84,11 @@ tabular data and the `DataFrame` class.
 - GH Archive GitHub events (2024-01-08 through 2024-01-21, hourly files)
 - Hacker News items (ClickHouse S3 dump of 2023-08-18, 37M stories, comments, polls)
 - Helsinki city bikes
+- IANA root zone database (TLD types and managers, HTML table)
 - IMDb non-commercial datasets
 - Inside Airbnb listings, calendar and reviews (Amsterdam, Berlin, etc.)
 - Instacart Online Grocery 2017 (orders, baskets, products, departments)
+- ISO 639-3 language codes (SIL code table)
 - JHU CSSE COVID-19 time series (US county and global, UID lookup table)
 - Lichess puzzle database
 - Low Carbon London smart meter readings (82.7M-row Parquet subset) and 2013 tariffs
@@ -119,6 +122,7 @@ tabular data and the `DataFrame` class.
 - SSA baby names (national and state counts, card-holder totals)
 - Stack Overflow data dump via ClickHouse S3
 - Stanford Open Policing traffic stops (Nashville, San Diego, etc.)
+- Tranco top-1M domain ranking
 - UCI Gas Sensor Array Temperature Modulation (13 measurement runs)
 - UCI Individual Household Electric Power Consumption (2006–2010)
 - UCI Online Retail II (two-year retail transactions)
