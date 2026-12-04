@@ -46,6 +46,14 @@ integers once and keeping a mapping to decode them, e.g. in final results.
     # Decode user IDs of the ten most active users.
     data.count("uid").sort(n=-1).head(10).left_join(users, "uid")
 
+To encode identifiers made of multiple columns, e.g. user IDs unique only within
+a site, use :func:`~dataiter.group_id` instead of rank.
+
+.. code-block:: python
+
+    data = data.group_by("site", "user_id").modify(uid=di.group_id())
+    users = data.select("site", "user_id", "uid").unique("uid")
+
 Processing in Chunks
 --------------------
 

@@ -122,6 +122,25 @@ def dispatch(function, x):
         return window
     return function(x, np.arange(min(1, len(x))))
 
+def group_id(start=1):
+    """
+    Return group numbers, the same for all rows of a group.
+
+    Return a function usable with :meth:`.DataFrame.modify` that operates
+    group-wise. Groups are numbered in sorted order of their values, missing
+    values last. This is useful for encoding e.g. string identifiers as
+    integers, which are much faster to group, sort and join by, see the guide
+    on :doc:`out-of-memory data </out-of-memory>`. See :func:`row_number` to
+    number rows instead.
+
+    >>> data = di.DataFrame(user=["b", "a", "b", "c"])
+    >>> data.group_by("user").modify(uid=di.group_id())
+    """
+    def window(data, starts):
+        return np.arange(len(starts)) + start
+    window.group_aware = True
+    return window
+
 def positions(starts, length):
     # Return zero-based positions of elements within their groups.
     return np.arange(length) - np.repeat(starts, np.diff(starts, append=length))

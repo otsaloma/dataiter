@@ -92,6 +92,7 @@ from dataiter.aggregate import var
 from dataiter.window import cummax
 from dataiter.window import cummin
 from dataiter.window import cumsum
+from dataiter.window import group_id
 from dataiter.window import rank
 from dataiter.window import row_number
 from dataiter.window import shift

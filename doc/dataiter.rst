@@ -30,6 +30,7 @@ Window functions
     :func:`~dataiter.cummax`
     :func:`~dataiter.cummin`
     :func:`~dataiter.cumsum`
+    :func:`~dataiter.group_id`
     :func:`~dataiter.rank`
     :func:`~dataiter.row_number`
     :func:`~dataiter.shift`
@@ -78,6 +79,7 @@ Customization for printing and formatting
              cummin,
              cumsum,
              first,
+             group_id,
              last,
              max,
              mean,

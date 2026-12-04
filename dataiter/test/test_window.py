@@ -28,6 +28,7 @@ from dataiter import Vector
 from dataiter.window import cummax
 from dataiter.window import cummin
 from dataiter.window import cumsum
+from dataiter.window import group_id
 from dataiter.window import rank
 from dataiter.window import row_number
 from dataiter.window import shift
@@ -110,6 +111,24 @@ class TestWindow:
             a=rank("x", method=method, dir=dir),
             b=lambda x: x.x.rank(method=method, dir=dir))
         assert data.a.tolist() == data.b.tolist()
+
+    def test_group_id(self):
+        data = DataFrame(x=[10, 20, 30])
+        data = data.modify(i=group_id())
+        assert data.i.equal(Vector([1, 1, 1]))
+
+    def test_group_id_grouped(self):
+        data = DataFrame(g=["b", "", "a", "b"], h=[1, 1, 1, 2])
+        data = data.group_by("g").modify(i=group_id(), j=group_id(0))
+        assert data.i.equal(Vector([2, 3, 1, 2]))
+        assert data.j.equal(Vector([1, 2, 0, 1]))
+        data = data.group_by("g", "h").modify(i=group_id())
+        assert data.i.equal(Vector([2, 4, 1, 3]))
+
+    def test_group_id_grouped_empty(self):
+        data = DataFrame(g=[1, 2]).filter_out(g=[1, 2])
+        data = data.group_by("g").modify(i=group_id())
+        assert data.nrow == 0
 
     def test_rank(self):
         assert rank(Vector([3, 1, 1, 2])).tolist() == [4, 1, 1, 3]
