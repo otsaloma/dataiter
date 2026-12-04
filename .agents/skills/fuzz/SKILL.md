@@ -87,6 +87,7 @@ tabular data and the `DataFrame` class.
 - IANA root zone database (TLD types and managers, HTML table)
 - IMDb non-commercial datasets
 - Inside Airbnb listings, calendar and reviews (Amsterdam, Berlin, etc.)
+- INSEE SIRENE business register, geo.api.gouv.fr communes, departments and regions
 - Instacart Online Grocery 2017 (orders, baskets, products, departments)
 - ISO 639-3 language codes (SIL code table)
 - JHU CSSE COVID-19 time series (US county and global, UID lookup table)
