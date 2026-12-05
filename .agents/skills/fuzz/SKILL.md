@@ -71,6 +71,7 @@ tabular data and the `DataFrame` class.
 - Backblaze hard drive stats (daily SMART snapshots)
 - Binance spot aggregated trades and 1-minute klines (October 2025)
 - BLS QCEW employment and wages (annual and quarterly files, titles)
+- BTS DB1B airline origin and destination survey
 - CFPB HMDA loan/application register (Washington 2018–2023) and filers
 - Chicago crimes
 - ClickBench hits web analytics (60 of 100 partitioned Parquet files)
@@ -122,6 +123,7 @@ tabular data and the `DataFrame` class.
 - NYC taxi
 - Ookla open data fixed broadband performance tiles
 - OpenCelliD cell towers (ClickHouse S3 CSV, 43M cells), pbakondy/mcc-mnc-list operators
+- OpenFlights airlines
 - Open-Meteo hourly weather
 - OpenPowerlifting
 - OpenSky Network flight lists (April 2019 and 2020) and aircraft
