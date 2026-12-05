@@ -39,16 +39,23 @@ def _apply(function, string, dtype=object, na_value=None, dedup=True):
         # where assigning a list could make a multidimensional array.
         values = x.tolist()
         return np.fromiter(map(function, values), dtype, count=len(values))
-    out = np.full_like(string, na_value, dtype)
     na = string == dtypes.string.na_object
-    string = string[~na]
+    if na.sum() > len(na) / 2:
+        # Drop missing values first only if most are, as copying
+        # the rest is slow, but hashing all is slower.
+        out = np.full_like(string, na_value, dtype)
+        out[~na] = _apply(function, string[~na], dtype, na_value, dedup)
+        return out.view(Vector)
     if dedup and util.is_repetitive(string):
         # Call function only once per unique value. Not for mutable results,
         # e.g. lists, which equal rows would then share.
         unique, _, codes = util.unique_codes(string)
-        out[~na] = apply(unique)[codes]
-        return out.view(Vector)
-    out[~na] = apply(string)
+        na = unique == dtypes.string.na_object
+        out = np.full(len(unique), na_value, dtype)
+        out[~na] = apply(unique[~na])
+        return np.take(out, codes).view(Vector)
+    out = np.full_like(string, na_value, dtype)
+    out[~na] = apply(string[~na])
     return out.view(Vector)
 
 def contains(pattern, string, flags=0):

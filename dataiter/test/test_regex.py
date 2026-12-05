@@ -39,6 +39,12 @@ class TestRegex:
         assert regex.contains(pattern, string[0]) is True
         assert string.re.contains(pattern).tolist() == [True, False, False]
 
+    @pytest.mark.parametrize("values", [["ab", "c", ""], ["ab", "", "", ""], [""]])
+    def test_contains_repetitive(self, values):
+        string = Vector(values * 1000)
+        expected = [x != "" for x in string]
+        assert regex.contains(r"^$|.", string).tolist() == expected
+
     def test_extract(self):
         pattern = r"\((\d{4})\)|(none)"
         string = Vector(["Toy Story (1995)", "none", "Unknown", ""])
