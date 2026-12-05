@@ -610,7 +610,7 @@ class DataFrame(dict):
                     # doesn't copy or concatenate.
                     starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
                     sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
-                if pc.count_distinct(sample).as_py() < 0.9 * len(sample):
+                if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
                     # Point nulls to an appended missing value instead of
                     # filling them first, which would copy all strings.
                     encoded = pc.dictionary_encode(column).combine_chunks()
