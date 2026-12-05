@@ -120,6 +120,7 @@ tabular data and the `DataFrame` class.
 - NYC motor vehicle collisions (crashes, vehicles, person sample)
 - NYC taxi
 - Ookla open data fixed broadband performance tiles
+- OpenCelliD cell towers (ClickHouse S3 CSV, 43M cells), pbakondy/mcc-mnc-list operators
 - Open-Meteo hourly weather
 - OpenPowerlifting
 - OpenSky Network flight lists (April 2019 and 2020) and aircraft
