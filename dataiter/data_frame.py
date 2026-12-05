@@ -931,30 +931,25 @@ class DataFrame(dict):
         # Encode string columns whole, as boolean indexing to drop missing
         # values copies, slow for strings, and the codes give missing values.
         # Columns can be encoded in parallel, see _get_groups.
-        strings = {}
-        for i, (colname1, colname2) in enumerate(zip(by1, by2)):
-            a, b = self[colname1], other[colname2]
-            if a.is_string() and b.is_string():
-                strings[i] = util.submit(self._get_join_codes_strings, a, b)
+        pairs = [(self[x], other[y]) for x, y in zip(by1, by2)]
+        strings = {i: util.submit(self._get_join_codes_strings, a, b)
+                   for i, (a, b) in enumerate(pairs)
+                   if a.is_string() and b.is_string()}
         a_na = np.zeros(self.nrow, bool)
         b_na = np.zeros(other.nrow, bool)
-        for i, (colname1, colname2) in enumerate(zip(by1, by2)):
+        for i, (a, b) in enumerate(pairs):
             if i in strings: continue
-            a_na |= self[colname1].is_na()
-            b_na |= other[colname2].is_na()
+            a_na |= a.is_na()
+            b_na |= b.is_na()
         for i, future in strings.items():
-            a, b = strings[i] = util.result(future)
+            a, b = pairs[i] = util.result(future)
             a_na |= a < 0
             b_na |= b < 0
         a_rows = ~a_na if a_na.any() else slice(None)
         b_rows = ~b_na if b_na.any() else slice(None)
         numeric, hashable = [], []
-        for i, (colname1, colname2) in enumerate(zip(by1, by2)):
-            if i in strings:
-                a, b = strings[i]
-                numeric.append(np.concatenate([a[a_rows], b[b_rows]]))
-                continue
-            a, b = self[colname1][a_rows], other[colname2][b_rows]
+        for a, b in pairs:
+            a, b = a[a_rows], b[b_rows]
             if all(x.dtype.kind in "biufcmM" for x in (a, b)):
                 dtype = np.result_type(a.dtype, b.dtype)
                 if dtype.kind in "fc":
