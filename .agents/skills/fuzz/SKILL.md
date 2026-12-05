@@ -92,6 +92,7 @@ tabular data and the `DataFrame` class.
 - ISO 639-3 language codes (SIL code table)
 - JHU CSSE COVID-19 time series (US county and global, UID lookup table)
 - Lichess puzzle database
+- Lichess standard rated games, lichess-org/chess-openings
 - Low Carbon London smart meter readings (82.7M-row Parquet subset) and 2013 tariffs
 - MarineCadastre/NOAA AIS vessel positions (US coasts, 2023-07-01 through 2023-07-08)
 - MBTA GTFS schedule
