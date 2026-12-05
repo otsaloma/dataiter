@@ -98,6 +98,7 @@ tabular data and the `DataFrame` class.
 - Instacart Online Grocery 2017 (orders, baskets, products, departments)
 - ISO 639-3 language codes (SIL code table)
 - JHU CSSE COVID-19 time series (US county and global, UID lookup table)
+- Last.fm 1K users listening histories and user profiles
 - Lichess puzzle database
 - Lichess standard rated games, lichess-org/chess-openings
 - Low Carbon London smart meter readings (82.7M-row Parquet subset) and 2013 tariffs
@@ -127,6 +128,7 @@ tabular data and the `DataFrame` class.
 - PUDL EPA CEMS hourly emissions (2022–2023), EIA plants, generators, EPA–EIA crosswalk
 - REES46 multi-category store e-commerce events (November 2019, 67.5M views, carts and purchases)
 - Seattle Public Library checkouts (monthly and events), data dictionary
+- SEC EDGAR Financial Statement Data Sets
 - sensor.community (Luftdaten) SDS011 and DHT22 readings (2017-06 and 2017-07 via ClickHouse S3, 88M rows)
 - SF Fire Department calls for service and fire incidents (data.sf.gov)
 - SSA baby names (national and state counts, card-holder totals)
