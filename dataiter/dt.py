@@ -186,12 +186,13 @@ def from_components(year, month=1, day=1, hour=None, minute=None, second=None, m
         na |= np.isnan(x)
         valid &= x == np.floor(x)
     get = lambda k: np.where(na | ~valid, 0, components.get(k, 0)).astype(np.int64)
-    y, mo, d, h, mi, s, us = map(get, ["year", "month", "day", "hour", "minute", "second", "microsecond"])
+    y, mo, d = map(get, ["year", "month", "day"])
     months = ((y - 1970) * 12 + mo - 1).astype("datetime64[M]")
     out = months.astype("datetime64[D]") + (d - 1).astype("timedelta64[D]")
     # Day past the end of the month overflows to the next month.
     valid &= (mo >= 1) & (mo <= 12) & (d >= 1) & (out.astype("datetime64[M]") == months)
     if is_datetime:
+        h, mi, s, us = map(get, ["hour", "minute", "second", "microsecond"])
         valid &= (h >= 0) & (h <= 23) & (mi >= 0) & (mi <= 59) & (s >= 0) & (s <= 59) & (us >= 0) & (us <= 999999)
         out = out.astype("datetime64[us]") + (((h * 60 + mi) * 60 + s) * 1_000_000 + us).astype("timedelta64[us]")
     invalid = ~na & ~valid

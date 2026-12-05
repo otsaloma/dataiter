@@ -12,6 +12,7 @@
 - `DataFrame.write_csv`: Speed up by writing in parallel, around 3–6x
 - `count_unique`: Speed up group-wise counting for large groups and many groups
 - `count_unique`, `mode`: Speed up for integers with a small range, e.g. IDs
+- `dt.from_components`: Reduce peak memory use for dates by around 30%
 - `group_id`: New window function to number groups, e.g. to encode string identifiers as integers
 - `regex`: Speed up functions for large data with repeating values, by around 40%, and reduce peak memory use
 - Print floats in scientific notation with the same amount of decimals for all values
