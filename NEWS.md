@@ -1,30 +1,16 @@
 # PENDING: Dataiter 2.3
 
-- `DataFrame.compare`: Return data frames with columns, but no rows, if no differences are found; check for differences with `nrow` instead of truthiness
+- `DataFrame.compare`: If no differences, return empty data frames instead of None
 - `DataFrame.read_csv`: Fix error reading rows longer than 1 MB
-- `DataFrame.read_csv`: Fix `dtypes` of `bool` reading text not recognized as boolean, e.g. "t" and "f", as all true; raise an error instead
+- `DataFrame.read_csv`: Fix reading unrecognized `dtypes` of `bool`, e.g. "t" and "f"
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
-- `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Speed up reading numeric data, by around 25–50%
 - `DataFrame.read_csv`, `ListOfDicts.read_csv`: Add `skip` argument to skip lines at the start
-- `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Reduce peak memory use reading mostly unique strings, e.g. IDs, by up to 3x
-- `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Speed up reading mostly unique strings, e.g. IDs, by around 35%, and reduce peak memory use reading long strings, e.g. text, by around 20%
-- `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Speed up reading strings with partly repeating values, e.g. names, by up to 2x
-- `DataFrame.read_parquet`: Fix error reading partitioned data with the partition column also in files
-- `DataFrame.write_csv`: Speed up by writing in parallel, around 3–6x
-- `count_unique`: Speed up group-wise counting for large groups and many groups
-- `count_unique`, `mode`: Speed up for integers with a small range, e.g. IDs
-- `dt.from_components`: Reduce peak memory use for dates by around 30%
-- `group_id`: New window function to number groups, e.g. to encode string identifiers as integers
-- `rank`, `Vector.rank`: Speed up strings without missing values, e.g. IDs, by around 15–30%, and reduce peak memory use, by up to 40%
-- `regex`: Speed up functions for large data with repeating values, by around 40%, and reduce peak memory use
-- Print floats in scientific notation with the same amount of decimals for all values
-- Speed up grouping by floats with repeating values, e.g. prices or rounded values
-- Speed up grouping by mostly unique numbers, e.g. multiple wide-range ID columns or many columns at once, by around 1.3–2x
-- Speed up grouping, sorting and `unique` by already sorted strings, e.g. IDs, around 2–4x
-- Speed up grouping, joins and sorting by multiple string columns
-- Speed up joins and `unique` by mostly unique integer keys, e.g. multiple ID columns, and reduce peak memory use
-- Speed up joins by string keys, by around 20%, or 2x if one side is much smaller
-- Speed up reordering repetitive string columns, e.g. in sorts and joins
+- `DataFrame.read_parquet`: Fix error reading partitioned data with partition columns
+- `DataFrame.write_csv`: Speed up by writing in parallel
+- `group_id`: New window function to number groups
+- Print scientific notation with the same amount of decimals for all values
+- Reduce peak memory use of reading CSV and Parquet files
+- Speed up aggregations, grouping, sort and unique, especially for strings
 
 # 2026-11-28: Dataiter 2.2
 
