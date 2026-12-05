@@ -1869,9 +1869,17 @@ class DataFrame(dict):
             if not paths:
                 raise FileNotFoundError(f"No files match {str(path)!r}")
             path = paths
-        # Unlike pq.ParquetDataset, this reads partitions as plain strings,
-        # not dictionaries, which can't merge with the same column in files.
-        dataset = ds.dataset(path, format="parquet", partitioning="hive")
+        try:
+            # Unlike pq.ParquetDataset, this reads partitions as plain values,
+            # not dictionaries, which can't merge with the same column in files.
+            dataset = ds.dataset(path, format="parquet", partitioning="hive")
+        except pa.ArrowTypeError:
+            # Partition columns also in files, but as different types, e.g. int64
+            # or dates, can't merge with types guessed from directory names. If all
+            # are in files, read those instead.
+            dataset = ds.dataset(path, format="parquet")
+            keys = {x.split("=")[0] for f in dataset.files for x in Path(f).parts if "=" in x}
+            if not keys <= set(dataset.schema.names): raise
         names = dataset.schema.names
         if select:
             names = util.glob_all(select, names)
