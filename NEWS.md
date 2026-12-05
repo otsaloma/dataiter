@@ -1,6 +1,7 @@
 # PENDING: Dataiter 2.3
 
 - `DataFrame.read_csv`: Fix error reading rows longer than 1 MB
+- `DataFrame.read_csv`: Fix `dtypes` of `bool` reading text not recognized as boolean, e.g. "t" and "f", as all true; raise an error instead
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files
 - `DataFrame.read_csv`, `DataFrame.read_duckdb`, `DataFrame.read_parquet`: Speed up reading numeric data, by around 25–50%
 - `DataFrame.read_csv`, `ListOfDicts.read_csv`: Add `skip` argument to skip lines at the start

@@ -1664,7 +1664,9 @@ class DataFrame(dict):
         specify. Date and datetime `dtypes` expect ISO 8601 text, for other
         formats, read as string and use :func:`.dt.from_string`. Timestamps
         with UTC offsets, e.g. "2025-01-01T12:00:00+02:00", are converted to
-        UTC.
+        UTC. Boolean `dtypes` expect "true" and "false", in lower, title or
+        upper case, or "1" and "0", for other values, read as string and
+        compare, e.g. ``data.x == "t"``.
         """
         na = [na] if isinstance(na, str) else list(na)
         if Path(path).is_dir():
@@ -1677,6 +1679,9 @@ class DataFrame(dict):
         # Strings need to be requested already at parse time,
         # otherwise e.g. leading zeros would be lost to type guessing.
         column_types = {k: pa.string() for k, v in dtypes.items() if Vector.fast([], v).is_string()}
+        # Booleans too, as text not recognized as boolean, e.g. "t",
+        # would be read as strings, which convert to bool by truthiness.
+        column_types |= {k: pa.bool_() for k, v in dtypes.items() if Vector.fast([], v).is_boolean()}
         read_options = csv.ReadOptions(encoding=encoding,
                                        skip_rows=skip,
                                        column_names=colnames,

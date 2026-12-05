@@ -1318,6 +1318,21 @@ class TestDataFrame:
         data = DataFrame.read_csv(path, dtypes={"zip": str})
         assert data.zip.tolist() == ["02134"]
 
+    def test_read_csv_dtypes_boolean(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\ntrue,1\nFALSE,0\n", "utf-8")
+        data = DataFrame.read_csv(path, dtypes={"a": bool, "b": bool})
+        assert data.a.tolist() == [True, False]
+        assert data.b.tolist() == [True, False]
+        data = DataFrame.read_csv(path, header=False, skip=1, dtypes={"a": bool})
+        assert data.a.tolist() == [True, False]
+
+    def test_read_csv_dtypes_boolean_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a\nt\nf\n", "utf-8")
+        with pytest.raises(ValueError, match="'t'"):
+            DataFrame.read_csv(path, dtypes={"a": bool})
+
     def test_read_csv_dtypes_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("a,b\n1,2\n3,x\n", "utf-8")
