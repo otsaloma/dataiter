@@ -36,6 +36,14 @@ design of returning copies as well as some parallel operations and
 possibly delayed Arrow memory release. Anything over 3x is a candidate
 to check if it's really necessary or could be avoided.
 
+Regarding correctness, don't trust results that merely look plausible.
+Compute the final figures of each analysis also in DuckDB and compare.
+Match dataiter's documented semantics explicitly, not via defaults: sort
+by keys, handle missing values, pick the matching estimator (e.g.
+`stddev_samp`, `quantile_cont`) and compare floats with a tolerance.
+Explain every mismatch: a bug or semantics the documentation doesn't
+make clear are findings, a documented difference you overlooked is not.
+
 Only list findings that your analysis code itself hit, not ones from
 artificial benchmarks or probes written afterwards, and only ones for
 which you recommend a change.
