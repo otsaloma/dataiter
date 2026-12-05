@@ -99,6 +99,7 @@ tabular data and the `DataFrame` class.
 - Meteostat Heathrow daily weather (2011–2014)
 - mledoze/countries (country names, regions and currencies)
 - MovieLens 25M
+- MusicBrainz database dump (PostgreSQL TSV)
 - MTA subway hourly ridership (data.ny.gov) and subway stations
 - MTA subway turnstile usage (2018–2022 via ClickHouse S3)
 - nflverse NFL play-by-play, games, players, rosters and participation
