@@ -324,7 +324,7 @@ class DataFrame(dict):
         `self` and `other`, respectively. Changed values are returned as a data
         frame with one row per differing value (not per differing row). Listing
         changes will terminate once `max_changed` is reached. If no differences
-        are found, the data frames are empty.
+        are found, the data frames have no rows.
 
         Changed values are listed one at a time, which is slow if there are
         many of them. When comparing huge data frames with very little in
@@ -380,11 +380,13 @@ class DataFrame(dict):
                                     _xvalue_=xvalue,
                                     _yvalue_=yvalue))
 
-        added = added if added.nrow > 0 else self.__class__()
-        removed = removed if removed.nrow > 0 else self.__class__()
-        if not changed:
-            return added, removed, self.__class__()
-        changed = self.from_json(changed)
+        if changed:
+            changed = self.from_json(changed)
+        else:
+            changed = self.__class__(**{k: self[k][:0] for k in by},
+                                     _column_=Vector.fast([], str),
+                                     _xvalue_=Vector.fast([], object),
+                                     _yvalue_=Vector.fast([], object))
         for name in ["column", "xvalue", "yvalue"]:
             if name in changed:
                 new = name

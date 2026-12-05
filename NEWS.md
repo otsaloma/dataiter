@@ -1,5 +1,6 @@
 # PENDING: Dataiter 2.3
 
+- `DataFrame.compare`: Return data frames with columns, but no rows, if no differences are found; check for differences with `nrow` instead of truthiness
 - `DataFrame.read_csv`: Fix error reading rows longer than 1 MB
 - `DataFrame.read_csv`: Fix `dtypes` of `bool` reading text not recognized as boolean, e.g. "t" and "f", as all true; raise an error instead
 - `DataFrame.read_csv`: Support reading a directory or a glob of multiple files

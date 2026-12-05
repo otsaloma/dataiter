@@ -295,10 +295,15 @@ class TestDataFrame:
 
     def test_compare_equal(self):
         data = test.data_frame("vehicles.csv")
-        for value in data.compare(data, "id"):
-            assert isinstance(value, DataFrame)
-            assert value.nrow == 0
-            assert not value
+        added, removed, changed = data.compare(data, "id")
+        assert added.nrow == 0
+        assert removed.nrow == 0
+        assert changed.nrow == 0
+        assert added.colnames == data.colnames
+        assert removed.colnames == data.colnames
+        assert changed.colnames == ["id", "column", "xvalue", "yvalue"]
+        assert changed.id.dtype == data.id.dtype
+        assert changed.column.is_string()
 
     def test_compare_na(self):
         old = DataFrame(a=[1, 1, 2], b=["x", "", ""], c=[1, 2, 3])
@@ -325,6 +330,8 @@ class TestDataFrame:
         assert changed.colnames == ["column_", "xvalue_", "column", "xvalue", "yvalue"]
         assert changed.column_.tolist() == [2]
         assert changed.column.tolist() == ["a"]
+        added, removed, changed = old.compare(old, "column", "xvalue")
+        assert changed.colnames == ["column_", "xvalue_", "column", "xvalue", "yvalue"]
 
     def test_copy(self):
         orig = test.data_frame("vehicles.csv")
