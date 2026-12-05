@@ -195,6 +195,16 @@ class TestDataFrame:
         assert stat.n.tolist() == [((data[by[0]] == x) & (data[by[1]] == y)).sum()
                                    for x, y in zip(stat[by[0]].tolist(), stat[by[1]].tolist())]
 
+    def test_aggregate_large_integers_overflowing_unique(self):
+        rng = np.random.default_rng(0)
+        a = rng.integers(0, 2**50, 10000)
+        a[::10] = a[1::10]
+        data = DataFrame(a=a, b=rng.choice([0, 2**40], 10000))
+        stat = data.group_by("a", "b").aggregate(n=di.count())
+        expected = data.sort(a=1, b=1).unique("a", "b")
+        assert stat.select("a", "b") == expected.select("a", "b")
+        assert stat.n.sum() == data.nrow
+
     def test_aggregate_function(self):
         def function(x):
             values = x.x.tolist()

@@ -392,11 +392,21 @@ def sorted_changes(x):
 def sorted_codes(x):
     # Return codes of elements of x as ranks of unique elements in sorted
     # order. Sorting only unique elements is faster than sorting all, unless
-    # most are unique, for which hashing is slow too, sort strings instead.
+    # most are unique, for which hashing is slow too, sort all instead.
+    # For numbers, that gives NaN and NaT distinct codes, as they don't
+    # compare equal, callers need to handle missing values.
     if (change := sorted_changes(x)) is not None:
         return np.cumsum(change) - 1
     if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x):
         return argsort_strings(x)[1]
+    if x.dtype.kind in "iufmM" and not is_repetitive(x):
+        order = argsort(x)
+        y = x[order]
+        change = np.ones(len(x), bool)
+        np.not_equal(y[1:], y[:-1], out=change[1:])
+        codes = np.empty(len(x), np.int64)
+        codes[order] = np.cumsum(change) - 1
+        return codes
     unique, _, codes = unique_codes(x)
     rank = np.empty(len(unique), np.int64)
     rank[argsort(unique)] = np.arange(len(unique))

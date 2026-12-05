@@ -842,8 +842,8 @@ class DataFrame(dict):
         if not ordered and x.dtype.kind in "iufmM":
             # Hashing or parallel sorting is faster than np.unique.
             codes = util.dense_codes(x)[0]
-        elif x.dtype.kind in "iufmM" and util.is_repetitive(x):
-            # Hashing and sorting only unique values is faster than np.unique.
+        elif x.dtype.kind in "iufmM":
+            # Hashing or parallel sorting is faster than np.unique.
             codes = util.sorted_codes(x)
         else:
             codes = np.unique(x, return_inverse=True)[1]
@@ -896,11 +896,9 @@ class DataFrame(dict):
             elif column.is_float():
                 if (integer := self._as_integer(column)) is not None:
                     column = integer
-                elif util.is_repetitive(column):
-                    # Hashing and sorting only unique values is faster than np.unique.
-                    column = util.sorted_codes(column)
                 else:
-                    column = np.unique(column, return_inverse=True)[1]
+                    # Hashing or parallel sorting is faster than np.unique.
+                    column = util.sorted_codes(column)
             column = np.asarray(column)
             if na.any():
                 column = column.astype(np.int64)

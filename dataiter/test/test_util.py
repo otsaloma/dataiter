@@ -194,6 +194,14 @@ class TestUtil:
         expected[[12345, 12346]] = expected[[12346, 12345]]
         assert np.array_equal(util.sorted_codes(x), expected)
 
+    @pytest.mark.parametrize("unique", [100, 100_000])
+    def test_sorted_codes_numbers(self, unique):
+        rng = np.random.default_rng(0)
+        for x in [rng.integers(-2**62, 2**62, unique)[rng.integers(0, unique, 100_000)],
+                  rng.normal(size=unique)[rng.integers(0, unique, 100_000)],
+                  np.datetime64("2026-01-01", "us") + rng.integers(0, 10**12, unique)[rng.integers(0, unique, 100_000)]]:
+            assert np.array_equal(util.sorted_codes(x), np.unique(x, return_inverse=True)[1])
+
     def test_take(self):
         rng = np.random.default_rng(1)
         pieces = np.array(["", "a", "ä", "😀", "x" * 20], StringDType(na_object=""))

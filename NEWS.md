@@ -19,6 +19,7 @@
 - `regex`: Speed up functions for large data with repeating values, by around 40%, and reduce peak memory use
 - Print floats in scientific notation with the same amount of decimals for all values
 - Speed up grouping by floats with repeating values, e.g. prices or rounded values
+- Speed up grouping by mostly unique numbers, e.g. multiple wide-range ID columns or many columns at once, by around 1.3–2x
 - Speed up grouping, sorting and `unique` by already sorted strings, e.g. IDs, around 2–4x
 - Speed up grouping, joins and sorting by multiple string columns
 - Speed up joins and `unique` by mostly unique integer keys, e.g. multiple ID columns, and reduce peak memory use
