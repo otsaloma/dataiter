@@ -154,10 +154,10 @@ def count_unique(x, *, drop_na=False):
         # group or code. NumPy's stable sort of 16-bit integers is a radix
         # sort, much faster than other sorts or hashing pairs, so sort 16 bits
         # at a time, least significant first.
-        order = np.argsort(codes.astype(np.uint16), kind="stable")
+        order = np.argsort(codes.astype(np.uint16), stable=True)
         for shift in range(16, int(m - 1).bit_length(), 16):
             digit = (codes[order] >> shift).astype(np.uint16)
-            order = order[np.argsort(digit, kind="stable")]
+            order = order[np.argsort(digit, stable=True)]
         n = np.diff(starts, append=len(codes))
         group = np.repeat(np.arange(len(starts)), n)[order]
         codes = codes[order]
