@@ -1864,7 +1864,7 @@ class DataFrame(dict):
         ``"keep"`` to keep them in the timezone they're stored in, ``"utc"`` to
         convert them to UTC.
         """
-        if not Path(path).exists() and any(x in str(path) for x in "*?["):
+        if not Path(path).exists() and util.is_glob(str(path)):
             paths = sorted(glob.glob(str(path), recursive=True))
             if not paths:
                 raise FileNotFoundError(f"No files match {str(path)!r}")
