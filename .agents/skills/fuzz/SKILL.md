@@ -1,8 +1,7 @@
-
 ---
 name: fuzz
 description: End-to-end fuzzing of dataiter — work independently 30–60
-  minutes doing realistic data analysis on a new 50–100M row dataset,
+  minutes doing realistic data analysis on a new ~50M row dataset,
   record API surprises, broken functionality, complicated or slow
   operations into ISSUES.md, then work through them one by one. Use
   when asked to fuzz dataiter or repeat the end-to-end exercise.
@@ -56,7 +55,7 @@ If you want to place your working files under this repo, put them under
 sessions until eventually wiped by `make clean`.
 
 Previously you have used the following datasets. Try something different
-this time. Find preferably something with 50–100M rows. Focus primarily on
+this time. Find preferably something with ~50M rows. Focus primarily on
 tabular data and the `DataFrame` class.
 
 - Amazon Reviews 2023 (Electronics and Cell Phones ratings, metadata)
