@@ -934,16 +934,16 @@ class Vector(np.ndarray):
             # Avoid trying to evaluate min/max/mean of all NA.
             return np.repeat(1, self.length).view(self.__class__).rank(method=method, dir=dir)
         out = np.zeros_like(self, int)
+        values = self[~na] if na.any() else self
         def codes():
             if self.is_string():
                 # Hashing and sorting only unique values is faster
                 # than np.unique, which sorts all strings.
-                inv = util.sorted_codes(self[~na])
+                inv = util.sorted_codes(values)
             else:
                 # Faster than np.unique, which doesn't use util.argsort.
-                x = self[~na]
-                indices = util.argsort(x)
-                x = x[indices]
+                indices = util.argsort(values)
+                x = values[indices]
                 new = np.ones(len(x), bool)
                 new[1:] = x[1:] != x[:-1]
                 inv = np.empty(len(x), np.int64)
@@ -971,7 +971,7 @@ class Vector(np.ndarray):
             # Sorting values directly is faster than via codes,
             # except for strings with values that repeat.
             direct = dir > 0 and not (self.is_string() and util.is_repetitive(self))
-            keys = self[~na] if direct else codes()
+            keys = values if direct else codes()
             indices = util.argsort(keys)
             rank = np.zeros_like(indices)
             rank[indices] = np.arange(len(indices)) + 1
