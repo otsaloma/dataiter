@@ -130,6 +130,7 @@ tabular data and the `DataFrame` class.
 - OpenSky Network flight lists (April 2019 and 2020) and aircraft
 - opentransportdata.swiss Ist-Daten v2 (September 2026), service points
 - OurAirports airports and countries
+- Overture Maps places (2026-11-18 release, 9 of 16 nested Parquet files, 50.8M places)
 - PUDL EPA CEMS hourly emissions (2022–2023), EIA plants, generators, EPA–EIA crosswalk
 - REES46 multi-category store e-commerce events (November 2019, 67.5M views, carts and purchases)
 - Seattle Public Library checkouts (monthly and events), data dictionary
