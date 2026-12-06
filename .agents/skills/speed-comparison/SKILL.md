@@ -14,14 +14,11 @@ compare runtimes. Follow the fuzz skill for how to write the Dataiter
 code (based on `llms-full.txt`), download data and where to put files.
 You may reuse datasets listed there.
 
-If `tmp/bench` exists from a previous comparison, rerun those analyses
-first with `tmp/bench/run-all.sh` for a comparable result and summarize
-with `tmp/bench/summary.py final --steps`. Otherwise, or additionally:
-
-1. Pick 10+ datasets of varying shape: small and large, narrow and wide,
-   numeric and string-heavy, CSV, Parquet and many small files. Spend up
-   to two hours. If Dataiter's relative speed varies a lot between
-   datasets, add more to see what explains it.
+1. Pick 10+ new datasets, none of those in the current README.md table,
+   of varying shape: small and large, narrow and wide, numeric and
+   string-heavy, CSV, Parquet and many small files. Spend up to two
+   hours. If Dataiter's relative speed varies a lot between datasets,
+   add more to see what explains it.
 
 2. Write each analysis as a chain of 8–10 timed steps, e.g. read, clean,
    join, aggregate, pivot, write, in all three libraries: idiomatic,
