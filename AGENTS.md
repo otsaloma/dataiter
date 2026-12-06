@@ -6,12 +6,14 @@ We favor elementary operations, composability and method chaining. Do
 not overload individual methods with arguments to cover things that can
 be done in chained steps. Example:
 `data.pivot_wider(...).replace_na(...)` instead of
-`data.pivot_wider(..., fill_value=...)`. Hint in docstrings of
-operations to any common pre- or post-processing steps.
+`data.pivot_wider(..., fill_value=...)`. Hint in docstrings to steps
+commonly chained with the operation, e.g. `pivot_wider` → `replace_na`,
+not to recipes for tasks such as finding duplicates.
 
 The `DataFrame` and `ListOfDicts` classes have a mostly matching API.
 When adding a method or an argument to one, also add it to the other if
-it makes sense there as well.
+it makes sense there as well. `ListOfDicts` is for small data: don't
+mirror performance or large-data fixes to it.
 
 ## NumPy
 
@@ -28,6 +30,14 @@ Avoid using NumPy's cryptic dtype shorthands, example: instead of
 something like `x.dtype.kind in "biufc"` is acceptable as writing that
 out clearer would expand the code too much, into five lines of or'd
 `np.issubdtype` checks.
+
+Use only documented NumPy and PyArrow APIs. Never read or write internal
+memory layouts, e.g. StringDType's 16-byte elements via `ctypes` or
+`np.frombuffer`, not even in prototypes.
+
+Refer to the string missing value as `Vector.na_value` (preferred if you
+have a `Vector` instance) or `dtypes.string.na_object`, never a literal
+`""`, and don't rely on its properties, e.g. that it sorts first.
 
 ## PyArrow
 
@@ -66,7 +76,9 @@ changes, for example ideas for further speed-ups.
   wide data slow, e.g. 0.2 s per `modify` for 3.4M rows × 101 columns.
   By design: consistent, safe (sharing mutable NumPy arrays would leak
   in-place edits) and what enables chaining. Rejected: sharing unchanged
-  columns read-only with copy-on-write (prevents in-place edits).
+  columns read-only with copy-on-write (prevents in-place edits). This
+  explains about 2x peak memory per call (input plus output), not more;
+  measure each call's peak before blaming a higher one on this.
 
 - Ungrouped `aggregate` and `count` return no rows for empty data,
   unlike dplyr's `summarise`. By design: functions are never called on
