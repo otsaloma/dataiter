@@ -123,7 +123,8 @@ skill](.agents/skills/speed-comparison/SKILL.md).
 - Datetime operations are slower than in Pandas, e.g. `dt.floor` and
   `dt.hour` of 60M timestamps take 0.6 s and 1.2 s vs. 0.1 s and 0.5 s.
   Together with the joins, this makes Dataiter slower than Pandas for
-  the trades data after reading.
+  the trades data after reading. (dt part fixed since in
+  [24af377](https://github.com/otsaloma/dataiter/commit/24af377))
 
 - Grouping by strings is now on par with or faster than Pandas, e.g.
   finding each lifter's best result takes 1.8 s vs. 2.7 s and
