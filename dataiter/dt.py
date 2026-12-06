@@ -179,22 +179,34 @@ def from_components(year, month=1, day=1, hour=None, minute=None, second=None, m
         components = {k: [v] for k, v in components.items()}
         return from_components(**components, errors=errors)[0]
     is_datetime = len(components) > 3
-    components = dict(zip(components, np.broadcast_arrays(*[np.asarray(x, float) for x in components.values()])))
-    na = np.zeros(len(components["year"]), bool)
+    arrays = np.broadcast_arrays(*[np.asarray(x) for x in components.values()])
+    # Only non-integers can be missing or fractional, check those as floats.
+    components = {k: x if x.dtype.kind in "iu" else x.astype(float) for k, x in zip(components, arrays)}
+    na = np.zeros(len(arrays[0]), bool)
     valid = np.ones_like(na)
     for x in components.values():
-        na |= np.isnan(x)
-        valid &= x == np.floor(x)
-    get = lambda k: np.where(na | ~valid, 0, components.get(k, 0)).astype(np.int64)
+        if x.dtype.kind == "f":
+            na |= np.isnan(x)
+            valid &= x == np.floor(x)
+    bad = na | ~valid
+    any_bad = bad.any()
+    get = lambda k: (np.where(bad, 0, components[k]) if any_bad else components[k]).astype(np.int64, copy=False)
     y, mo, d = map(get, ["year", "month", "day"])
     months = ((y - 1970) * 12 + mo - 1).astype("datetime64[M]")
-    out = months.astype("datetime64[D]") + (d - 1).astype("timedelta64[D]")
+    out = months.astype("datetime64[D]")
+    out += (d - 1).astype("timedelta64[D]")
     # Day past the end of the month overflows to the next month.
     valid &= (mo >= 1) & (mo <= 12) & (d >= 1) & (out.astype("datetime64[M]") == months)
     if is_datetime:
-        h, mi, s, us = map(get, ["hour", "minute", "second", "microsecond"])
-        valid &= (h >= 0) & (h <= 23) & (mi >= 0) & (mi <= 59) & (s >= 0) & (s <= 59) & (us >= 0) & (us <= 999999)
-        out = out.astype("datetime64[us]") + (((h * 60 + mi) * 60 + s) * 1_000_000 + us).astype("timedelta64[us]")
+        out = out.astype("datetime64[us]")
+        for k, high, us in [("hour", 23, 3_600_000_000),
+                            ("minute", 59, 60_000_000),
+                            ("second", 59, 1_000_000),
+                            ("microsecond", 999_999, 1)]:
+            if k in components:
+                x = get(k)
+                valid &= (x >= 0) & (x <= high)
+                out += (x * us).astype("timedelta64[us]")
     invalid = ~na & ~valid
     if errors == "strict" and invalid.any():
         i = np.flatnonzero(invalid)[0]
