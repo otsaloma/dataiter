@@ -254,8 +254,8 @@ class TestDT:
             dt.from_string(a, "%Y-%m-%d")
 
     def test_hour(self):
-        a = dt.new(["2022-10-15T12:34:56", NaT])
-        assert dt.hour(a).tolist() == [12, None]
+        a = dt.new(["2022-10-15T12:34:56", "1969-12-31T23:58:57", NaT])
+        assert dt.hour(a).tolist() == [12, 23, None]
 
     def test_isoformat_date(self):
         a = np.array(["2022-10-15", NaT], np.datetime64)
@@ -302,12 +302,12 @@ class TestDT:
         assert dt.isoyear(a).tolist() == expected
 
     def test_microsecond(self):
-        a = dt.new(["2022-10-15T12:34:56.789", NaT])
-        assert dt.microsecond(a).tolist() == [789_000, None]
+        a = dt.new(["2022-10-15T12:34:56.789", "1969-12-31T23:59:59.123", NaT])
+        assert dt.microsecond(a).tolist() == [789_000, 123_000, None]
 
     def test_minute(self):
-        a = dt.new(["2022-10-15T12:34:56", NaT])
-        assert dt.minute(a).tolist() == [34, None]
+        a = dt.new(["2022-10-15T12:34:56", "1969-12-31T23:58:57", NaT])
+        assert dt.minute(a).tolist() == [34, 58, None]
 
     def test_month(self):
         a = dt.new([NaT, NaT])
@@ -374,8 +374,8 @@ class TestDT:
         assert len(b) == len(a)
 
     def test_second(self):
-        a = dt.new(["2022-10-15T12:34:56", NaT])
-        assert dt.second(a).tolist() == [56, None]
+        a = dt.new(["2022-10-15T12:34:56", "1969-12-31T23:58:57", NaT])
+        assert dt.second(a).tolist() == [56, 57, None]
 
     def test_sequence_date(self):
         a = dt.sequence(dt.new("2022-10-15"), dt.new("2022-10-18"), "day")

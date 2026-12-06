@@ -138,6 +138,20 @@ def floor(x, unit):
     if unit == "quarter":
         n, unit = 3 * n, "month"
     code = dict(year="Y", month="M", day="D", hour="h", minute="m", second="s")[unit]
+    ticks = _ticks(x, code)
+    if ticks and (n == 1 or unit != "day"):
+        i = np.asarray(x).view(np.int64)
+        if limit % n == 0:
+            # Epoch starts all larger units too, so if multiples
+            # fit those evenly, they can be counted from epoch.
+            out = i - i % (n * ticks)
+        else:
+            i = i // ticks
+            out = (i - i % limit % n) * ticks
+        out = out.view(x.dtype)
+        # NaT is the smallest integer, which the arithmetic doesn't keep.
+        out[np.isnat(x)] = np.datetime64("NaT", "ns")
+        return out.view(Vector)
     out = x.astype(f"datetime64[{code}]")
     if n > 1:
         # Integer values count from 1970-01-01T00:00:00, the start of all
@@ -283,10 +297,7 @@ def hour(x):
     >>> x = dt.new(["2022-10-15T12:34:56"])
     >>> dt.hour(x)
     """
-    return _pull_int(x, lambda y: (
-        y.astype("datetime64[h]") -
-        y.astype("datetime64[D]")
-    ).astype(int))
+    return _pull_int(x, lambda y: _since_epoch(y, "h") % 24)
 
 @_vectorized_datetime
 def isoformat(x):
@@ -370,10 +381,7 @@ def microsecond(x):
     >>> x = dt.new(["2022-10-15T12:34:56.789"])
     >>> dt.microsecond(x)
     """
-    return _pull_int(x, lambda y: (
-        y.astype("datetime64[us]") -
-        y.astype("datetime64[s]")
-    ).astype(int))
+    return _pull_int(x, lambda y: _since_epoch(y, "us") % 1_000_000)
 
 def minute(x):
     """
@@ -382,10 +390,7 @@ def minute(x):
     >>> x = dt.new(["2022-10-15T12:34:56"])
     >>> dt.minute(x)
     """
-    return _pull_int(x, lambda y: (
-        y.astype("datetime64[m]") -
-        y.astype("datetime64[h]")
-    ).astype(int))
+    return _pull_int(x, lambda y: _since_epoch(y, "m") % 60)
 
 def month(x):
     """
@@ -489,10 +494,7 @@ def second(x):
     >>> x = dt.new(["2022-10-15T12:34:56"])
     >>> dt.second(x)
     """
-    return _pull_int(x, lambda y: (
-        y.astype("datetime64[s]") -
-        y.astype("datetime64[m]")
-    ).astype(int))
+    return _pull_int(x, lambda y: _since_epoch(y, "s") % 60)
 
 def sequence(start, stop, unit):
     """
@@ -525,6 +527,22 @@ def sequence(start, stop, unit):
         out = np.arange(start.astype(dtype), stop.astype(dtype) + step, step)
     out = out.astype(dtype)
     return out[out <= stop].view(Vector)
+
+def _since_epoch(x, code):
+    # Return integer count of unit code since 1970-01-01T00:00:00.
+    # Integer division is much faster than NumPy's datetime unit cast.
+    ticks = _ticks(x, code)
+    if ticks:
+        return np.asarray(x).view(np.int64) // ticks
+    return x.astype(f"datetime64[{code}]").astype(np.int64)
+
+def _ticks(x, code):
+    # Return how many units of x make one unit code, zero if not whole.
+    unit, count = np.datetime_data(x.dtype)
+    fixed = ["D", "h", "m", "s", "ms", "us", "ns"]
+    if unit not in fixed or code not in fixed or count != 1:
+        return 0
+    return int(np.timedelta64(1, code) // np.timedelta64(1, unit))
 
 def to_string(x, format):
     """
@@ -594,7 +612,7 @@ def weekday(x):
     >>> dt.weekday(x)
     """
     # 1970-01-01 was a Thursday.
-    return _pull_int(x, lambda y: (y.astype("datetime64[D]").astype(int) + 3) % 7)
+    return _pull_int(x, lambda y: (_since_epoch(y, "D") + 3) % 7)
 
 def year(x):
     """
