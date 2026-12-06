@@ -1,4 +1,4 @@
-# PENDING: Dataiter 2.3
+# 2026-12-06: Dataiter 2.3
 
 - `DataFrame.compare`: If no differences, return empty data frames instead of None
 - `DataFrame.read_csv`: Fix error reading rows longer than 1 MB
