@@ -82,49 +82,60 @@ End-to-end analyses of real-world data, each a chain of 8–10 typical
 steps (reading, cleaning, joining, aggregating, pivoting etc.), written
 idiomatically in Dataiter, Pandas and Polars (eager API), producing the
 same results. Total time in seconds, best of three runs. Done on
-2026-11-28 with Dataiter 2.2, Pandas 3.0.6, Polars 2.2.0, NumPy 2.5.4,
+2026-12-06 with Dataiter 2.3, Pandas 3.0.6, Polars 2.2.0, NumPy 2.5.4,
 PyArrow 26.0.0 and Python 3.14.10 on an AMD Ryzen 7 8700G (8 cores, 16
 threads) with 32 GB of RAM, using the [speed-comparison
 skill](.agents/skills/speed-comparison/SKILL.md).
 
 | Dataset                    | Rows  | Shape                    | Dataiter | Pandas | Polars |
 | :------------------------- | ----: | :----------------------- | -------: | -----: | -----: |
-| CBP county business        |  1.1M | CSV, pivots              |      0.6 |    1.0 |    0.1 |
-| IRS SOI ZIP code income    |  0.2M | CSV, 167 columns         |      1.3 |    2.8 |    0.3 |
-| MovieLens 32M              |   32M | CSV, integer keys        |      6.3 |   16.6 |    1.5 |
-| NYC yellow taxi 2024 Q1    |  9.2M | Parquet, 19 columns      |      9.9 |    8.0 |    1.6 |
-| Divvy bike trips 2024      |  5.7M | 12 CSV files, strings    |     10.6 |   13.6 |    2.5 |
-| TPC-H SF5                  |   30M | Parquet, joins           |     12.5 |   14.3 |    2.4 |
-| GTFS Netherlands           |   24M | CSV, time strings        |     13.6 |   20.0 |    1.2 |
-| GeoNames                   |   13M | TSV, strings             |     21.6 |   35.5 |    3.2 |
-| NOAA GSOD 2023             |  4.0M | 12,311 small CSV files   |     21.7 |   17.1 |    2.2 |
-| NYC Uber/Lyft 2024-01      |   20M | Parquet, 24 columns      |     23.2 |    9.7 |    3.0 |
-| OpenCelliD cell towers     |   43M | CSV, 4.7 GB              |     27.8 |   46.5 |   11.0 |
-| Wikipedia clickstream      |   44M | TSV, strings             |     79.1 |   72.6 |    7.3 |
-| **Total**                  |       |                          |  **228** |**257** | **36** |
-| **Geomean vs. Dataiter**   |       |                          | **1.00** |**1.23**|**0.17**|
+| OurAirports                |  0.2M | 6 CSV files, joins       |      0.3 |    0.3 |    0.1 |
+| Chicago crimes 2019–2024   |  1.4M | 6 CSV files, strings     |      1.8 |    4.3 |    0.6 |
+| Binance 1-minute klines    |  3.9M | 2,700 small CSV files    |      4.1 |    7.2 |    1.3 |
+| Stack Overflow 2023        |   13M | Parquet, binary strings  |      4.5 |    6.9 |    1.4 |
+| PUDL EIA generators        |  6.3M | Parquet, 14/114 columns  |      5.3 |    4.4 |    0.8 |
+| ACS PUMS California 2023   |  0.6M | CSV, 287 + 241 columns   |      5.9 |    8.4 |    4.5 |
+| UK Land Registry 2019–2024 |  6.1M | 6 CSV files, strings     |      7.4 |   18.7 |    8.1 |
+| OpenPowerlifting           |  4.1M | CSV, 42 columns          |      8.3 |   15.8 |    2.3 |
+| NOAA Storm Events          |  2.1M | 154 gzipped CSV files    |      9.4 |   20.9 |    2.2 |
+| BTS flights 2024 H1        |  3.5M | 6 CSV files, 110 columns |     10.2 |   19.6 |    3.1 |
+| IMDb                       |   24M | Gzipped TSV, strings     |     11.0 |   25.9 |    1.9 |
+| Binance BTC trades 2024-03 |   60M | CSV, 5 GB, numeric       |     14.5 |   24.8 |    2.8 |
+| Ookla speedtest 2024 Q1    |   10M | Parquet, long strings    |     14.7 |    8.9 |    2.6 |
+| **Total**                  |       |                          |   **98** |**166** | **32** |
+| **Geomean vs. Dataiter**   |       |                          | **1.00** |**1.60**|**0.31**|
 
-- Dataiter's lead over Pandas comes from reading files: Dataiter reads
-  CSV with PyArrow, which is much faster than Pandas' default engine,
-  e.g. 5 s vs. 35 s for the cell towers. Excluding reading, Pandas is
-  about 1.4 times faster than Dataiter. Pandas' `engine="pyarrow"` reads
-  faster than Dataiter, but fails on some files.
+- Dataiter's lead over Pandas comes from reading CSV files: Dataiter
+  uses PyArrow, which is much faster than Pandas' default engine, e.g.
+  3.7 s vs. 18.7 s for the 5 GB trades file. Excluding reading, the two
+  are about even, Pandas being around 10% faster (geomean).
+
+- Pandas is faster with Parquet files that have a lot of string data,
+  which Pandas keeps in Arrow format, while Dataiter converts it to
+  NumPy. For the Ookla tiles, reading takes 2.3 s vs. 0.6 s and
+  combining the fixed and mobile data with its long strings and adding
+  columns 2.7 s vs. 0.3 s.
 
 - Dataiter operations copy all columns, which makes them slow on wide
-  data, e.g. joining zone names to the 24-column Uber/Lyft data takes
-  4.1 s vs. 1.3 s in Pandas.
+  data, e.g. joining route averages to the 68-column flights takes
+  0.9 s vs. 0.2 s in Pandas.
 
-- Grouping by strings is around three times slower than in Pandas, e.g.
-  counting origin–destination zone pairs of Uber/Lyft trips takes 2.4 s
-  vs. 0.8 s. This dominates the clickstream analysis.
+- Datetime operations are slower than in Pandas, e.g. `dt.floor` and
+  `dt.hour` of 60M timestamps take 0.6 s and 1.2 s vs. 0.1 s and 0.5 s.
+  Together with the joins, this makes Dataiter slower than Pandas for
+  the trades data after reading.
 
-- Reading many small files is slow in Dataiter and Pandas, which read
-  each file separately, while Polars reads a glob in parallel. (fixed
-  since in [152db58](https://github.com/otsaloma/dataiter/commit/152db58))
+- Grouping by strings is now on par with or faster than Pandas, e.g.
+  finding each lifter's best result takes 1.8 s vs. 2.7 s and
+  repeat sales of houses (three string keys) 3.2 s vs. 4.1 s.
 
-- Polars is six to seven times faster than Dataiter and Pandas, largely
-  thanks to multi-threading.
+- Polars is around three times faster than Dataiter and five times
+  faster than Pandas, largely thanks to multi-threading. Polars is not
+  faster for the house sales, where its window function over three
+  string keys takes 7.0 s, and the PUMS households, where its type
+  inference fails unless it scans the whole file, making reading take
+  3.5 s.
 
-- Peak memory use of Dataiter is usually somewhat higher than of Pandas
-  and Polars, e.g. 19 GB vs. 11 GB (Pandas) and 16 GB (Polars) for the
-  Uber/Lyft data.
+- Peak memory use of Dataiter is usually higher than of Pandas and
+  Polars, e.g. 15 GB vs. 7 GB (Pandas) and 10 GB (Polars) for the
+  trades data.
