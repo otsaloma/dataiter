@@ -380,6 +380,11 @@ class TestAggregate:
         assert np.isnan(median(EMPTY_VECTOR))
         assert np.isnan(median(Vector([1, 4, NaN]), drop_na=False))
 
+    def test_median_weights(self):
+        assert median(Vector([1, 2, 3, 4]), weights=Vector([1, 1, 1, 1])) == 2.5
+        assert median(Vector([1, 2, 3, 10]), weights=Vector([1, 1, 1, 5])) == 6.5
+        assert median(Vector([D1, D3]), weights=Vector([1, 1])) == D2
+
     def test_min(self):
         assert min(Vector([3, 2, 1])) == 1
         assert min(Vector([3, 2, NaN])) == 2
@@ -476,6 +481,30 @@ class TestAggregate:
     def test_quantile_nan(self):
         assert np.isnan(quantile(EMPTY_VECTOR, 0.5))
         assert np.isnan(quantile(Vector([1, 4, NaN]), 0.5, drop_na=False))
+
+    @pytest.mark.parametrize("q", [0, 0.1, 0.25, 0.5, 0.9, 1])
+    def test_quantile_weights_equal(self, q):
+        x = np.random.default_rng(0).integers(0, 10, 1000).astype(float)
+        assert np.isclose(quantile(Vector(x), q, weights=Vector(np.ones(1000))), np.quantile(x, q, method="hazen"))
+
+    def test_quantile_weights(self):
+        assert quantile(Vector([1, 2, 3, 10]), 0.25, weights=Vector([1, 1, 1, 5])) == 2.5
+        assert quantile(Vector([1, 2, 3, 10]), 0.9, weights=Vector([1, 1, 1, 5])) == 10
+
+    def test_quantile_weights_grouped(self):
+        data = DataFrame(g=[1, 1, 2, 2, 3, 3], x=[1.0, 3.0, 5.0, 7.0, 1.0, 2.0], w=[1, 3, 0, 0, 1, 0])
+        stat = data.group_by("g").aggregate(x=quantile("x", 0.5, weights="w"))
+        assert stat.x.equal(Vector([2.5, NaN, 1.0]))
+
+    def test_quantile_weights_nan(self):
+        assert quantile(Vector([1, 2, NaN]), 0.5, weights=Vector([1, NaN, 1])) == 1
+        assert np.isnan(quantile(Vector([1, 2]), 0.5, weights=Vector([1, NaN]), drop_na=False))
+        assert np.isnan(quantile(Vector([1, 2]), 0.5, weights=Vector([0, 0])))
+
+    def test_quantile_weights_ties(self):
+        a = quantile(Vector([1, 2, 2, 3]), 0.3, weights=Vector([1, 5, 1, 1]))
+        b = quantile(Vector([1, 2, 2, 3]), 0.3, weights=Vector([1, 1, 5, 1]))
+        assert a == b
 
     def test_std(self):
         assert np.isclose(std(Vector([3, 6, 7])), 1.699673)

@@ -218,6 +218,18 @@ def dispatch_codes(function, x, drop_na):
         return aggregate
     return item(call(get_codes(x), x.__getitem__, np.array([0]))[0])
 
+def dispatch_weights(function, x, weights):
+    # Like dispatch, but function also takes weights, a vector or None.
+    if isinstance(x, str):
+        def aggregate(data, starts):
+            w = None if weights is None else data[weights]
+            return function(data[x], w, starts)
+        aggregate.group_aware = True
+        return aggregate
+    if weights is not None and not isinstance(weights, Vector):
+        raise TypeError("Expected Vector for weights")
+    return item(function(x, weights, np.array([0]))[0])
+
 def fill_missing(values, found):
     if found.all(): return values
     # Upcast to have missing values, e.g. int to float.
@@ -329,31 +341,31 @@ def mean(x, *, weights=None, drop_na=True):
             with np.errstate(divide="ignore", invalid="ignore"):
                 out[n > 0] = np.where(den == 0, np.nan, num / den)
         return datetime_from_float(out, x)
-    if isinstance(x, str):
-        def aggregate(data, starts):
-            w = None if weights is None else data[weights]
-            return mean_groups(data[x], w, starts)
-        aggregate.group_aware = True
-        return aggregate
-    if weights is not None and not isinstance(weights, Vector):
-        raise TypeError("Expected Vector for weights")
-    return mean_groups(x, weights, np.array([0])).item(0)
+    return dispatch_weights(mean_groups, x, weights)
 
 @composite
-def median(x, *, drop_na=True):
+def median(x, *, weights=None, drop_na=True):
     """
-    Return the median of `x`.
+    Return the median of `x`, optionally weighted by `weights`.
 
     If `x` is a string, return a function usable with
     :meth:`.DataFrame.aggregate` and :meth:`.DataFrame.modify` that operates
-    group-wise on column `x`.
+    group-wise on column `x`, weighted by column `weights`, if given. If `x` is
+    a vector, `weights` should be a vector of the same length.
 
     Equivalent to ``numpy.median``, see the NumPy documentation for details:
     https://numpy.org/doc/stable/reference/generated/numpy.median.html
+    With `weights`, equivalent to :func:`quantile` with `q` 0.5, see there
+    for details.
 
     >>> di.median(di.Vector([5, 1, 2]))
+    >>> di.median(di.Vector([5, 1, 2]), weights=di.Vector([3, 2, 1]))
     >>> di.median("x")
+    >>> di.median("x", weights="w")
     """
+    if weights is not None:
+        function = functools.partial(weighted_quantile_groups, q=0.5, name="median", drop_na=drop_na)
+        return dispatch_weights(function, x, weights)
     def median_groups(x, starts):
         check_kind(x, "median", "biufmM")
         y, starts = handle_na_groups(datetime_as_float(x).as_float(), starts, drop_na)
@@ -365,7 +377,7 @@ def median(x, *, drop_na=True):
             for i, (a, k) in enumerate(zip(starts.tolist(), n.tolist())):
                 if k > 0: out[i] = np.median(y[a:a+k])
             return datetime_from_float(out, x)
-        ys = sort_groups(y, starts)
+        ys = y[sort_groups(starts, y)]
         ok = n > 0
         s, k = starts[ok], n[ok]
         # Average the middle values as np.median does.
@@ -490,22 +502,36 @@ def prod(x, *, drop_na=True):
     return sum_prod(x, np.multiply, "product", "biufc", drop_na)
 
 @composite
-def quantile(x, q, *, drop_na=True):
+def quantile(x, q, *, weights=None, drop_na=True):
     """
-    Return the `qth` quantile of `x`.
+    Return the `qth` quantile of `x`, optionally weighted by `weights`.
 
     If `x` is a string, return a function usable with
     :meth:`.DataFrame.aggregate` and :meth:`.DataFrame.modify` that operates
-    group-wise on column `x`.
+    group-wise on column `x`, weighted by column `weights`, if given. If `x` is
+    a vector, `weights` should be a vector of the same length.
 
     Equivalent to ``numpy.quantile``, see the NumPy documentation for details:
     https://numpy.org/doc/stable/reference/generated/numpy.quantile.html
 
+    With `weights`, values are placed at the middle of their share of the
+    cumulative weight and interpolated linearly, a weighted version of
+    NumPy's method "hazen" (R's type 5). With equal weights, the median is
+    the same as unweighted, but other quantiles can differ slightly from
+    the unweighted default method "linear" (R's type 7). With `drop_na`,
+    rows where either `x` or `weights` is missing are dropped. If weights
+    sum to zero, the result is NaN.
+
     >>> di.quantile(di.Vector([1, 5, 6]), 0.5)
+    >>> di.quantile(di.Vector([1, 5, 6]), 0.5, weights=di.Vector([3, 2, 1]))
     >>> di.quantile("x", 0.5)
+    >>> di.quantile("x", 0.5, weights="w")
     """
     if not 0 <= q <= 1:
         raise ValueError("Quantiles must be in the range [0, 1]")
+    if weights is not None:
+        function = functools.partial(weighted_quantile_groups, q=q, name="quantile", drop_na=drop_na)
+        return dispatch_weights(function, x, weights)
     def quantile_groups(x, starts):
         check_kind(x, "quantile", "biufmM")
         y, starts = handle_na_groups(datetime_as_float(x).as_float(), starts, drop_na)
@@ -518,7 +544,7 @@ def quantile(x, q, *, drop_na=True):
             for i, (a, k) in enumerate(zip(starts.tolist(), n.tolist())):
                 if k > 0: out[i] = np.quantile(y[a:a+k], q)
             return datetime_from_float(out, x)
-        ys = sort_groups(y, starts)
+        ys = y[sort_groups(starts, y)]
         ok = n > 0
         s, k = starts[ok], n[ok]
         virtual = (k - 1) * q
@@ -543,12 +569,13 @@ def quantile(x, q, *, drop_na=True):
         return datetime_from_float(out, x)
     return dispatch(quantile_groups, x)
 
-def sort_groups(x, starts):
-    # Return float x sorted within groups, NaN last.
-    group = np.repeat(np.arange(len(starts)), np.diff(starts, append=len(x)))
-    table = pa.table([group, pa.array(x, mask=np.isnan(x))], names=["group", "x"])
-    keys = [("group", "ascending", "at_end"), ("x", "ascending", "at_end")]
-    return x[pc.sort_indices(table, sort_keys=keys).to_numpy()]
+def sort_groups(starts, *columns):
+    # Return indices sorting float columns within groups, NaN last.
+    group = np.repeat(np.arange(len(starts)), np.diff(starts, append=len(columns[0])))
+    arrays = [group, *(pa.array(x, mask=np.isnan(x)) for x in columns)]
+    table = pa.table(arrays, names=list(map(str, range(len(arrays)))))
+    keys = [(name, "ascending", "at_end") for name in table.column_names]
+    return pc.sort_indices(table, sort_keys=keys).to_numpy()
 
 @composite
 def std(x, *, ddof=0, drop_na=True):
@@ -649,3 +676,37 @@ def var(x, *, ddof=0, drop_na=True):
             out[n <= ddof] = np.nan
         return out
     return dispatch(var_groups, x)
+
+def weighted_quantile_groups(x, w, starts, q, name, drop_na):
+    check_kind(x, name, "biufmM")
+    y = np.asarray(datetime_as_float(x).as_float())
+    w = np.asarray(w.as_float())
+    na = np.isnan(y) | np.isnan(w)
+    na_groups = np.logical_or.reduceat(na, starts) if not drop_na and na.any() else None
+    # Zero weights would still be interpolation points, drop them.
+    keep = ~na & (w != 0)
+    if not keep.all():
+        y, w, starts = y[keep], w[keep], (np.cumsum(keep) - keep)[starts]
+    n = np.diff(starts, append=len(y))
+    out = np.full(len(starts), np.nan)
+    if n.any():
+        # Sort ties by weight too, as their order affects interpolation.
+        order = sort_groups(starts, y, w)
+        y, w = y[order], w[order]
+        # Positions are midpoints of weights on a cumulative scale over all
+        # groups, increasing, so that one search finds the target of each.
+        cumw = np.cumsum(w)
+        position = cumw - w / 2
+        a = starts[n > 0]
+        b = a + n[n > 0] - 1
+        before = cumw[a] - w[a]
+        target = before + q * (cumw[b] - before)
+        hi = np.searchsorted(position, target)
+        lo = np.maximum(hi - 1, a)
+        hi = np.minimum(hi, b)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            gamma = np.where(hi > lo, (target - position[lo]) / (position[hi] - position[lo]), 0)
+        out[n > 0] = y[lo] + gamma * (y[hi] - y[lo])
+    if na_groups is not None:
+        out[na_groups] = np.nan
+    return datetime_from_float(out, x)

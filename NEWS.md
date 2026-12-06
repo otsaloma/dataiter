@@ -1,6 +1,7 @@
 # PENDING: Dataiter 2.4
 
 - `dt.floor`, `dt.hour`, `dt.minute`, `dt.second`, `dt.microsecond`, `dt.weekday`: Speed up for datetimes
+- `median`, `quantile`: Add `weights` argument for weighted aggregation
 
 # 2026-12-06: Dataiter 2.3
 
