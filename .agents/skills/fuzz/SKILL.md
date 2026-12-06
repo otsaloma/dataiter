@@ -112,6 +112,7 @@ tabular data and the `DataFrame` class.
 - MusicBrainz database dump (PostgreSQL TSV)
 - MTA subway hourly ridership (data.ny.gov) and subway stations
 - MTA subway turnstile usage (2018–2022 via ClickHouse S3)
+- NASA FIRMS active fire detections
 - nflverse NFL play-by-play, games, players, rosters and participation
 - NHSBSA English Prescribing Data with SNOMED (July–September 2026, 55M rows), BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
