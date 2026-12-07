@@ -81,6 +81,7 @@ tabular data and the `DataFrame` class.
 - Common Crawl columnar URL index
 - Complete Journey retail purchases, products, households, campaigns
 - crates.io database dump and version download archive
+- Digitraffic TMS (LAM) raw vehicle data and stations
 - EIA-930 electricity balance and balancing-authority interchange
 - EPA AQS air quality and monitors
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
