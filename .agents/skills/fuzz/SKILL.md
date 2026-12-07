@@ -84,6 +84,7 @@ tabular data and the `DataFrame` class.
 - EIA-930 hourly electricity balance and balancing-authority interchange
 - EPA AQS air quality (hourly ozone, daily PM2.5 and AQI, monitors)
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
+- FDA FAERS adverse event reports
 - FEC campaign finance bulk data (contributions, committees, candidates)
 - GBIF species occurrence snapshot, dataset API, datasets/country-codes
 - GDELT daily event exports (2024-01-01 through 2025-03-01)
