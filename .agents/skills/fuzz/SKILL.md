@@ -104,6 +104,7 @@ tabular data and the `DataFrame` class.
 - Lichess puzzle database
 - Lichess standard rated games, lichess-org/chess-openings
 - Low Carbon London smart meter readings (82.7M-row Parquet subset) and 2013 tariffs
+- M5 Walmart sales, calendar and sell prices
 - MarineCadastre/NOAA AIS vessel positions (US coasts, 2023-07-01 through 2023-07-08)
 - MBTA GTFS schedule
 - MediaWiki history dumps (Finnish and Swedish Wikipedia, all years, 101M events)
