@@ -994,24 +994,27 @@ class Vector(np.ndarray):
         """
         Return vector with missing values replaced with `value`.
 
-        `value` can also be :attr:`dataiter.PREVIOUS` or :attr:`dataiter.NEXT`
-        to replace missing values with the previous or next non-missing value,
-        i.e. to fill forward or backward. Missing values without such a value
-        remain missing, chain both to fill those as well.
+        `value` can be a scalar or a vector of the same length, from which
+        corresponding elements are used. `value` can also be
+        :attr:`dataiter.PREVIOUS` or :attr:`dataiter.NEXT` to replace missing
+        values with the previous or next non-missing value, i.e. to fill
+        forward or backward. Missing values without such a value remain
+        missing, chain both to fill those as well.
 
         >>> vector = di.Vector([None, 1, None, 3, None])
         >>> vector.replace_na(0)
+        >>> vector.replace_na(di.Vector([5, 6, 7, 8, 9]))
         >>> vector.replace_na(di.PREVIOUS)
         >>> vector.replace_na(di.PREVIOUS).replace_na(di.NEXT)
         """
         if value is dataiter.PREVIOUS or value is dataiter.NEXT:
             return self._replace_na_adjacent(value, np.arange(self.length), np.zeros(1, int))
-        if callable(value) or np.ndim(value) > 0:
-            raise TypeError(f"Expected a scalar value, got {type(value).__name__}")
+        if callable(value):
+            raise TypeError(f"Expected a scalar or a vector, got {type(value).__name__}")
         vector = self.copy()
         na = vector.is_na()
         if na.any():
-            vector[na] = value
+            vector[na] = np.asarray(value)[na] if np.ndim(value) > 0 else value
         return vector
 
     def _replace_na_adjacent(self, value, order, starts):

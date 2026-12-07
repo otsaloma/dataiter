@@ -1960,11 +1960,11 @@ class DataFrame(dict):
         Return data frame with missing values replaced.
 
         In `colname_value_pairs`, missing values in column `colname` are
-        replaced with `value`. `value` can also be :attr:`dataiter.PREVIOUS` or
-        :attr:`dataiter.NEXT` to replace missing values with the previous or
-        next non-missing value, i.e. to fill forward or backward, see also
-        :meth:`Vector.replace_na`. If the data frame is grouped, these take
-        values only from the same group.
+        replaced with `value`, which can be a scalar or a vector. `value` can
+        also be :attr:`dataiter.PREVIOUS` or :attr:`dataiter.NEXT` to replace
+        missing values with the previous or next non-missing value, i.e. to
+        fill forward or backward, see also :meth:`Vector.replace_na`. If the
+        data frame is grouped, these take values only from the same group.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.replace_na(sqft=0)

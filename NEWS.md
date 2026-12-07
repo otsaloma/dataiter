@@ -1,5 +1,6 @@
 # PENDING: Dataiter 2.4
 
+- `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `dt.floor`, `dt.hour`, `dt.minute`, `dt.second`, `dt.microsecond`, `dt.weekday`: Speed up for datetimes
 - `median`, `quantile`: Add `weights` argument for weighted aggregation
 
