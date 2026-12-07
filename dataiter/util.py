@@ -375,13 +375,17 @@ def sorted_changes(x):
     # Return whether elements of x differ from the previous one if x is
     # strings already in ascending order, else None. Data is often sorted by
     # an identifier, e.g. database dumps, for which this is much faster than
-    # hashing or sorting. A sample of adjacent pairs rules out most unsorted
-    # data without comparing all. Missing values are left to the general
-    # path, so as to not depend on how they compare.
+    # hashing or sorting. A sample rules out most unsorted data without
+    # comparing all: adjacent pairs catch data unsorted locally, the order
+    # of the sampled elements data unsorted over long distances, e.g. long
+    # runs clustered by another column, whose few boundaries adjacent pairs
+    # miss. Missing values are left to the general path, so as to not
+    # depend on how they compare.
     if x.dtype.kind != "T" or len(x) < 10_000:
         return None
     sample = np.linspace(0, len(x) - 2, 1000).astype(np.int64)
-    if (x[sample + 1] < x[sample]).any():
+    y = x[sample]
+    if (x[sample + 1] < y).any() or (y[1:] < y[:-1]).any():
         return None
     if (x[1:] < x[:-1]).any() or (x == dataiter.dtypes.string.na_object).any():
         return None
