@@ -1256,7 +1256,10 @@ class DataFrame(dict):
         for colname, column in self.items():
             if colname in colnames:
                 new = function(column, *args, **kwargs)
-                yield colname, util.submit(np.ndarray.copy, new) if isinstance(new, DataFrameColumn) else new
+                yield colname, util.submit(np.ndarray.copy, new) if (
+                    isinstance(new, DataFrameColumn) and
+                    np.may_share_memory(new, column)
+                ) else new
             else:
                 yield colname, util.submit(np.ndarray.copy, column)
 
