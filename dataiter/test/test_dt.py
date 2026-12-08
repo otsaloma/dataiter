@@ -237,6 +237,15 @@ class TestDT:
         assert b[0] == np.datetime64("2022-11-14")
         assert np.isnat(b[1])
 
+    def test_from_string_repetitive(self):
+        a = Vector(["14.11.2022 22:49:01", "1.1.2023 00:00:00", ""] * 1000, str)
+        b = dt.from_string(a, "%d.%m.%Y %H:%M:%S")
+        assert b.tolist() == [
+            datetime.datetime(2022, 11, 14, 22, 49, 1),
+            datetime.datetime(2023, 1, 1),
+            None,
+        ] * 1000
+
     def test_from_string_sorted_runs(self):
         # https://github.com/numpy/numpy/issues/33089
         a = dt.new(["2022-01-01"]).repeat(128) + np.arange(128)

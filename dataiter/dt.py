@@ -253,6 +253,11 @@ def from_string(x, format, *, errors="strict"):
         return from_string(x, format, errors=errors)[0]
     if not (isinstance(x, np.ndarray) and isinstance(x.dtype, StringDType)):
         raise TypeError(f"Expected string, got {_type_label(x)}")
+    if util.is_repetitive(x):
+        # Parsing only unique values, e.g. timestamps shared by many rows,
+        # is faster than splitting and parsing dates and times of all rows.
+        unique, _, codes = util.unique_codes(x)
+        return from_string(unique, format, errors=errors)[codes]
     for i, sep in enumerate(format):
         # Dates and times repeat a lot more than their combinations,
         # parsing them separately needs far fewer strptime calls.
