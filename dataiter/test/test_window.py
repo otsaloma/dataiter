@@ -103,7 +103,7 @@ class TestWindow:
         assert data.nrow == 0
         assert "y" in data
 
-    @pytest.mark.parametrize("method", ["min", "max", "dense", "ordinal"])
+    @pytest.mark.parametrize("method", ["min", "max", "average", "dense", "ordinal"])
     @pytest.mark.parametrize("dir", [1, -1])
     def test_rank_grouped(self, method, dir):
         data = DataFrame(g=[1, 2, 1, 2, 1, 2, 1, 2], x=[2, 1, NaN, 3, 2, 1, 1, NaN])

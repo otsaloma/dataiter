@@ -703,6 +703,16 @@ class TestVector:
         a = Vector([np.nan, np.nan], float)
         assert a.range().is_na().all()
 
+    def test_rank_average(self):
+        a = Vector([1, 2, 1, 2, 2, 3])
+        b = a.rank(method="average")
+        assert b.tolist() == [1.5, 4, 1.5, 4, 4, 6]
+
+    def test_rank_average_na(self):
+        a = Vector([NaN, 1, 2, 2, NaN])
+        b = a.rank(method="average")
+        assert b.tolist() == [4.5, 1, 2.5, 2.5, 4.5]
+
     def test_rank_dense(self):
         a = Vector([1, 3, 1, 3, 4])
         b = a.rank(method="dense")
@@ -750,6 +760,7 @@ class TestVector:
         a = Vector([NaN, NaN, NaN])
         assert a.rank(method="min").tolist() == [1, 1, 1]
         assert a.rank(method="max").tolist() == [3, 3, 3]
+        assert a.rank(method="average").tolist() == [2, 2, 2]
         assert a.rank(method="dense").tolist() == [1, 1, 1]
         assert a.rank(method="ordinal").tolist() == [1, 2, 3]
 
@@ -757,6 +768,7 @@ class TestVector:
         a = Vector([1, 2, 1, NaN, 3])
         assert a.rank(method="min", dir=-1).tolist() == [3, 2, 3, 5, 1]
         assert a.rank(method="max", dir=-1).tolist() == [4, 2, 4, 5, 1]
+        assert a.rank(method="average", dir=-1).tolist() == [3.5, 2, 3.5, 5, 1]
         assert a.rank(method="dense", dir=-1).tolist() == [3, 2, 3, 4, 1]
         assert a.rank(method="ordinal", dir=-1).tolist() == [3, 2, 4, 5, 1]
         b = Vector(["b", "a", "c", ""])
@@ -768,12 +780,14 @@ class TestVector:
         a = Vector([f"{i:04d}" for i in range(128)] * 2)
         assert a.rank(method="min").tolist() == [2 * i + 1 for i in range(128)] * 2
         assert a.rank(method="max").tolist() == [2 * i + 2 for i in range(128)] * 2
+        assert a.rank(method="average").tolist() == [2 * i + 1.5 for i in range(128)] * 2
         assert a.rank(method="ordinal", dir=-1).tolist() == [256 - 2 * i - 1 for i in range(128)] + [256 - 2 * i for i in range(128)]
 
     def test_rank_without_ties(self):
         # Without ties, all methods should give the same result.
         a = Vector([NaN, 3, 2, 4, 5, 1])
         assert a.rank(method="min").equal(a.rank(method="max"))
+        assert a.rank(method="min").equal(a.rank(method="average"))
         assert a.rank(method="min").equal(a.rank(method="ordinal"))
         assert a.rank(method="min").equal(a.rank(method="dense"))
 

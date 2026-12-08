@@ -909,12 +909,13 @@ class Vector(np.ndarray):
         `method` determines how ties are resolved. **'min'** assigns each of
         equal values the same rank, the minimum of the set (also called
         "competition ranking"). **'max'** is the same, but assigning the
-        maximum of the set. **'dense'** is like 'min', but without gaps after
-        ties, i.e. ranks are consecutive integers over the distinct values.
-        **'ordinal'** gives each element a distinct rank with equal values
-        ranked by their order in input. Ranks begin at 1. `dir` is ``1`` for
-        ascending order, ``-1`` for descending. Missing values are ranked last,
-        regardless of `dir`.
+        maximum of the set. **'average'** is the same, but assigning the mean
+        of the set, returning float. **'dense'** is like 'min', but without
+        gaps after ties, i.e. ranks are consecutive integers over the distinct
+        values. **'ordinal'** gives each element a distinct rank with equal
+        values ranked by their order in input. Ranks begin at 1. `dir` is ``1``
+        for ascending order, ``-1`` for descending. Missing values are ranked
+        last, regardless of `dir`.
 
         **References**
 
@@ -924,6 +925,7 @@ class Vector(np.ndarray):
         >>> vector = di.Vector([3, 1, 1, 1, 2, 2])
         >>> vector.rank(method="min")
         >>> vector.rank(method="max")
+        >>> vector.rank(method="average")
         >>> vector.rank(method="dense")
         >>> vector.rank(method="ordinal")
         """
@@ -960,6 +962,13 @@ class Vector(np.ndarray):
             inv = codes()
             out[~na] = np.bincount(inv).cumsum()[inv]
             out[na] = len(self)
+            return out.view(self.__class__)
+        if method == "average":
+            inv = codes()
+            counts = np.bincount(inv)
+            out = np.zeros(len(self), float)
+            out[~na] = counts.cumsum()[inv] - (counts[inv] - 1) / 2
+            out[na] = ((~na).sum() + 1 + len(self)) / 2
             return out.view(self.__class__)
         if method == "dense":
             inv = codes()
