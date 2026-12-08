@@ -72,6 +72,7 @@ tabular data and the `DataFrame` class.
 - Binance spot aggregated trades and klines
 - BLS QCEW employment and wages, titles
 - BTS DB1B airline origin and destination survey
+- Building Data Genome 2 meters, metadata and weather
 - CDC NCHS natality birth data
 - CFPB HMDA loan/application register and filers
 - Chicago crimes
