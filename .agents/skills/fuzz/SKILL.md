@@ -66,6 +66,7 @@ Previously you have used the following datasets. Try something different
 this time. Find preferably something with ~50M rows. Focus primarily on
 tabular data and the `DataFrame` class.
 
+- AEMO NEM MMSDM dispatch unit SCADA, dispatch prices, DUDETAILSUMMARY, GENUNITS and DUALLOC
 - Amazon Reviews 2023 ratings and metadata
 - AWS Public Blockchain Data, Ethereum, CoinGecko, Binance
 - Backblaze hard drive stats
