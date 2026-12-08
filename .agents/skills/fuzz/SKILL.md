@@ -123,6 +123,7 @@ tabular data and the `DataFrame` class.
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
 - NOAA Storm Events details, fatalities and locations
+- NY SPARCS hospital inpatient discharges
 - NYC 311 service requests
 - NYC Citywide Payroll
 - NYC DOF parking violations, violation codes and camera violations
