@@ -1053,7 +1053,9 @@ class Vector(np.ndarray):
         if n is None:
             n = dataiter.DEFAULT_PEEK_ELEMENTS
         n = min(self.length, n)
-        indices = sorted(random.sample(range(self.length), n))
+        # Seed from random so that random.seed gives reproducible samples.
+        rng = np.random.default_rng(random.getrandbits(64))
+        indices = np.sort(rng.choice(self.length, n, replace=False))
         return self[indices]
 
     def shift(self, n=1):
