@@ -25,12 +25,12 @@ import math
 import numpy as np
 import operator
 import pytest
-import random
 import weakref
 
 from dataiter import NEXT
 from dataiter import of_type
 from dataiter import PREVIOUS
+from dataiter import set_random_seed
 from dataiter import Vector
 from numpy.dtypes import StringDType
 
@@ -854,9 +854,9 @@ class TestVector:
         a = Vector([1, 2, 3, 4, 5])
         assert np.all(a.sample(3).is_in(a))
         assert a.sample(5).tolist() == [1, 2, 3, 4, 5]
-        random.seed(1)
+        set_random_seed(1)
         b = a.sample(3)
-        random.seed(1)
+        set_random_seed(1)
         assert a.sample(3).tolist() == b.tolist()
 
     def test_shift(self):

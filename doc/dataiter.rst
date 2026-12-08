@@ -49,8 +49,10 @@ Convenience aliases for reading data
 
 Miscellaneous functions
     :func:`~dataiter.of_type`
+    :func:`~dataiter.set_random_seed`
 
-    See :meth:`.DataFrame.map_columns` for a use case.
+    See :meth:`.DataFrame.map_columns` for a use case of
+    :func:`~dataiter.of_type`.
 
 Sentinels
     :attr:`~dataiter.NEXT`
@@ -100,6 +102,7 @@ Customization for printing and formatting
              read_parquet,
              read_parquet_chunked,
              row_number,
+             set_random_seed,
              shift,
              std,
              sum,

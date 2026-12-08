@@ -1062,7 +1062,7 @@ class Vector(np.ndarray):
         if n is None:
             n = dataiter.DEFAULT_PEEK_ELEMENTS
         n = min(self.length, n)
-        # Seed from random so that random.seed gives reproducible samples.
+        # Seed from random so that set_random_seed gives reproducible samples.
         rng = np.random.default_rng(random.getrandbits(64))
         indices = np.sort(rng.choice(self.length, n, replace=False))
         return self[indices]

@@ -1998,7 +1998,7 @@ class DataFrame(dict):
         if n is None:
             n = dataiter.DEFAULT_PEEK_ROWS
         n = min(self.nrow, n)
-        # Seed from random so that random.seed gives reproducible samples.
+        # Seed from random so that set_random_seed gives reproducible samples.
         rng = np.random.default_rng(random.getrandbits(64))
         rows = np.sort(rng.choice(self.nrow, n, replace=False))
         return self.slice(rows)

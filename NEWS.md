@@ -4,6 +4,7 @@
 - `dt.floor`, `dt.hour`, `dt.minute`, `dt.second`, `dt.microsecond`, `dt.weekday`: Speed up for datetimes
 - `median`, `quantile`: Add `weights` argument for weighted aggregation
 - `rank`, `Vector.rank`: Add method "average"
+- `set_random_seed`: New function to control random operations
 
 # 2026-12-06: Dataiter 2.3
 

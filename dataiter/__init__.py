@@ -117,3 +117,15 @@ NEXT = util.Sentinel("NEXT")
 #: Used by ``replace_na`` to replace missing values with
 #: the previous non-missing value, i.e. to fill forward.
 PREVIOUS = util.Sentinel("PREVIOUS")
+
+def set_random_seed(seed):
+    """
+    Set the random seed for reproducible results of random operations.
+
+    This applies to all random operations in Dataiter, e.g. ``sample``.
+    Dataiter currently uses Python's ``random`` module under the hood, so this
+    also directly seeds ``random`` and thus other code that uses it. Note that
+    ``np.random.seed`` has no effect on Dataiter.
+    """
+    import random
+    random.seed(seed)

@@ -29,7 +29,6 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-import random
 
 from concurrent.futures import ThreadPoolExecutor
 from dataiter import DataFrame
@@ -1778,9 +1777,9 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.sample(10).nrow == 10
         data = DataFrame(x=np.arange(100))
         assert data.sample(100).x.tolist() == list(range(100))
-        random.seed(1)
+        di.set_random_seed(1)
         a = data.sample(10)
-        random.seed(1)
+        di.set_random_seed(1)
         b = data.sample(10)
         assert a.x.tolist() == b.x.tolist()
 
