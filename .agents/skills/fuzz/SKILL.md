@@ -163,6 +163,7 @@ tabular data and the `DataFrame` class.
 - US Census national county codes
 - US Census ZCTA gazetteer
 - US flights
+- USDA NASS Quick Stats crops, animals and products, economics
 - USGS earthquake catalog and contributors
 - Wikipedia clickstream
 - Wikipedia pageviews, Wikimedia sitematrix
