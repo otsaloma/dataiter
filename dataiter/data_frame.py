@@ -41,7 +41,6 @@ import zipfile
 from dataiter import deco
 from dataiter import util
 from dataiter import Vector
-from math import inf
 from pathlib import Path
 from pyarrow import csv
 
@@ -310,7 +309,7 @@ class DataFrame(dict):
         """
         return list(self.values())
 
-    def compare(self, other, *by, ignore_columns=[], max_changed=inf):
+    def compare(self, other, *by, ignore_columns=[]):
         """
         Find differences against another data frame.
 
@@ -322,13 +321,9 @@ class DataFrame(dict):
         `compare` returns three data frames: added rows, removed rows and
         changed values. The first two are basically subsets of the rows of
         `self` and `other`, respectively. Changed values are returned as a data
-        frame with one row per differing value (not per differing row). Listing
-        changes will terminate once `max_changed` is reached. If no differences
-        are found, the data frames have no rows.
-
-        Changed values are listed one at a time, which is slow if there are
-        many of them. When comparing huge data frames with very little in
-        common, consider giving some sensible value for `max_changed`.
+        frame with one row per differing value (not per differing row),
+        ordered by row and then by column. If no differences are found, the
+        data frames have no rows.
 
         >>> old = di.read_csv("data/vehicles.csv")
         >>> new = old.modify(hwy=lambda x: np.minimum(100, x.hwy))
@@ -345,43 +340,41 @@ class DataFrame(dict):
         order, starts = keys._get_groups(*by)
         codes = np.empty(keys.nrow, int)
         codes[order] = np.repeat(np.arange(len(starts)), np.diff(starts, append=keys.nrow))
-        x = self.modify(_i_=range(self.nrow), _k_=codes[:self.nrow])
-        y = other.modify(_j_=range(other.nrow), _k_=codes[self.nrow:])
+        x = self.modify(_i_=np.arange(self.nrow), _k_=codes[:self.nrow])
+        y = other.modify(_j_=np.arange(other.nrow), _k_=codes[self.nrow:])
         added = x.anti_join(y, "_k_").unselect("_i_", "_k_")
         removed = y.anti_join(x, "_k_").unselect("_j_", "_k_")
         z = x.inner_join(y.select("_j_", "_k_"), "_k_")
         colnames = util.unique_keys(self.colnames + other.colnames)
         colnames = [x for x in colnames if x not in ignore_columns]
-        # Find changes vectorized to list only those one by one.
-        candidates = {}
+        rows, columns, xvalues, yvalues = [], [], [], []
         for colname in colnames:
             if colname in x and colname in y:
                 xs, ys = x[colname][z._i_], y[colname][z._j_]
-                candidates[colname] = (xs != ys) & ~(xs.is_na() & ys.is_na())
+                found = np.flatnonzero((xs != ys) & ~(xs.is_na() & ys.is_na()))
             else:
                 present = x[colname][z._i_] if colname in x else y[colname][z._j_]
-                candidates[colname] = ~present.is_na()
-        rows = np.flatnonzero(np.any(list(candidates.values()), axis=0))
-        changed = []
-        for row, i, j in zip(rows, z._i_[rows], z._j_[rows]):
-            if len(changed) >= max_changed:
-                print(f"max_changed={max_changed} reached, terminating")
-                break
-            for colname in colnames:
-                if len(changed) >= max_changed: break
-                if not candidates[colname][row]: continue
-                # XXX: How to make a distinction between
-                # a missing column and a missing value?
-                xvalue = x[colname][i] if colname in x else None
-                yvalue = y[colname][j] if colname in y else None
-                byrow = {k: x[k][i] for k in by}
-                changed.append(dict(**byrow,
-                                    _column_=colname,
-                                    _xvalue_=xvalue,
-                                    _yvalue_=yvalue))
-
-        if changed:
-            changed = self.from_json(changed)
+                found = np.flatnonzero(~present.is_na())
+            if len(found) == 0: continue
+            rows.append(found)
+            columns.append(np.full(len(found), colname, dataiter.dtypes.string))
+            # XXX: How to make a distinction between a missing column and a missing value?
+            xvalues.append(x[colname][z._i_[found]] if colname in x else np.full(len(found), None, object))
+            yvalues.append(y[colname][z._j_[found]] if colname in y else np.full(len(found), None, object))
+        if rows:
+            # List changes ordered by row, then by column.
+            order = np.argsort(np.concatenate(rows), kind="stable")
+            def combine(pieces):
+                if len(set(piece.dtype for piece in pieces)) == 1 and pieces[0].dtype != object:
+                    return np.concatenate(pieces)[order]
+                # Let mixed data types be guessed as with Python values.
+                values = [value for piece in pieces for value in piece]
+                return [values[k] for k in order]
+            i = z._i_[np.concatenate(rows)[order]]
+            changed = self.__class__(**{k: x[k][i] for k in by},
+                                     _column_=np.concatenate(columns)[order],
+                                     _xvalue_=combine(xvalues),
+                                     _yvalue_=combine(yvalues))
         else:
             changed = self.__class__(**{k: self[k][:0] for k in by},
                                      _column_=Vector.fast([], str),

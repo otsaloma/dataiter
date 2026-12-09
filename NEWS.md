@@ -1,5 +1,6 @@
 # PENDING: Dataiter 2.4
 
+- `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `dt.floor`, `dt.hour`, `dt.minute`, `dt.second`, `dt.microsecond`, `dt.weekday`: Speed up
 - `median`, `quantile`: Add `weights` argument

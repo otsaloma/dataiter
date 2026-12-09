@@ -333,6 +333,23 @@ class TestDataFrame:
         assert changed.a.tolist() == [1, 1, 2, 2, 3]
         assert changed.column.tolist() == ["d", "c", "b", "d", "d"]
 
+    def test_compare_dtypes(self):
+        old = DataFrame(a=[1, 2], b=[1.0, 2.0], c=[1.5, 2.5], d=[1, 2])
+        added, removed, changed = old.modify(b=[3.0, 4.0], c=[1.5, 5.0]).compare(old, "a")
+        assert changed.column.tolist() == ["b", "b", "c"]
+        assert changed.xvalue.tolist() == [3.0, 4.0, 5.0]
+        assert changed.xvalue.is_float()
+        added, removed, changed = old.modify(b=[3.0, 2.0], d=[1, 5]).compare(old, "a")
+        assert changed.xvalue.tolist() == [3.0, 5.0]
+        assert changed.xvalue.is_float()
+
+    def test_compare_order(self):
+        old = DataFrame(a=[1, 2], b=[1, 2], c=[1, 2])
+        new = old.modify(b=[3, 4], c=[3, 4])
+        added, removed, changed = new.compare(old, "a")
+        assert changed.a.tolist() == [1, 1, 2, 2]
+        assert changed.column.tolist() == ["b", "c", "b", "c"]
+
     def test_compare_name_clash(self):
         old = DataFrame(column=[1, 2], xvalue=[1, 2], a=[1, 2])
         new = old.modify(a=[1, 3])
