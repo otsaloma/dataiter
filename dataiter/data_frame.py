@@ -1553,8 +1553,8 @@ class DataFrame(dict):
             mem = mem.rbind(new)
         new = DataFrame(column="TOTAL")
         new.dtype = "--"
-        new.item_size = sum(x.itemsize for x in self.values())
-        new.total_size = sum(x.get_memory_use() for x in self.values())
+        new.item_size = mem.item_size.sum()
+        new.total_size = mem.total_size.sum()
         mem = mem.rbind(new)
         # Format sizes into sensible values for display.
         mem.item_size = [f"{x:.0f} B" for x in mem.item_size]
