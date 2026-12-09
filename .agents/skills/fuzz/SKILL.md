@@ -70,6 +70,7 @@ tabular data and the `DataFrame` class.
 - Amazon Reviews 2023 ratings and metadata
 - AWS Public Blockchain Data, Ethereum, CoinGecko, Binance
 - Backblaze hard drive stats
+- BACI CEPII bilateral trade flows, two releases, country and product codes
 - Binance spot aggregated trades and klines
 - BLS QCEW employment and wages, titles
 - BTS DB1B airline origin and destination survey
