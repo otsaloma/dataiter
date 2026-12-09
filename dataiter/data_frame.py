@@ -1550,6 +1550,10 @@ class DataFrame(dict):
             new.dtype = column.dtype_label
             new.item_size = column.itemsize
             new.total_size = column.get_memory_use()
+            if column.is_string() and self.nrow > 0:
+                # StringDType stores data outside the array,
+                # which is not included in column.itemsize.
+                new.item_size = new.total_size / self.nrow
             mem = mem.rbind(new)
         new = DataFrame(column="TOTAL")
         new.dtype = "--"
