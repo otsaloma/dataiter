@@ -98,6 +98,7 @@ tabular data and the `DataFrame` class.
 - GeoNames cities and countries
 - GHCN-Daily weather, stations and inventory
 - GH Archive GitHub events
+- Goodreads (UCSD Book Graph) fantasy interactions, books, authors, works and genres
 - Hacker News items
 - Helsinki city bikes
 - IANA root zone database
