@@ -324,6 +324,11 @@ class Vector(np.ndarray):
         """
         Return vector converted to boolean data type.
 
+        Elements are evaluated for truthiness, the same as with ``bool``, not
+        parsed, e.g. all non-blank strings, including ``"false"``, are
+        ``True``. To parse strings, compare, e.g. ``x == "true"`` or check
+        against values, e.g. ``x.is_in(["true", "yes"])``.
+
         Raise ``ValueError`` if the vector contains missing values, since
         booleans can't represent them. Use :meth:`replace_na` or
         :meth:`drop_na` first to handle them.
