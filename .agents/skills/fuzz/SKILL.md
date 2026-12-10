@@ -73,6 +73,7 @@ tabular data and the `DataFrame` class.
 - BACI CEPII bilateral trade flows, two releases, country and product codes
 - Binance spot aggregated trades and klines
 - BLS QCEW employment and wages, titles
+- Brazil Receita Federal CNPJ companies, establishments, partners, Simples and lookups
 - BTS DB1B airline origin and destination survey
 - Building Data Genome 2 meters, metadata and weather
 - CDC NCHS natality birth data
