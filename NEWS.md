@@ -3,6 +3,7 @@
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `dt.floor`, `dt.hour`, `dt.minute`, `dt.second`, `dt.microsecond`, `dt.weekday`: Speed up
+- `dt.from_string`: Speed up for mostly unique datetimes in most formats
 - `median`, `quantile`: Add `weights` argument
 - `rank`, `Vector.rank`: Add method "average"
 - `set_random_seed`: New function

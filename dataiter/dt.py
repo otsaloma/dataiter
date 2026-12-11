@@ -258,41 +258,51 @@ def from_string(x, format, *, errors="strict"):
         # is faster than splitting and parsing dates and times of all rows.
         unique, _, codes = util.unique_codes(x)
         return from_string(unique, format, errors=errors)[codes]
-    for i, sep in enumerate(format):
-        # Dates and times repeat a lot more than their combinations,
-        # parsing them separately needs far fewer strptime calls.
-        head, tail = format[:i], format[i+1:]
-        codes = [set(re.findall(r"%(.)", part)) for part in (head, tail)]
-        if sep not in head and {"d", "m", "Y"} in codes and {"H", "M", "S"} in codes:
-            x_head, x_sep, x_tail = x.view(Vector).str.partition(sep)
-            head = from_string(x_head, head, errors="replace")
-            tail = from_string(x_tail, tail, errors="replace")
-            date, time = (head, tail) if codes[0] == {"d", "m", "Y"} else (tail, head)
-            out = date + (time - time.as_date())
-            # Leave any failures, e.g. a missing separator or whitespace
-            # that strptime allows, for the general path to handle.
-            if (out.is_na() == (x == dtypes.string.na_object)).all():
-                return out
-            break
+    out = _from_string_split(x, format)
+    # Parse whole values that didn't split, e.g. due to whitespace that
+    # strptime allows, but the regular expression doesn't, or are invalid.
+    todo = out.is_na() & (x != dtypes.string.na_object)
+    if todo.any():
+        unique, _, codes = util.unique_codes(x[todo])
+        parsed = _strptime(unique.tolist(), format)
+        if errors == "strict" and np.isnat(parsed).any():
+            # Raise strptime's error for the first invalid value.
+            datetime.datetime.strptime(unique[np.isnat(parsed)][0], format)
+        out[todo] = parsed[codes]
+    valid = ~out.is_na()
+    if valid.any() and (out[valid] == out[valid].as_date()).all():
+        out = out.as_date()
+    return out
+
+def _from_string_split(x, format):
+    # Split values into hours, minutes, seconds etc. and the rest, which
+    # repeat a lot more than whole values, and parse each separately, needing
+    # far fewer strptime calls. Hours, minutes, seconds, microseconds and UTC
+    # offsets parsed alone are shifts that can be added to the rest. Like
+    # strptime, match whitespace in format to any whitespace, other literals
+    # exactly, leave values not matching unparsed.
     out = np.full(len(x), np.datetime64("NaT", "us")).view(Vector)
-    na = x == dtypes.string.na_object
-    if na.all(): return out
-    def parse(x):
-        try:
-            y = datetime.datetime.strptime(x, format)
-        except ValueError:
-            if errors == "strict": raise
-            return None
-        if y.tzinfo is not None:
-            y = y.astimezone(datetime.UTC).replace(tzinfo=None)
-        return y
-    unique, _, codes = util.unique_codes(x[~na])
-    f = np.vectorize(parse, otypes=[object])
-    parsed = f(unique.astype(object)).astype(out.dtype).view(Vector)
-    valid = ~parsed.is_na()
-    if valid.any() and (parsed[valid] == parsed[valid].as_date()).all():
-        out, parsed = out.as_date(), parsed.as_date()
-    out[~na] = parsed[codes]
+    pattern, rest, time = "", [], []
+    for i, (directives, space, literal) in enumerate(re.findall(r"((?:%[^%])+)|(\s+)|(%%|.)", format)):
+        if directives:
+            pattern += f"(?P<g{i}>.+?)"
+            (time if set(directives[1::2]) <= set("HMSfz") else rest).append((f"g{i}", directives))
+        else:
+            pattern += r"\s+" if space else re.escape(literal.replace("%%", "%"))
+    if not time: return out
+    matched = pc.extract_regex(pa.array(np.asarray(x), pa.large_string()), f"^{pattern}$")
+    keep = matched.is_valid().to_numpy(zero_copy_only=False)
+    if not keep.any(): return out
+    if not keep.all():
+        matched = matched.filter(keep)
+    def parse(fields, format):
+        values = fields[0] if len(fields) == 1 else pc.binary_join_element_wise(*fields, pa.scalar("|", pa.large_string()))
+        encoded = values.dictionary_encode()
+        return _strptime(encoded.dictionary.to_pylist(), format)[encoded.indices.to_numpy()]
+    # strptime defaults to 1900-01-01 for missing date fields.
+    default = np.datetime64("1900-01-01", "us")
+    start = parse([matched.field(k) for k, f in rest], "|".join(f for k, f in rest)) if rest else default
+    out[keep] = start + sum((parse([matched.field(k)], f) - default for k, f in time), np.timedelta64(0, "us"))
     return out
 
 def hour(x):
@@ -540,6 +550,18 @@ def _since_epoch(x, code):
     if ticks:
         return np.asarray(x).view(np.int64) // ticks
     return x.astype(f"datetime64[{code}]").astype(np.int64)
+
+def _strptime(x, format):
+    # Return list of strings x parsed as datetime64[us], NaT if invalid.
+    def parse(x):
+        try:
+            y = datetime.datetime.strptime(x, format)
+        except ValueError:
+            return None
+        if y.tzinfo is not None:
+            y = y.astimezone(datetime.UTC).replace(tzinfo=None)
+        return y
+    return np.array([parse(x) for x in x], object).astype("datetime64[us]")
 
 def _ticks(x, code):
     # Return how many units of x make one unit code, zero if not whole.

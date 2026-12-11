@@ -205,6 +205,15 @@ class TestDT:
         b = dt.from_string(a, "%H:%M:%S %d.%m.%Y")
         assert b.tolist() == [datetime.datetime(2022, 11, 14, 22, 49, 1), None]
 
+    def test_from_string_datetime_split_time_middle(self):
+        a = Vector(["Mon Nov 14 22:49:01 -0700 2022", "Mon Nov 14  2:49:01 +0000 2022", ""], str)
+        b = dt.from_string(a, "%a %b %d %H:%M:%S %z %Y")
+        assert b.tolist() == [
+            datetime.datetime(2022, 11, 15, 5, 49, 1),
+            datetime.datetime(2022, 11, 14, 2, 49, 1),
+            None,
+        ]
+
     def test_from_string_datetime_split_midnight(self):
         a = Vector(["14.11.2022 00:00:00"], str)
         b = dt.from_string(a, "%d.%m.%Y %H:%M:%S")
