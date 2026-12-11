@@ -92,6 +92,7 @@ tabular data and the `DataFrame` class.
 - EPA AQS air quality and monitors
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
 - FDA FAERS adverse event reports
+- FDA NDC Directory products and packages, current and excluded
 - FEC campaign finance contributions, committees and candidates
 - GBIF species occurrences, datasets and country codes
 - GDELT events
@@ -116,6 +117,7 @@ tabular data and the `DataFrame` class.
 - MarineCadastre/NOAA AIS vessel positions
 - MBTA GTFS schedule
 - MediaWiki history dumps
+- Medicaid State Drug Utilization Data
 - Meteostat daily weather
 - mledoze/countries country names, regions and currencies
 - MovieLens 25M
