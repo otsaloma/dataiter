@@ -81,6 +81,8 @@ tabular data and the `DataFrame` class.
 - Chicago crimes
 - ClickBench hits web analytics
 - CMS Medicare Physician & Other Practitioners
+- CMS Medicare Part D Prescribers by Provider and Drug
+- CMS Open Payments general, research and ownership payments, covered recipient profile supplement
 - Citi Bike GBFS station feeds
 - Citi Bike trips
 - Common Crawl columnar URL index
@@ -129,6 +131,7 @@ tabular data and the `DataFrame` class.
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
 - NOAA Storm Events details, fatalities and locations
+- NPPES NPI registry and registry API
 - NY SPARCS hospital inpatient discharges
 - NYC 311 service requests
 - NYC Citywide Payroll
@@ -137,6 +140,7 @@ tabular data and the `DataFrame` class.
 - NYC taxi
 - Ookla open data fixed broadband performance tiles
 - OpenCelliD cell towers and mobile network operators
+- OpenAQ air quality measurements archive
 - OpenFlights airlines
 - Open-Meteo weather
 - OpenPowerlifting
@@ -166,6 +170,7 @@ tabular data and the `DataFrame` class.
 - US Census LEHD LODES commuting flows, jobs and crosswalk
 - US Census national county codes
 - US Census ZCTA gazetteer
+- US states GeoJSON
 - US flights
 - USDA NASS Quick Stats crops, animals and products, economics
 - USGS earthquake catalog and contributors
