@@ -119,3 +119,8 @@ changes, for example ideas for further speed-ups.
   round-trip, e.g. missing values in a one-column data frame (empty
   lines are skipped) or timedeltas (written as text). Don't try to fix
   this, users can use NPZ or Parquet for lossless round-trips.
+
+- Joins default to `multiple="first"`, unlike SQL, dplyr, Pandas and
+  Polars, which keep all matches. By design: simpler, faster and less
+  surprising as a default. Users can pass `multiple="all"`. Applies to
+  `ListOfDicts` joins too.
