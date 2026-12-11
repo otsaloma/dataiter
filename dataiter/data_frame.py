@@ -1911,12 +1911,14 @@ class DataFrame(dict):
             if select:
                 select = util.glob_all(select, file.schema_arrow.names)
             for batch in file.iter_batches(batch_size=chunk_nrow, columns=select or None):
-                chunk = cls.from_arrow(pa.Table.from_batches([batch]), dtypes=dtypes, timezone=timezone)
+                chunk = [cls.from_arrow(pa.Table.from_batches([batch]), dtypes=dtypes, timezone=timezone)]
                 # As util.release_arrow_memory, but the batch is read before
                 # the loop body could count it. Chunks are meant to be large.
                 del batch
                 pa.default_memory_pool().release_unused()
-                yield chunk
+                # Don't keep a reference across yield, so that the chunk can
+                # be freed if the loop body replaces it, e.g. by filtering.
+                yield chunk.pop()
 
     @classmethod
     def read_pickle(cls, path):

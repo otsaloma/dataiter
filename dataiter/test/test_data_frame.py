@@ -29,6 +29,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+import weakref
 
 from concurrent.futures import ThreadPoolExecutor
 from dataiter import DataFrame
@@ -1732,6 +1733,13 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert [x.nrow for x in chunks[:-1]] == [10] * (len(chunks) - 1)
         assert 0 < chunks[-1].nrow <= 10
         assert DataFrame().rbind(*chunks) == orig
+
+    def test_read_parquet_chunked_no_reference(self, tmp_path):
+        path = str(tmp_path / "test.parquet")
+        pq.write_table(test.data_frame("vehicles.csv").to_arrow(), path)
+        chunks = DataFrame.read_parquet_chunked(path, 10)
+        chunk = weakref.ref(next(chunks))
+        assert chunk() is None
 
     def test_read_parquet_chunked_select_glob(self, tmp_path):
         path = str(tmp_path / "test.parquet")
