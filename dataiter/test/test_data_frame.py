@@ -303,6 +303,25 @@ class TestDataFrame:
         assert changed.nrow == 9
         assert all(changed.column == "hwy")
 
+    def test_compare_added_removed(self):
+        old = DataFrame(a=[1, 2, 3, 4], b=["w", "x", "y", "z"])
+        new = DataFrame(a=[5, 4, 2, 6], b=["v", "z", "x", "u"])
+        added, removed, changed = new.compare(old, "a")
+        assert added == DataFrame(a=[5, 6], b=["v", "u"])
+        assert removed == DataFrame(a=[1, 3], b=["w", "y"])
+        assert changed.nrow == 0
+        added, removed, changed = new.compare(old.head(0), "a")
+        assert added == new
+        assert removed.nrow == 0
+
+    def test_compare_not_unique(self):
+        old = DataFrame(a=[1, 2, 3])
+        new = DataFrame(a=[1, 1, 2])
+        with pytest.raises(ValueError):
+            new.compare(old, "a")
+        with pytest.raises(ValueError):
+            old.compare(new, "a")
+
     def test_compare_equal(self):
         data = test.data_frame("vehicles.csv")
         added, removed, changed = data.compare(data, "id")

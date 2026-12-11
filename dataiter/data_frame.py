@@ -330,37 +330,42 @@ class DataFrame(dict):
         >>> added, removed, changed = new.compare(old, "id")
         >>> changed
         """
-        if self.unique(*by).nrow < self.nrow:
-            raise ValueError(f"self not unique by {by}")
-        if other.unique(*by).nrow < other.nrow:
-            raise ValueError(f"other not unique by {by}")
         # Joins never match missing values, but here missing identifiers
         # should match, so join by codes that treat them as equal.
         keys = self.select(*by).rbind(other.select(*by))
         order, starts = keys._get_groups(*by)
         codes = np.empty(keys.nrow, int)
         codes[order] = np.repeat(np.arange(len(starts)), np.diff(starts, append=keys.nrow))
-        x = self.modify(_i_=np.arange(self.nrow), _k_=codes[:self.nrow])
-        y = other.modify(_j_=np.arange(other.nrow), _k_=codes[self.nrow:])
-        added = x.anti_join(y, "_k_").unselect("_i_", "_k_")
-        removed = y.anti_join(x, "_k_").unselect("_j_", "_k_")
-        z = x.inner_join(y.select("_j_", "_k_"), "_k_")
+        if np.bincount(codes[:self.nrow], minlength=1).max() > 1:
+            raise ValueError(f"self not unique by {by}")
+        if np.bincount(codes[self.nrow:], minlength=1).max() > 1:
+            raise ValueError(f"other not unique by {by}")
+        # Work on row indices only, taking values of the needed rows at the end.
+        x = self.__class__(_i_=np.arange(self.nrow), _k_=codes[:self.nrow])
+        y = self.__class__(_j_=np.arange(other.nrow), _k_=codes[self.nrow:])
+        added = self.slice(x.anti_join(y, "_k_")._i_)
+        removed = other.slice(y.anti_join(x, "_k_")._j_)
+        z = x.inner_join(y, "_k_")
         colnames = util.unique_keys(self.colnames + other.colnames)
         colnames = [x for x in colnames if x not in ignore_columns]
+
+        def find(xs, ys):
+            if xs is not None and ys is not None:
+                xs, ys = util.take(xs, z._i_), util.take(ys, z._j_)
+                return np.flatnonzero((xs != ys) & ~(xs.is_na() & ys.is_na()))
+            present = util.take(xs, z._i_) if xs is not None else util.take(ys, z._j_)
+            return np.flatnonzero(~present.is_na())
+
+        futures = {x: util.submit(find, self.get(x), other.get(x)) for x in colnames}
         rows, columns, xvalues, yvalues = [], [], [], []
         for colname in colnames:
-            if colname in x and colname in y:
-                xs, ys = x[colname][z._i_], y[colname][z._j_]
-                found = np.flatnonzero((xs != ys) & ~(xs.is_na() & ys.is_na()))
-            else:
-                present = x[colname][z._i_] if colname in x else y[colname][z._j_]
-                found = np.flatnonzero(~present.is_na())
+            found = util.result(futures[colname])
             if len(found) == 0: continue
             rows.append(found)
             columns.append(np.full(len(found), colname, dataiter.dtypes.string))
             # XXX: How to make a distinction between a missing column and a missing value?
-            xvalues.append(x[colname][z._i_[found]] if colname in x else np.full(len(found), None, object))
-            yvalues.append(y[colname][z._j_[found]] if colname in y else np.full(len(found), None, object))
+            xvalues.append(self[colname][z._i_[found]] if colname in self else np.full(len(found), None, object))
+            yvalues.append(other[colname][z._j_[found]] if colname in other else np.full(len(found), None, object))
         if rows:
             # List changes ordered by row, then by column.
             order = np.argsort(np.concatenate(rows), kind="stable")
@@ -371,7 +376,7 @@ class DataFrame(dict):
                 values = [value for piece in pieces for value in piece]
                 return [values[k] for k in order]
             i = z._i_[np.concatenate(rows)[order]]
-            changed = self.__class__(**{k: x[k][i] for k in by},
+            changed = self.__class__(**{k: self[k][i] for k in by},
                                      _column_=np.concatenate(columns)[order],
                                      _xvalue_=combine(xvalues),
                                      _yvalue_=combine(yvalues))
