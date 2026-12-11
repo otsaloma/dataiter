@@ -2226,7 +2226,7 @@ class DataFrame(dict):
         >>> data = di.read_csv("data/listings.csv")
         >>> data.to_json()[:100]
         """
-        return self.to_list_of_dicts().to_json(**kwargs)
+        return self._to_list_of_plain_dicts().to_json(**kwargs)
 
     def to_list_of_dicts(self):
         """
@@ -2241,6 +2241,13 @@ class DataFrame(dict):
             for i, value in enumerate(self[colname].tolist()):
                 data[i][colname] = value
         return ListOfDicts(data)
+
+    def _to_list_of_plain_dicts(self):
+        # Writers only iterate and encode, skip the slow conversion to
+        # attribute dicts, which can be half of the time of writing JSON.
+        from dataiter import ListOfDicts
+        columns = [self[x].tolist() for x in self.colnames]
+        return ListOfDicts([dict(zip(self.colnames, row)) for row in zip(*columns)], as_is=True)
 
     @deco.release_arrow_memory
     def to_pandas(self):
@@ -2431,7 +2438,7 @@ class DataFrame(dict):
         much faster than the others with a compression ratio close to gzip.
         `kwargs` are passed to ``json.JSONEncoder``.
         """
-        return self.to_list_of_dicts().write_json(path, encoding=encoding, **kwargs)
+        return self._to_list_of_plain_dicts().write_json(path, encoding=encoding, **kwargs)
 
     def write_jsonl(self, path, *, encoding="utf-8", **kwargs):
         """
@@ -2443,7 +2450,7 @@ class DataFrame(dict):
         much faster than the others with a compression ratio close to gzip.
         `kwargs` are passed to ``json.JSONEncoder``.
         """
-        return self.to_list_of_dicts().write_jsonl(path, encoding=encoding, **kwargs)
+        return self._to_list_of_plain_dicts().write_jsonl(path, encoding=encoding, **kwargs)
 
     def write_npz(self, path, *, compress=False):
         """

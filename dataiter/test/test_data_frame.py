@@ -2221,6 +2221,21 @@ NULL,2.5,"test",TRUE,2025-01-01
         data = DataFrame.read_jsonl(path)
         assert data == orig
 
+    def test_write_jsonl_types(self, tmp_path):
+        orig = DataFrame(a=[1, 2],
+                         b=[1.5, np.nan],
+                         c=["x", ""],
+                         d=[True, False],
+                         e=np.array(["2025-01-01", "NaT"], "datetime64[D]"),
+                         f=[None, [1, 2]])
+
+        path = tmp_path / "test.jsonl"
+        orig.write_jsonl(path)
+        expected = tmp_path / "expected.jsonl"
+        orig.to_list_of_dicts().write_jsonl(expected)
+        assert path.read_text("utf-8") == expected.read_text("utf-8")
+        assert orig.to_json() == orig.to_list_of_dicts().to_json()
+
     def test_write_npz(self, tmp_path):
         orig = test.data_frame("vehicles.csv")
         path = str(tmp_path / "test.npz")
