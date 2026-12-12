@@ -94,7 +94,8 @@ class ListOfDicts(list):
         that regular dicts will not work, the conversion needs to be done at
         some point.
         """
-        super().__init__(dicts if as_is else map(AttributeDict, dicts))
+        with util.gc_paused():
+            super().__init__(dicts if as_is else map(AttributeDict, dicts))
         self._group_keys = ()
         self._obsolete = False
         self._obsolete_warned = False
@@ -378,7 +379,8 @@ class ListOfDicts(list):
         """
         data = string
         if isinstance(data, str):
-            data = json.loads(data, **kwargs)
+            with util.gc_paused():
+                data = json.loads(data, **kwargs)
         if not isinstance(data, list):
             raise TypeError("Not a list")
         keys = util.unique_keys(itertools.chain(*data)) if select or types else []

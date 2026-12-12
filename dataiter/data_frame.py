@@ -734,7 +734,8 @@ class DataFrame(dict):
         """
         data = string
         if isinstance(data, str):
-            data = json.loads(data, **kwargs)
+            with util.gc_paused():
+                data = json.loads(data, **kwargs)
         if not isinstance(data, list):
             raise TypeError("Not a list")
         keys = util.unique_keys(itertools.chain(*data))

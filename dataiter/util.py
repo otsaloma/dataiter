@@ -26,6 +26,7 @@ import dataiter
 import datetime
 import fnmatch
 import functools
+import gc
 import gzip
 import itertools
 import json
@@ -249,6 +250,19 @@ def format_timedeltas(x):
         return sign + (f"{day_part} {clock}" if days else clock)
     return ["NaT" if n else format(v) for v, n in zip(values, na)]
 
+@contextlib.contextmanager
+def gc_paused():
+    # Python's cyclic garbage collector rescans the growing heap while millions
+    # of dicts and lists are created, e.g. parsing JSON, which makes that several
+    # times slower. Such data has no reference cycles for it to collect.
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if enabled:
+            gc.enable()
+
 def generate_colnames(n):
     return list(itertools.islice(yield_colnames(), n))
 
@@ -330,7 +344,7 @@ def read_jsonl(path, *, encoding="utf-8", select=[], **kwargs):
     @functools.cache
     def keep(key):
         return any(key == x or fnmatch.fnmatchcase(key, x) for x in select)
-    with xopen(path, "rt", encoding=encoding) as f:
+    with xopen(path, "rt", encoding=encoding) as f, gc_paused():
         if not select:
             return [json.loads(line, **kwargs) for line in f if line.strip()]
         return [{k: v for k, v in json.loads(line, **kwargs).items() if keep(k)}

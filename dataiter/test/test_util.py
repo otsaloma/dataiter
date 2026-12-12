@@ -21,6 +21,7 @@
 # THE SOFTWARE.
 
 import datetime
+import gc
 import math
 import numpy as np
 import pytest
@@ -137,6 +138,18 @@ class TestUtil:
         a = np.array([1500, 250], "timedelta64[ms]")
         b = ["00:00:01.500", "00:00:00.250"]
         assert util.format_timedeltas(a) == b
+
+    def test_gc_paused(self):
+        assert gc.isenabled()
+        with util.gc_paused():
+            assert not gc.isenabled()
+            with util.gc_paused():
+                assert not gc.isenabled()
+            assert not gc.isenabled()
+        assert gc.isenabled()
+        with pytest.raises(ValueError), util.gc_paused():
+            raise ValueError
+        assert gc.isenabled()
 
     def test_generate_colnames(self):
         colnames = util.generate_colnames(1000)
