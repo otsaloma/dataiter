@@ -1771,6 +1771,18 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert 0 < chunks[-1].nrow <= 10
         assert DataFrame().rbind(*chunks) == orig
 
+    def test_read_parquet_chunked_dictionary(self, tmp_path):
+        orig = test.data_frame("vehicles.csv")
+        path = str(tmp_path / "test.parquet")
+        table = orig.to_arrow()
+        i = table.column_names.index("make")
+        table = table.set_column(i, "make", table["make"].dictionary_encode())
+        pq.write_table(table, path, row_group_size=700)
+        chunks = list(DataFrame.read_parquet_chunked(path, 1000))
+        assert [x.nrow for x in chunks[:-1]] == [1000] * (len(chunks) - 1)
+        assert 0 < chunks[-1].nrow <= 1000
+        assert DataFrame().rbind(*chunks) == orig
+
     def test_read_parquet_chunked_no_reference(self, tmp_path):
         path = str(tmp_path / "test.parquet")
         pq.write_table(test.data_frame("vehicles.csv").to_arrow(), path)

@@ -1936,11 +1936,23 @@ class DataFrame(dict):
         with pq.ParquetFile(path, pre_buffer=False) as file:
             if select:
                 select = util.glob_all(select, file.schema_arrow.names)
-            for batch in file.iter_batches(batch_size=chunk_nrow, columns=select or None):
-                chunk = [cls.from_arrow(pa.Table.from_batches([batch]), dtypes=dtypes, timezone=timezone)]
-                # As util.release_arrow_memory, but the batch is read before
-                # the loop body could count it. Chunks are meant to be large.
-                del batch
+            batches = file.iter_batches(batch_size=chunk_nrow, columns=select or None)
+            # Batches end at row group boundaries if there are dictionary
+            # columns, e.g. Polars enums, combine them to chunk_nrow rows.
+            pending = []
+            for batch in itertools.chain(batches, [None]):
+                if batch is not None:
+                    pending.append(batch)
+                    if sum(x.num_rows for x in pending) < chunk_nrow:
+                        continue
+                if not pending:
+                    break
+                table = pa.Table.from_batches(pending)
+                pending = table.slice(chunk_nrow).to_batches()
+                chunk = [cls.from_arrow(table.slice(0, chunk_nrow), dtypes=dtypes, timezone=timezone)]
+                # As util.release_arrow_memory, but the batches are read before
+                # the loop body could count them. Chunks are meant to be large.
+                del batch, table
                 pa.default_memory_pool().release_unused()
                 # Don't keep a reference across yield, so that the chunk can
                 # be freed if the loop body replaces it, e.g. by filtering.
