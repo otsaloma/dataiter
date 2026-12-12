@@ -57,12 +57,14 @@ def convert_timezone(x, current, to, *, errors="strict"):
     occurring twice as clocks are turned back, or nonexistent, skipped as
     clocks are turned forward. `errors` determines how to handle those in
     `current`: ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace
-    them with missing values.
+    them with missing values, ``"earliest"`` or ``"latest"`` to take the
+    first or second occurrence of ambiguous times and, for nonexistent
+    times, the last time before or the first time after the gap.
 
     >>> x = dt.new(["2024-11-05T23:00:00"])
     >>> dt.convert_timezone(x, "UTC", "America/New_York")
     """
-    if errors not in ["strict", "replace"]:
+    if errors not in ["strict", "replace", "earliest", "latest"]:
         raise ValueError(f"Bad {errors=}")
     unit = np.datetime_data(x.dtype)[0]
     if unit not in ["s", "ms", "us", "ns"]:
@@ -71,8 +73,8 @@ def convert_timezone(x, current, to, *, errors="strict"):
         with util.release_arrow_memory():
             y = pc.assume_timezone(pa.array(np.asarray(x)), current, ambiguous=choose, nonexistent=choose)
             return pc.local_timestamp(y.cast(pa.timestamp(unit, to))).to_numpy(zero_copy_only=False)
-    if errors == "strict":
-        return Vector.fast(convert("raise"), x.dtype)
+    if errors != "replace":
+        return Vector.fast(convert("raise" if errors == "strict" else errors), x.dtype)
     # Ambiguous and nonexistent times are the ones
     # for which the earliest and latest choices differ.
     earliest, latest = convert("earliest"), convert("latest")

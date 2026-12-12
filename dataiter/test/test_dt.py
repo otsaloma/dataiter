@@ -48,6 +48,22 @@ class TestDT:
         b = dt.convert_timezone(a, "Asia/Kolkata", "UTC")
         assert b.tolist() == [datetime.datetime(2024, 6, 30, 18, 30)]
 
+    def test_convert_timezone_errors_earliest_latest(self):
+        # Clocks were turned forward from 02:00 to 03:00 on 2024-03-10.
+        a = dt.new(["2024-11-03T01:30:00", "2024-03-10T02:30:00", "2024-07-01T12:00:00"])
+        b = dt.convert_timezone(a, "America/New_York", "UTC", errors="earliest")
+        assert b.tolist() == [
+            datetime.datetime(2024, 11, 3, 5, 30),
+            datetime.datetime(2024, 3, 10, 6, 59, 59),
+            datetime.datetime(2024, 7, 1, 16, 0),
+        ]
+        b = dt.convert_timezone(a, "America/New_York", "UTC", errors="latest")
+        assert b.tolist() == [
+            datetime.datetime(2024, 11, 3, 6, 30),
+            datetime.datetime(2024, 3, 10, 7, 0),
+            datetime.datetime(2024, 7, 1, 16, 0),
+        ]
+
     def test_convert_timezone_errors_replace(self):
         a = dt.new(["2024-11-03T01:30:00", "2024-03-10T02:30:00", "2024-07-01T12:00:00"])
         b = dt.convert_timezone(a, "America/New_York", "UTC", errors="replace")
