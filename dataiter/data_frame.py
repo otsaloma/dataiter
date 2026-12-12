@@ -628,6 +628,25 @@ class DataFrame(dict):
                 strings[start:start + len(piece)] = piece.to_numpy()
             return strings.view(DataFrameColumn)
 
+        def numbers_from_arrow(column):
+            # to_numpy would concatenate chunks into memory allocated by Arrow,
+            # which Arrow's pool keeps for reuse after the data frame is freed.
+            # Concatenate zero-copy views of chunks with NumPy instead. Avoid
+            # non-zero-copy conversions of chunks, which release and wait for
+            # the GIL each, slow while strings are converted in parallel.
+            dtype = column.slice(0, 0).to_numpy().dtype
+            if dtype.kind in "iu" and column.null_count > 0:
+                dtype = np.dtype(float)
+            if pa.types.is_boolean(column.type):
+                column = column.cast(pa.uint8())
+            if dtype.kind in "mM":
+                column = column.cast(pa.int64() if column.type.bit_width == 64 else pa.int32())
+            if column.null_count > 0:
+                # Missing values are set by the caller.
+                column = column.fill_null(0)
+            chunks = [chunk.to_numpy() for chunk in column.chunks]
+            return np.concatenate(chunks, out=np.empty(len(column), dtype), casting="unsafe") if chunks else np.empty(0, dtype)
+
         def column_from_arrow(column, req_dtype):
             if (timezone == "keep" and
                 pa.types.is_timestamp(column.type) and
@@ -683,7 +702,10 @@ class DataFrame(dict):
                      pa.types.is_large_binary(column.type))):
                     # Vector.fast assumes object if any element is missing i.e. None.
                     column = column.fill_null(b"")
-                column = column.to_numpy()
+                if column.slice(0, 0).to_numpy().dtype.kind in "biufmM":
+                    column = numbers_from_arrow(column)
+                else:
+                    column = column.to_numpy()
                 if ((req_dtype is None or np.dtype(req_dtype) in
                      [np.dtype("datetime64"), np.dtype("timedelta64")]) and
                     column.dtype.kind in "mM" and
@@ -701,8 +723,7 @@ class DataFrame(dict):
                     column.dtype.kind in "biufmM" and
                     column.flags.writeable and
                     (req_dtype is None or np.dtype(req_dtype) == column.dtype)):
-                    # Unless zero-copy, i.e. read-only, to_numpy already gave
-                    # a new array, e.g. by concatenating chunks, don't copy again.
+                    # Already a new array, filled above, don't copy again.
                     column = column.view(DataFrameColumn)
                 else:
                     with np.errstate(invalid="ignore"):

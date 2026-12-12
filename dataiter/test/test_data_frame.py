@@ -548,6 +548,29 @@ class TestDataFrame:
         assert a.to_pylist() == [1, 2, 3]
         assert b.to_pylist() == [1, 2, 3]
 
+    def test_from_arrow_memory_pool(self):
+        table = pa.table({
+            "a": pa.chunked_array([[1, 2], [3, 4]]),
+            "b": pa.chunked_array([[1, 2], [3, None]]),
+            "c": pa.chunked_array([[1.5], [None, 2.5, 3.5]]),
+            "d": pa.chunked_array([[True], [False, None, True]]),
+            "e": pa.chunked_array([pa.array([1, 2], pa.timestamp("s"))] * 2),
+            "f": pa.chunked_array([pa.array([1, None], pa.duration("s"))] * 2),
+            "g": pa.chunked_array([pa.array([1, 2], pa.date32())] * 2),
+        })
+        pool = pa.default_memory_pool()
+        start = pool.bytes_allocated()
+        data = DataFrame.from_arrow(table)
+        assert pool.bytes_allocated() == start
+        assert data.a.tolist() == [1, 2, 3, 4]
+        assert data.b.tolist() == [1.0, 2.0, 3.0, None]
+        assert data.c.tolist() == [1.5, None, 2.5, 3.5]
+        assert data.d.tolist() == [True, False, None, True]
+        assert data.e.dtype == np.dtype("datetime64[s]")
+        assert data.f.dtype == np.dtype("timedelta64[s]")
+        assert data.f.tolist()[1] is None
+        assert data.g.dtype == np.dtype("datetime64[D]")
+
     def test_from_arrow_dtypes_missing(self):
         data = DataFrame(a=[1]).to_arrow()
         with pytest.raises(KeyError, match="b"):
