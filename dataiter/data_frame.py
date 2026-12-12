@@ -1867,15 +1867,19 @@ class DataFrame(dict):
         ``"keep"`` to keep them in the timezone they're stored in, ``"utc"`` to
         convert them to UTC.
         """
+        paths = [str(path)]
         if not Path(path).exists() and util.is_glob(str(path)):
             paths = sorted(glob.glob(str(path), recursive=True))
             if not paths:
                 raise FileNotFoundError(f"No files match {str(path)!r}")
-            path = paths
+        # Arrow reads partitions from the full path of files, but for a directory
+        # only below it, missing e.g. "year=2024" when that's the directory read.
+        base = str(Path(path).parent) if Path(path).is_dir() else None
+        path = [f for x in paths for f in (ds.dataset(x, format="parquet").files if Path(x).is_dir() else [x])]
         try:
             # Unlike pq.ParquetDataset, this reads partitions as plain values,
             # not dictionaries, which can't merge with the same column in files.
-            dataset = ds.dataset(path, format="parquet", partitioning="hive")
+            dataset = ds.dataset(path, format="parquet", partitioning="hive", partition_base_dir=base)
         except pa.ArrowTypeError:
             # Partition columns also in files, but as different types, e.g. int64
             # or dates, can't merge with types guessed from directory names. If all
