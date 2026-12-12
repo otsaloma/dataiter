@@ -89,6 +89,8 @@ tabular data and the `DataFrame` class.
 - Common Crawl columnar URL index
 - Complete Journey retail purchases, products, households, campaigns
 - crates.io database dump and version download archive
+- Criteo display advertising challenge (Criteo_x1) and Criteo attribution dataset
+- Digitraffic rail train dumps, stations and delay cause codes
 - Digitraffic TMS (LAM) raw vehicle data and stations
 - DVF geolocated French real estate transactions
 - EIA-930 electricity balance and balancing-authority interchange
@@ -104,16 +106,19 @@ tabular data and the `DataFrame` class.
 - GHCN-Daily weather, stations and inventory
 - GH Archive GitHub events
 - Goodreads (UCSD Book Graph) fantasy interactions, books, authors, works and genres
+- Google Books Ngram 1-grams and total counts
 - Hacker News items
-- Helsinki city bikes
+- Helsinki city bikes, HSL city bike stations
 - IANA root zone database
 - IMDb non-commercial datasets
+- iNaturalist open data observations, taxa and observers
 - Inside Airbnb listings, calendar and reviews
 - INSEE fichier des personnes décédées, COG communes, departments, regions, countries and commune changes
 - INSEE SIRENE business register, geo.api.gouv.fr communes, departments and regions
 - Instacart Online Grocery orders, baskets, products, departments
 - ISO 639-3 language codes
 - JHU CSSE COVID-19 time series and UID lookup table
+- LAPD crime data and LAPD divisions GeoJSON
 - Last.fm 1K users listening histories and user profiles
 - Lichess puzzle database
 - Lichess standard rated games and chess openings
@@ -145,9 +150,11 @@ tabular data and the `DataFrame` class.
 - NYISO real-time generator LBMP and generator list
 - Ookla open data fixed broadband performance tiles
 - OpenCelliD cell towers and mobile network operators
+- OpenAlex works, institutions, sources and topics
 - OpenAQ air quality measurements archive
 - OpenFlights airlines
 - Open-Meteo weather
+- Open Power System Data time series
 - OpenPowerlifting
 - OpenSky Network flight lists and aircraft
 - opentransportdata.swiss Ist-Daten and service points
@@ -155,6 +162,7 @@ tabular data and the `DataFrame` class.
 - Overture Maps places
 - PUDL EPA CEMS emissions, EIA plants, generators, EPA–EIA crosswalk
 - REES46 multi-category store e-commerce events
+- SBA PPP loans, Census county population estimates and NAICS 2017 codes
 - Seattle Public Library checkouts and data dictionary
 - SEC EDGAR Financial Statement Data Sets
 - sensor.community (Luftdaten) sensor readings
@@ -185,6 +193,7 @@ tabular data and the `DataFrame` class.
 - Wikipedia pageviews, Wikimedia sitematrix
 - World Bank country population
 - World Bank World Development Indicators, countries and series
+- Yandex Yambda music events, likes and artist and album mappings
 
 When done, add the datasets you used to the above list in this file
 (`.agents/skills/fuzz/SKILL.md`).
