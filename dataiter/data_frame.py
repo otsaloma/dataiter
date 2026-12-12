@@ -501,7 +501,7 @@ class DataFrame(dict):
     def _explode_strings(column, sep):
         pieces = pc.split_pattern(pa.array(np.asarray(column), pa.large_string()), sep)
         counts = pc.list_value_length(pieces).to_numpy()
-        return counts, Vector.fast(pieces.flatten().to_numpy(zero_copy_only=False), str)
+        return counts, util.strings_from_arrow(pa.chunked_array([pieces.flatten()])).view(Vector)
 
     @staticmethod
     def _explode_sequences(column, dtype):
@@ -595,39 +595,6 @@ class DataFrame(dict):
             if name not in columns:
                 raise KeyError(name)
 
-        def strings_from_arrow(column):
-            # Conversion to StringDType goes via Python objects, which is slow
-            # and holds the GIL. For large data, if values repeat, hash in
-            # Arrow, which releases the GIL, and convert only unique values.
-            # Judge by a sample of evenly spaced blocks, as util.is_repetitive
-            # does. For small data, threads and hashing don't pay off.
-            na_object = dataiter.dtypes.string.na_object
-            if len(column) >= 50_000:
-                sample = column
-                if len(column) > 100_000:
-                    # Take concatenates all chunks first, which overflows
-                    # 32-bit string offsets for over 2 GiB of data. Slicing
-                    # doesn't copy or concatenate.
-                    starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
-                    sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
-                if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
-                    # Point nulls to an appended missing value instead of
-                    # filling them first, which would copy all strings.
-                    encoded = pc.dictionary_encode(column).combine_chunks()
-                    unique = encoded.dictionary.to_numpy(zero_copy_only=False).astype(dataiter.dtypes.string)
-                    unique = np.append(unique, na_object)
-                    indices = encoded.indices.fill_null(len(unique) - 1).to_numpy()
-                    return np.take(unique, indices).view(DataFrameColumn)
-            # Convert in slices, as Python objects of all at once
-            # would take several times the memory of the result.
-            # Small slices keep memory low also for long strings,
-            # e.g. text, and are faster too.
-            strings = np.empty(len(column), dataiter.dtypes.string)
-            for start in range(0, len(column), 20_000):
-                piece = column.slice(start, 20_000).fill_null(na_object)
-                strings[start:start + len(piece)] = piece.to_numpy()
-            return strings.view(DataFrameColumn)
-
         def numbers_from_arrow(column):
             # to_numpy would concatenate chunks into memory allocated by Arrow,
             # which Arrow's pool keeps for reuse after the data frame is freed.
@@ -687,12 +654,12 @@ class DataFrame(dict):
                 column = column.to_pylist()
                 return DataFrameColumn.fast(np.fromiter(column, object, len(column)), object)
             if is_string and (req_dtype is None or Vector.fast([], req_dtype).is_string()):
-                return util.submit(strings_from_arrow, column, parallel=len(column) >= 50_000)
+                return util.submit(lambda: util.strings_from_arrow(column).view(DataFrameColumn), parallel=len(column) >= 50_000)
             if is_string and np.dtype(req_dtype).kind in "iuf":
                 # Parse numbers with NumPy, which names bad values in errors,
                 # treating blanks as missing, as Vector.as_float does.
                 # Arrow's parsing is stricter, e.g. rejecting " 1" and "+1".
-                strings = strings_from_arrow(column)
+                strings = util.strings_from_arrow(column)
                 na = strings == dataiter.dtypes.string.na_object
                 column = DataFrameColumn.fast(np.where(na, "0", strings), req_dtype)
             else:

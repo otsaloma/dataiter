@@ -444,6 +444,15 @@ class TestDataFrame:
             assert result.x.tolist() == ["a", "b", None, "c"]
             assert result.x.is_string()
 
+    @pytest.mark.parametrize("repetitive", [False, True])
+    def test_explode_given_sep_large(self, repetitive):
+        data = DataFrame(x=[f"{i % 10 if repetitive else i},,b" for i in range(50_000)])
+        result = data.explode("x", sep=",")
+        assert result.nrow == 150_000
+        assert result.x.is_string()
+        assert result.x[:3].tolist() == ["0", None, "b"]
+        assert result.x[-3:].tolist() == ["9" if repetitive else "49999", None, "b"]
+
     def test_explode_given_sep_overlapping(self):
         data = DataFrame(x=["a,,,b"])
         assert data.explode("x", sep=",,").x.tolist() == ["a", ",b"]
