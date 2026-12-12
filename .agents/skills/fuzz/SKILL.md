@@ -68,6 +68,7 @@ tabular data and the `DataFrame` class.
 
 - AEMO NEM MMSDM dispatch unit SCADA, dispatch prices, DUDETAILSUMMARY, GENUNITS and DUALLOC
 - Amazon Reviews 2023 ratings and metadata
+- ANP série histórica de preços de combustíveis
 - AWS Public Blockchain Data, Ethereum, CoinGecko, Binance
 - Backblaze hard drive stats
 - BACI CEPII bilateral trade flows, two releases, country and product codes
@@ -96,6 +97,7 @@ tabular data and the `DataFrame` class.
 - FDA FAERS adverse event reports
 - FDA NDC Directory products and packages, current and excluded
 - FEC campaign finance contributions, committees and candidates
+- France departments GeoJSON
 - GBIF species occurrences, datasets and country codes
 - GDELT events
 - GeoNames cities and countries
@@ -107,6 +109,7 @@ tabular data and the `DataFrame` class.
 - IANA root zone database
 - IMDb non-commercial datasets
 - Inside Airbnb listings, calendar and reviews
+- INSEE fichier des personnes décédées, COG communes, departments, regions, countries and commune changes
 - INSEE SIRENE business register, geo.api.gouv.fr communes, departments and regions
 - Instacart Online Grocery orders, baskets, products, departments
 - ISO 639-3 language codes
@@ -132,12 +135,14 @@ tabular data and the `DataFrame` class.
 - NHTSA vehicle safety complaints, recalls and defect investigations
 - NOAA Storm Events details, fatalities and locations
 - NPPES NPI registry and registry API
+- NVD CVE JSON feeds
 - NY SPARCS hospital inpatient discharges
 - NYC 311 service requests
 - NYC Citywide Payroll
 - NYC DOF parking violations, violation codes and camera violations
 - NYC motor vehicle collisions
 - NYC taxi
+- NYISO real-time generator LBMP and generator list
 - Ookla open data fixed broadband performance tiles
 - OpenCelliD cell towers and mobile network operators
 - OpenAQ air quality measurements archive
@@ -162,9 +167,11 @@ tabular data and the `DataFrame` class.
 - UCI Individual Household Electric Power Consumption
 - UCI Online Retail II
 - UCI PAMAP2 Physical Activity Monitoring
+- UK Companies House basic company data and persons with significant control
 - UK DfT road safety (STATS19) collisions, vehicles and casualties
 - UK DVSA anonymised MOT tests, failure items and lookups
 - UK Land Registry price paid
+- UK police street crimes, outcomes and stop and search
 - UN/LOCODE code list
 - US Census ACS PUMS
 - US Census LEHD LODES commuting flows, jobs and crosswalk
@@ -177,6 +184,7 @@ tabular data and the `DataFrame` class.
 - Wikipedia clickstream
 - Wikipedia pageviews, Wikimedia sitematrix
 - World Bank country population
+- World Bank World Development Indicators, countries and series
 
 When done, add the datasets you used to the above list in this file
 (`.agents/skills/fuzz/SKILL.md`).
