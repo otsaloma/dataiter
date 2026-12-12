@@ -21,6 +21,7 @@
 # THE SOFTWARE.
 
 import bz2
+import codecs
 import contextlib
 import dataiter
 import datetime
@@ -549,6 +550,9 @@ def upad(strings, *, align="right"):
 def xopen(path, mode="r", **kwargs):
     if "b" not in mode:
         kwargs.setdefault("encoding", "utf-8")
+    if "r" in mode and "b" not in mode and codecs.lookup(kwargs["encoding"]).name == "utf-8":
+        # Skip a byte order mark, as written by e.g. Excel.
+        kwargs["encoding"] = "utf-8-sig"
     if str(path).endswith(".bz2"):
         kwargs.setdefault("compresslevel", 6)
         return bz2.open(path, mode, **kwargs)

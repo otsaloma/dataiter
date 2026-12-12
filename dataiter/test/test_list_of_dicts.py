@@ -552,6 +552,12 @@ class TestListOfDicts:
         assert len(data) == 33442
         assert all(len(x) == 12 for x in data)
 
+    def test_read_csv_bom(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\n1,2\n", "utf-8-sig")
+        data = ListOfDicts.read_csv(path)
+        assert data == [{"a": "1", "b": "2"}]
+
     def test_read_csv_select(self):
         path = str(test.get_data_path("vehicles.csv"))
         data = ListOfDicts.read_csv(path, select=["make", "model"])
@@ -669,6 +675,12 @@ class TestListOfDicts:
         path.write_text('{"a": 1, "b": "x"}\n\n{"a": 2}\n', "utf-8")
         data = ListOfDicts.read_jsonl(path)
         assert data == [{"a": 1, "b": "x"}, {"a": 2}]
+
+    def test_read_jsonl_bom(self, tmp_path):
+        path = tmp_path / "test.jsonl"
+        path.write_text('{"a": 1}\n', "utf-8-sig")
+        data = ListOfDicts.read_jsonl(path)
+        assert data == [{"a": 1}]
 
     def test_read_jsonl_select_types(self, tmp_path):
         path = tmp_path / "test.jsonl"
