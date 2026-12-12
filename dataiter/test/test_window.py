@@ -112,6 +112,17 @@ class TestWindow:
             b=lambda x: x.x.rank(method=method, dir=dir))
         assert data.a.tolist() == data.b.tolist()
 
+    @pytest.mark.parametrize("method", ["min", "max", "average", "dense", "ordinal"])
+    @pytest.mark.parametrize("dir", [1, -1])
+    def test_rank_grouped_chunked(self, method, dir):
+        x = np.random.default_rng(0).integers(0, 50, 300_000).astype(float)
+        x[::7] = NaN
+        data = DataFrame(g=np.arange(300_000) % 100, x=x)
+        data = data.group_by("g").modify(
+            a=rank("x", method=method, dir=dir),
+            b=lambda x: x.x.rank(method=method, dir=dir))
+        assert data.a.equal(data.b)
+
     def test_group_id(self):
         data = DataFrame(x=[10, 20, 30])
         data = data.modify(i=group_id())

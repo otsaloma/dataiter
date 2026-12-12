@@ -22,6 +22,7 @@
 
 import numpy as np
 
+from dataiter import util
 from dataiter.aggregate import check_kind
 from dataiter.aggregate import composite
 
@@ -157,7 +158,7 @@ def rank(x, *, method="min", dir=1):
     >>> di.rank(di.Vector([3, 1, 1, 2]))
     >>> di.rank("x", method="ordinal", dir=-1)
     """
-    def rank_groups(x, starts):
+    def rank_chunk(x, starts):
         if len(starts) <= 1:
             return x.rank(method=method, dir=dir)
         codes = x.rank(method="dense", dir=dir)
@@ -168,6 +169,17 @@ def rank(x, *, method="min", dir=1):
         # all rows or, for dense, all distinct values of previous groups.
         offsets = np.minimum.reduceat(ranks, starts) - 1 if method == "dense" else starts
         return ranks - np.repeat(offsets, lengths)
+    def rank_groups(x, starts):
+        if len(starts) <= 1 or len(x) < 200_000 or x.is_string() or x.is_object():
+            return rank_chunk(x, starts)
+        # Ranking chunks of whole groups in parallel is faster than all at once.
+        # Strings have too much overhead per chunk.
+        bounds = np.unique(starts[np.searchsorted(starts, np.arange(0, len(x), 40_000), side="right") - 1])
+        bounds = np.append(bounds, len(x))
+        cuts = np.searchsorted(starts, bounds)
+        futures = [util.submit(rank_chunk, x[bounds[i]:bounds[i+1]], starts[cuts[i]:cuts[i+1]] - bounds[i], parallel=True)
+                   for i in range(len(bounds) - 1)]
+        return np.concatenate([util.result(x) for x in futures])
     return dispatch(rank_groups, x)
 
 def row_number(start=1):
