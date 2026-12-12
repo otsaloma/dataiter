@@ -333,9 +333,9 @@ class DataFrame(dict):
         # Joins never match missing values, but here missing identifiers
         # should match, so join by codes that treat them as equal.
         keys = self.select(*by).rbind(other.select(*by))
-        order, starts = keys._get_groups(*by)
-        codes = np.empty(keys.nrow, int)
-        codes[order] = np.repeat(np.arange(len(starts)), np.diff(starts, append=keys.nrow))
+        codes = self._get_codes(self._get_unordered_codes(keys.values()), ordered=False)
+        # Dense to keep bincount small for sparse codes, e.g. integer identifiers.
+        codes = util.dense_codes(codes)[0]
         if np.bincount(codes[:self.nrow], minlength=1).max() > 1:
             raise ValueError(f"self not unique by {by}")
         if np.bincount(codes[self.nrow:], minlength=1).max() > 1:
@@ -2304,6 +2304,16 @@ class DataFrame(dict):
         return "\n".join(rows_to_print)
 
     @staticmethod
+    def _get_unordered_codes(columns):
+        # Return columns as numeric or datetime, equal where values are equal,
+        # but not in sort order, for hashing, which is faster than sorting.
+        columns = [util.submit(lambda x: util.unique_codes(x)[2], x) if x.is_string() else x for x in columns]
+        columns = [util.result(x) for x in columns]
+        # Arrow can't hash Python objects, rank them as grouping does,
+        # which handles unhashable values, e.g. lists.
+        return [x.rank(method="min") if x.dtype == np.dtype(object) else x for x in columns]
+
+    @staticmethod
     def _get_unique_rows(columns, nrow):
         # Return indices of first occurrences of unique rows for a list of
         # numeric or datetime columns, combining codes as in _get_codes. When
@@ -2348,14 +2358,9 @@ class DataFrame(dict):
         >>> data.unique("hood")
         """
         colnames = colnames or self.colnames
-        columns = [self[x] for x in colnames]
         # Hashing one combined code per row gives first occurrences
         # without slow sorting, especially of strings.
-        columns = [util.submit(lambda x: util.unique_codes(x)[2], x) if x.is_string() else x for x in columns]
-        columns = [util.result(x) for x in columns]
-        # Arrow can't hash Python objects, rank them as grouping does,
-        # which handles unhashable values, e.g. lists.
-        columns = [x.rank(method="min") if x.dtype == np.dtype(object) else x for x in columns]
+        columns = self._get_unordered_codes([self[x] for x in colnames])
         keep = self._get_unique_rows(columns, self.nrow)
         for colname, column in self.items():
             yield colname, util.submit(np.take, column, keep)
