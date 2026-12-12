@@ -124,3 +124,10 @@ changes, for example ideas for further speed-ups.
   Polars, which keep all matches. By design: simpler, faster and less
   surprising as a default. Users can pass `multiple="all"`. Applies to
   `ListOfDicts` joins too.
+
+- `regex` functions are 3–7x slower than Arrow's RE2 kernels on large
+  data, e.g. 30 s vs. 9 s for six `regex.sub` calls on 11.5M mostly
+  unique addresses. By design: they match Python's `re`, which RE2
+  doesn't (Unicode `\w`, `\d`, `\s` and `\b`, lookarounds,
+  backreferences, replacement syntax), and a fast path guarded by
+  pattern and data checks isn't worth the complexity.
