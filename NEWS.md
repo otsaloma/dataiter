@@ -6,6 +6,7 @@
 - `DataFrame.read_json`, `read_jsonl`, `GeoJSON.read`, `ListOfDicts.read_csv`, `read_json`, `read_jsonl`: Skip a UTF-8 byte order mark
 - `DataFrame.read_parquet_chunked`: Fix chunks smaller than `chunk_nrow` for files with dictionary columns
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
+- `DataFrame.semi_join`, `anti_join`: Speed up and use less memory, especially when `other` has duplicate keys
 - `dt.floor`, `dt.hour`, `dt.minute`, `dt.second`, `dt.microsecond`, `dt.weekday`: Speed up
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
 - `median`, `quantile`: Add `weights` argument

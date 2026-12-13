@@ -241,6 +241,13 @@ class TestDataFrame:
         assert data.ncol == orig.ncol
         assert np.sum(data.downloads) == 523109256
 
+    def test_anti_join_multiple(self):
+        a = DataFrame(k=[1, 2, 3, np.nan, 2], x=[1, 2, 3, 4, 5])
+        b = DataFrame(k=[2, 1, 2, np.nan])
+        assert a.anti_join(b, "k").x.tolist() == [3, 4]
+        with pytest.raises(TypeError):
+            a.anti_join(DataFrame(k=["1"]), "k")
+
     def test_cbind(self):
         data1 = test.data_frame("vehicles.csv")
         data2 = test.data_frame("vehicles.csv")
@@ -1908,6 +1915,16 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.nrow == 35
         assert data.ncol == orig.ncol
         assert np.sum(data.downloads) == 18226489
+
+    def test_semi_join_multiple(self):
+        a = DataFrame(k=[1, 2, 3, np.nan, 2], x=[1, 2, 3, 4, 5])
+        b = DataFrame(k=[2, 1, 2, np.nan])
+        assert a.semi_join(b, "k").x.tolist() == [1, 2, 5]
+        a = DataFrame(k=["b", "a", "c", "", "b"], x=[1, 2, 3, 4, 5])
+        b = DataFrame(k=["a", "b", "a", "", "d", "e"])
+        assert a.semi_join(b, "k").x.tolist() == [1, 2, 5]
+        with pytest.raises(TypeError):
+            a.semi_join(DataFrame(k=[1]), "k")
 
     def test_slice_boolean(self):
         data = DataFrame(x=[1, 2, 3], y=[4, 5, 6], z=[7, 8, 9])

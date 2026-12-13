@@ -253,8 +253,7 @@ class DataFrame(dict):
         >>> listings.anti_join(reviews, "id")
         """
         by1, by2 = self._split_join_by(*by)
-        rows, src = self._get_join_indices(other, by1, by2)
-        rows = rows[src == -1]
+        rows = np.flatnonzero(~self._get_join_found(other, by1, by2))
         for colname, column in self.items():
             yield colname, util.submit(np.take, column, rows)
 
@@ -279,6 +278,18 @@ class DataFrame(dict):
         nrows = [x.nrow for x in self.columns]
         if len(set(nrows)) == 1: return
         raise ValueError(f"Bad dimensions: {nrows!r}")
+
+    def _check_join_types(self, other, by1, by2):
+        kind = lambda x: "number" if x.dtype.kind in "biufc" else x.dtype.kind
+        for colname1, colname2 in zip(by1, by2):
+            a, b = self[colname1], other[colname2]
+            if a.is_object() or b.is_object(): continue
+            # Data types of empty data are often guesses, e.g. float64 from
+            # grouped aggregation, and can't cause any wrong matches.
+            if a.length == 0 or b.length == 0: continue
+            if kind(a) != kind(b):
+                raise TypeError(f"Can't join {colname1!r} with {colname2!r} due to incompatible "
+                                f"types: {a.dtype_label} vs. {b.dtype_label}")
 
     def clear(self):
         """"""
@@ -1025,21 +1036,24 @@ class DataFrame(dict):
             b[b == na[0]] = -1
         return a, b
 
+    def _get_join_found(self, other, by1, by2):
+        # Return for each row in self whether it has a match in other, via a
+        # lookup table of codes found in other, which is much faster than
+        # getting the matches, especially when other has duplicate keys.
+        self._check_join_types(other, by1, by2)
+        a, b = self._get_join_codes(other, by1, by2)
+        size = int(max(a.max(initial=-1), b.max(initial=-1))) + 1
+        table = np.zeros(size + 1, bool)
+        table[b[b > -1]] = True
+        # Codes -1 in a index the extra last element, i.e. no match.
+        return table[a]
+
     def _get_join_indices(self, other, by1, by2, multiple="first"):
         # Return aligned indices of rows in self and their matches in other.
         # Rows of self without a match are included once with -1 in other.
         if multiple not in ["first", "last", "all"]:
             raise ValueError(f"Bad {multiple=}")
-        kind = lambda x: "number" if x.dtype.kind in "biufc" else x.dtype.kind
-        for colname1, colname2 in zip(by1, by2):
-            a, b = self[colname1], other[colname2]
-            if a.is_object() or b.is_object(): continue
-            # Data types of empty data are often guesses, e.g. float64 from
-            # grouped aggregation, and can't cause any wrong matches.
-            if a.length == 0 or b.length == 0: continue
-            if kind(a) != kind(b):
-                raise TypeError(f"Can't join {colname1!r} with {colname2!r} due to incompatible "
-                                f"types: {a.dtype_label} vs. {b.dtype_label}")
+        self._check_join_types(other, by1, by2)
         a, b = self._get_join_codes(other, by1, by2)
         src = self._get_join_lookup(a, b)
         if src is not None:
@@ -2048,8 +2062,7 @@ class DataFrame(dict):
         >>> listings.semi_join(reviews, "id")
         """
         by1, by2 = self._split_join_by(*by)
-        rows, src = self._get_join_indices(other, by1, by2)
-        rows = rows[src > -1]
+        rows = np.flatnonzero(self._get_join_found(other, by1, by2))
         for colname, column in self.items():
             yield colname, util.submit(np.take, column, rows)
 
