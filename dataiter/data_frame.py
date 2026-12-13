@@ -1379,7 +1379,6 @@ class DataFrame(dict):
         >>> data = di.read_csv("data/listings.csv")
         >>> data.ncol
         """
-        self._check_dimensions()
         return len(self)
 
     @classmethod
@@ -1395,7 +1394,6 @@ class DataFrame(dict):
         >>> data.nrow
         """
         if not self: return 0
-        self._check_dimensions()
         return self[next(iter(self))].nrow
 
     def _parse_cols(self, cols):
