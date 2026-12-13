@@ -496,6 +496,11 @@ class TestAggregate:
         stat = data.group_by("g").aggregate(x=quantile("x", 0.5, weights="w"))
         assert stat.x.equal(Vector([2.5, NaN, 1.0]))
 
+    def test_quantile_weights_grouped_precision(self):
+        data = DataFrame(g=[1, 2, 2, 2], x=[0.0, 1.0, 2.0, 3.0], w=[1e12, 0.1, 0.2, 0.3])
+        stat = data.group_by("g").aggregate(x=quantile("x", 0.5, weights="w"))
+        assert np.isclose(stat.x[1], 2.4)
+
     def test_quantile_weights_nan(self):
         assert quantile(Vector([1, 2, NaN]), 0.5, weights=Vector([1, NaN, 1])) == 1
         assert np.isnan(quantile(Vector([1, 2]), 0.5, weights=Vector([1, NaN]), drop_na=False))

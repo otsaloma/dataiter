@@ -693,12 +693,15 @@ def weighted_quantile_groups(x, w, starts, q, name, drop_na):
         # Sort ties by weight too, as their order affects interpolation.
         order = sort_groups(starts, y, w)
         y, w = y[order], w[order]
+        a = starts[n > 0]
+        b = a + n[n > 0] - 1
+        # Normalize weights within groups, as large totals of preceding
+        # groups would make the positions below imprecise.
+        w = w / np.repeat(np.add.reduceat(w, a), n[n > 0])
         # Positions are midpoints of weights on a cumulative scale over all
         # groups, increasing, so that one search finds the target of each.
         cumw = np.cumsum(w)
         position = cumw - w / 2
-        a = starts[n > 0]
-        b = a + n[n > 0] - 1
         before = cumw[a] - w[a]
         target = before + q * (cumw[b] - before)
         hi = np.searchsorted(position, target)
