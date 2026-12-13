@@ -1031,7 +1031,15 @@ class Vector(np.ndarray):
         >>> vector.replace_na(di.PREVIOUS).replace_na(di.NEXT)
         """
         if value is dataiter.PREVIOUS or value is dataiter.NEXT:
-            return self._replace_na_adjacent(value, np.arange(self.length), np.zeros(1, int))
+            na = self.is_na()
+            if not na.any():
+                return self.copy()
+            previous = value is dataiter.PREVIOUS
+            indices = np.where(na if previous else na[::-1], 0, np.arange(self.length))
+            np.maximum.accumulate(indices, out=indices)
+            if not previous:
+                indices = (self.length - 1 - indices)[::-1]
+            return self[indices]
         if callable(value):
             raise TypeError(f"Expected a scalar or a vector, got {type(value).__name__}")
         vector = self.copy()

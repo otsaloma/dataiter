@@ -8,6 +8,7 @@
 - `DataFrame.read_json`, `read_jsonl`, `GeoJSON.read`, `ListOfDicts.read_csv`, `read_json`, `read_jsonl`: Skip a UTF-8 byte order mark
 - `DataFrame.print_memory_use`, `Vector.get_memory_use`: Count contents of lists, tuples and dicts in object columns
 - `DataFrame.read_parquet_chunked`: Fix chunks smaller than `chunk_nrow` for files with dictionary columns
+- `DataFrame.replace_na`, `Vector.replace_na`: Speed up and use less memory filling ungrouped with `PREVIOUS` or `NEXT`
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `DataFrame.semi_join`, `anti_join`: Speed up and use less memory, especially when `other` has duplicate keys
 - `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
