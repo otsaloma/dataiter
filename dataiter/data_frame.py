@@ -2094,7 +2094,8 @@ class DataFrame(dict):
         cols = np.arange(self.ncol) if cols is None else cols
         rows = self._parse_rows(rows)
         cols = self._parse_cols(cols)
-        for colname in (self.colnames[x] for x in cols):
+        colnames = self.colnames
+        for colname in (colnames[x] for x in cols):
             yield colname, util.submit(util.take, self[colname], rows)
 
     @deco.new_from_parallel_generator
