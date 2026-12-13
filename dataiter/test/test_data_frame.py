@@ -1023,6 +1023,14 @@ class TestDataFrame:
         assert b.semi_join(a, "k").y.tolist() == [1, 3, 4]
         assert b.anti_join(a, "k").y.tolist() == [2]
 
+    def test_join_lookup_parallel(self):
+        a = DataFrame(k=np.arange(1_000_000) * 10**7)
+        b = DataFrame(k=[999_999 * 10**7, 5, 0, 500_000 * 10**7], y=[1, 2, 3, 4])
+        assert a.left_join(b, "k").drop_na("y").y.tolist() == [3, 4, 1]
+        a = a.modify(k=lambda x: x.k.as_string())
+        b = b.modify(k=lambda x: x.k.as_string())
+        assert a.left_join(b, "k").drop_na("y").y.tolist() == [3, 4, 1]
+
     def test_join_sparse_codes_vs_empty(self):
         a = DataFrame(k=np.arange(200) * 10**10, x=np.arange(200))
         b = a.head(0).rename(y="x")

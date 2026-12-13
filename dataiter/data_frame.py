@@ -1003,9 +1003,18 @@ class DataFrame(dict):
         small, large = (b, a) if swap else (a, b)
         unique, _, small = util.unique_codes(small)
         type = pa.large_string() if large.dtype.kind == "T" else None
-        large = pc.index_in(pa.array(np.asarray(large), type=type),
-                            value_set=pa.array(np.asarray(unique), type=type))
-        large = large.fill_null(-1).to_numpy().astype(np.int64)
+        large = pa.array(np.asarray(large), type=type)
+        value_set = pa.array(np.asarray(unique), type=type)
+        index_in = lambda x: pc.index_in(x, value_set=value_set).fill_null(-1).to_numpy().astype(np.int64)
+        # pc.index_in is single-threaded, so look chunks up in parallel. Each
+        # call hashes the value set again, taking memory per thread, so only
+        # for value sets small enough for that to stay well below the data.
+        parallel = len(large) >= 1_000_000 and len(unique) <= 2_000_000
+        chunks = pa.cpu_count() if parallel else 1
+        bounds = np.linspace(0, len(large), chunks + 1).astype(np.int64)
+        futures = [util.submit(index_in, large.slice(lo, hi - lo), parallel=parallel)
+                   for lo, hi in zip(bounds[:-1], bounds[1:])]
+        large = np.concatenate([util.result(f) for f in futures])
         return (large, small, unique) if swap else (small, large, unique)
 
     @staticmethod
