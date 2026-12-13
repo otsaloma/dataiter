@@ -4,6 +4,7 @@
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.explode`: Speed up and use less memory when splitting strings
 - `DataFrame.from_arrow`, `read_csv`, `read_parquet`: Return memory to the OS when data frames read are freed
+- `DataFrame.read_csv`: Speed up and use less memory with `na`, especially for wide data
 - `DataFrame.read_json`, `read_jsonl`, `GeoJSON.read`, `ListOfDicts.read_csv`, `read_json`, `read_jsonl`: Skip a UTF-8 byte order mark
 - `DataFrame.print_memory_use`, `Vector.get_memory_use`: Count contents of lists, tuples and dicts in object columns
 - `DataFrame.read_parquet_chunked`: Fix chunks smaller than `chunk_nrow` for files with dictionary columns

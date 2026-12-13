@@ -1756,13 +1756,16 @@ class DataFrame(dict):
                     (pa.types.is_integer(table[name].type) or pa.types.is_floating(table[name].type))):
                     raise ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}, expected ISO 8601 text, "
                                      "read as string and use dt.from_string with a format, e.g. '%Y%m%d'")
-            for i, column in enumerate(table.columns):
-                if na and (pa.types.is_string(column.type) or pa.types.is_large_string(column.type)):
-                    # pyarrow's strings_can_be_null would apply also the default
-                    # null_values to strings, so handle our na values separately.
-                    missing = pc.is_in(column, pa.array(na, column.type))
-                    column = pc.if_else(missing, pa.scalar(None, column.type), column)
-                    table = table.set_column(i, table.column_names[i], column)
+            if na:
+                columns = table.columns
+                for i, column in enumerate(columns):
+                    if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
+                        # pyarrow's strings_can_be_null would apply also the default
+                        # null_values to strings, so handle our na values separately.
+                        missing = pc.is_in(column, pa.array(na, column.type))
+                        if pc.any(missing).as_py():
+                            columns[i] = pc.if_else(missing, pa.scalar(None, column.type), column)
+                table = pa.table(columns, names=table.column_names)
             return cls.from_arrow(table, dtypes=dtypes)
 
         # Combine files in Arrow to convert to NumPy only once,
