@@ -24,6 +24,7 @@ import dataiter
 import datetime
 import functools
 import inspect
+import math
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -1155,7 +1156,7 @@ class Vector(np.ndarray):
             na = cls._std_to_np_na_value(types)
         seq = [na if
                x is None or
-               (isinstance(x, float) and np.isnan(x))
+               (isinstance(x, float) and math.isnan(x))
                else x for x in seq]
         if dtype is not None:
             # Upcast from integer to float as required. Missing values were

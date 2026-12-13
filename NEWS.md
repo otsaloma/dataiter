@@ -15,6 +15,7 @@
 - `median`, `quantile`: Add `weights` argument
 - `rank`, `Vector.rank`: Add method "average"
 - `set_random_seed`: New function
+- Speed up creating vectors and data frames from Python floats
 - Speed up operations on wide data frames, e.g. joins, `cbind` and grouped aggregation with one helper per column
 
 # 2026-12-06: Dataiter 2.3

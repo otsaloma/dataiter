@@ -540,7 +540,7 @@ def unique_keys(keys):
 def unique_types(seq):
     return set(x.__class__ for x in seq if
                x is not None and
-               not (isinstance(x, float) and np.isnan(x)))
+               not (isinstance(x, float) and math.isnan(x)))
 
 def upad(strings, *, align="right"):
     width = max(map(wcwidth.width, strings))
