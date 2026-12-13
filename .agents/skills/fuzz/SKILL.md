@@ -76,17 +76,20 @@ tabular data and the `DataFrame` class.
 - BLS QCEW employment and wages, titles
 - Brazil Portal da Transparência federal spending execution
 - Brazil Receita Federal CNPJ companies, establishments, partners, Simples and lookups
+- Brazil TSE 2022 election votes by section, section details, voter profile, candidates and polling places
 - BTS DB1B airline origin and destination survey
 - Building Data Genome 2 meters, metadata and weather
 - CDC NCHS natality birth data
 - CFPB HMDA loan/application register and filers
 - Chicago crimes
 - ClickBench hits web analytics
+- ClinicalTrials.gov studies
 - CMS Medicare Physician & Other Practitioners
 - CMS Medicare Part D Prescribers by Provider and Drug
 - CMS Open Payments general, research and ownership payments, covered recipient profile supplement
 - Citi Bike GBFS station feeds
 - Citi Bike trips
+- College Scorecard
 - Common Crawl columnar URL index
 - Complete Journey retail purchases, products, households, campaigns
 - crates.io database dump and version download archive
@@ -97,7 +100,9 @@ tabular data and the `DataFrame` class.
 - DWD 10-minute air temperature observations, recent and historical, and station list
 - EIA-930 electricity balance and balancing-authority interchange
 - EPA AQS air quality and monitors
+- Eurostat regional population, GDP, area and demographic indicators
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
+- FAOSTAT detailed trade matrix and crops and livestock production
 - FDA FAERS adverse event reports
 - FDA NDC Directory products and packages, current and excluded
 - FEC campaign finance contributions, committees and candidates
@@ -113,6 +118,7 @@ tabular data and the `DataFrame` class.
 - Hacker News items
 - Helsinki city bikes, HSL city bike stations
 - IANA root zone database
+- IBGE municipalities, municipal mesh GeoJSON and SIDRA aggregates
 - IMDb non-commercial datasets
 - iNaturalist open data observations, taxa and observers
 - Inside Airbnb listings, calendar and reviews
@@ -143,6 +149,7 @@ tabular data and the `DataFrame` class.
 - nflverse NFL play-by-play, games, players, rosters and participation
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
+- NOAA GSOD daily weather
 - NOAA Storm Events details, fatalities and locations
 - NPPES NPI registry and registry API
 - NVD CVE JSON feeds
@@ -177,6 +184,8 @@ tabular data and the `DataFrame` class.
 - SSA baby names
 - Stack Overflow data dump
 - Stanford Open Policing traffic stops
+- StatsBomb open data
+- TPC-H
 - Tranco top-1M domain ranking
 - UCI Gas Sensor Array Temperature Modulation
 - UCI Individual Household Electric Power Consumption
@@ -196,6 +205,8 @@ tabular data and the `DataFrame` class.
 - US flights
 - USDA NASS Quick Stats crops, animals and products, economics
 - USGS earthquake catalog and contributors
+- USGS instantaneous values
+- WikiNEuRal
 - Wikipedia clickstream
 - Wikipedia pageviews, Wikimedia sitematrix
 - World Bank country population
