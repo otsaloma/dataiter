@@ -74,6 +74,7 @@ tabular data and the `DataFrame` class.
 - BACI CEPII bilateral trade flows, two releases, country and product codes
 - Binance spot aggregated trades and klines
 - BLS QCEW employment and wages, titles
+- Brazil Portal da Transparência federal spending execution
 - Brazil Receita Federal CNPJ companies, establishments, partners, Simples and lookups
 - BTS DB1B airline origin and destination survey
 - Building Data Genome 2 meters, metadata and weather
@@ -93,6 +94,7 @@ tabular data and the `DataFrame` class.
 - Digitraffic rail train dumps, stations and delay cause codes
 - Digitraffic TMS (LAM) raw vehicle data and stations
 - DVF geolocated French real estate transactions
+- DWD 10-minute air temperature observations, recent and historical, and station list
 - EIA-930 electricity balance and balancing-authority interchange
 - EPA AQS air quality and monitors
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
@@ -103,6 +105,7 @@ tabular data and the `DataFrame` class.
 - GBIF species occurrences, datasets and country codes
 - GDELT events
 - GeoNames cities and countries
+- German states GeoJSON
 - GHCN-Daily weather, stations and inventory
 - GH Archive GitHub events
 - Goodreads (UCSD Book Graph) fantasy interactions, books, authors, works and genres
@@ -129,12 +132,14 @@ tabular data and the `DataFrame` class.
 - MediaWiki history dumps
 - Medicaid State Drug Utilization Data
 - Meteostat daily weather
+- Million Song Dataset Taste Profile triplets, tracks, years and tagtraum genres
 - mledoze/countries country names, regions and currencies
 - MovieLens 25M
 - MusicBrainz database dump
 - MTA subway hourly ridership and subway stations
 - MTA subway turnstile usage
 - NASA FIRMS active fire detections
+- Netflix Prize ratings, titles, probe and qualifying sets
 - nflverse NFL play-by-play, games, players, rosters and participation
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
@@ -154,6 +159,8 @@ tabular data and the `DataFrame` class.
 - OpenAQ air quality measurements archive
 - OpenFlights airlines
 - Open-Meteo weather
+- Open Food Facts products and Open Prices
+- Open Library works, authors, ratings and reading log dumps and author works API
 - Open Power System Data time series
 - OpenPowerlifting
 - OpenSky Network flight lists and aircraft
