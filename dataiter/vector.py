@@ -617,7 +617,15 @@ class Vector(np.ndarray):
         >>> vector.get_memory_use()
         """
         if self.is_object():
-            return sum(sys.getsizeof(x) for x in self)
+            # Objects referenced more than once, e.g. None, are counted once
+            # per reference, as tracking them would itself take memory.
+            def size(x):
+                if isinstance(x, (list, tuple)):
+                    return sys.getsizeof(x) + sum(map(size, x))
+                if isinstance(x, dict):
+                    return sys.getsizeof(x) + sum(map(size, x.keys())) + sum(map(size, x.values()))
+                return sys.getsizeof(x)
+            return self.nbytes + sum(map(size, self))
         if self.is_string():
             # StringDType stores strings of up to 15 bytes inside the 16-byte
             # array element (NEP 55), counted in nbytes. Longer strings are

@@ -25,6 +25,7 @@ import math
 import numpy as np
 import operator
 import pytest
+import sys
 import weakref
 
 from dataiter import NEXT
@@ -491,6 +492,13 @@ class TestVector:
     def test_get_memory_use_object(self):
         a = Vector(["1", "12", "123"], object)
         assert a.get_memory_use() > 3
+
+    def test_get_memory_use_object_nested(self):
+        a = Vector([[1, "a"], {"k": (2,)}], object)
+        assert a.get_memory_use() == (16 +
+                                      sys.getsizeof([1, "a"]) + sys.getsizeof(1) + sys.getsizeof("a") +
+                                      sys.getsizeof({"k": (2,)}) + sys.getsizeof("k") +
+                                      sys.getsizeof((2,)) + sys.getsizeof(2))
 
     def test_get_memory_use_string(self):
         a = Vector(["a" * 100, "b" * 100])
