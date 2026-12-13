@@ -87,7 +87,7 @@ def day(x):
     >>> x = dt.new(["2022-10-15"])
     >>> dt.day(x)
     """
-    return _pull_int(x, lambda y: (
+    return _pull_int_by_day(x, lambda y: (
         y.astype("datetime64[D]") -
         y.astype("datetime64[M]").astype("datetime64[D]")
     ).astype(int) + 1)
@@ -101,7 +101,7 @@ def day_of_year(x):
     >>> x = dt.new(["2022-10-15"])
     >>> dt.day_of_year(x)
     """
-    return _pull_int(x, lambda y: (
+    return _pull_int_by_day(x, lambda y: (
         y.astype("datetime64[D]") -
         y.astype("datetime64[Y]").astype("datetime64[D]")
     ).astype(int) + 1)
@@ -362,7 +362,7 @@ def isoweek(x):
     def f(y):
         thursday = _iso_thursday(y)
         return (thursday - thursday.astype("datetime64[Y]").astype("datetime64[D]")).astype(int) // 7 + 1
-    return _pull_int(x, f)
+    return _pull_int_by_day(x, f)
 
 def isoweekday(x):
     """
@@ -389,7 +389,7 @@ def isoyear(x):
     >>> dt.year(x)
     >>> dt.isoyear(x)
     """
-    return _pull_int(x, lambda y: _iso_thursday(y).astype("datetime64[Y]").astype(int) + 1970)
+    return _pull_int_by_day(x, lambda y: _iso_thursday(y).astype("datetime64[Y]").astype(int) + 1970)
 
 def microsecond(x):
     """
@@ -416,7 +416,7 @@ def month(x):
     >>> x = dt.new(["2022-10-15"])
     >>> dt.month(x)
     """
-    return _pull_int(x, lambda y: y.astype("datetime64[M]").astype(int) % 12 + 1)
+    return _pull_int_by_day(x, lambda y: y.astype("datetime64[M]").astype(int) % 12 + 1)
 
 def new(x):
     """
@@ -453,12 +453,23 @@ def _parse_unit(unit):
 
 @_vectorized_datetime
 def _pull_int(x, function):
+    na = np.isnat(x)
+    if len(x) > 0 and not na.any(): return function(np.asarray(x)).view(Vector)
     out = np.full_like(x, np.nan, float)
     out = out.view(Vector)
-    na = np.isnat(x)
     if na.all(): return out
     out[~na] = function(np.asarray(x[~na]))
-    return out if na.any() else out.as_integer()
+    return out
+
+def _pull_int_by_day(x, function):
+    # Calendar components depend only on the day, so compute them once per
+    # day in range and look up, much faster than NumPy's unit casts for all.
+    def f(y):
+        days = _since_epoch(y, "D")
+        lo, hi = days.min(), days.max()
+        if hi - lo > len(days): return function(y)
+        return function(np.arange(lo, hi + 1).astype("datetime64[D]"))[days - lo]
+    return _pull_int(x, f)
 
 @_vectorized_datetime
 def _pull_str(x, function):
@@ -650,4 +661,4 @@ def year(x):
     >>> x = dt.new(["2022-10-15"])
     >>> dt.year(x)
     """
-    return _pull_int(x, lambda y: y.astype("datetime64[Y]").astype(int) + 1970)
+    return _pull_int_by_day(x, lambda y: y.astype("datetime64[Y]").astype(int) + 1970)

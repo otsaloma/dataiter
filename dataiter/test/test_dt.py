@@ -83,6 +83,20 @@ class TestDT:
         a = dt.new(["2022-10-15", NaT])
         assert dt.day(a).tolist() == [15, None]
 
+    @pytest.mark.parametrize("nat", [False, True])
+    def test_day_components_by_lookup(self, nat):
+        rng = np.random.default_rng(0)
+        offsets = rng.integers(0, 2 * 365 * 86400 * 10**6, 10_000).astype("timedelta64[us]")
+        a = Vector(np.datetime64("1969-01-01T00:00:00", "us") + offsets)
+        if nat: a[0] = NaT
+        b = [x.date() if x else None for x in a.tolist()]
+        assert dt.year(a).tolist() == [x and x.year for x in b]
+        assert dt.month(a).tolist() == [x and x.month for x in b]
+        assert dt.day(a).tolist() == [x and x.day for x in b]
+        assert dt.day_of_year(a).tolist() == [x and x.timetuple().tm_yday for x in b]
+        assert dt.isoweek(a).tolist() == [x and x.isocalendar().week for x in b]
+        assert dt.isoyear(a).tolist() == [x and x.isocalendar().year for x in b]
+
     def test_day_nat(self):
         assert np.isnan(dt.day(NaT))
 
