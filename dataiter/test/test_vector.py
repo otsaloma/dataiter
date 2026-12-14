@@ -951,6 +951,16 @@ class TestVector:
         assert after.tolist() == ["B C", None, None]
         assert isinstance(before, Vector)
 
+    def test_str_replace(self):
+        a = Vector(["A & B, café", "AAA", ""])
+        assert a.str.replace("&", "AND").tolist() == ["A AND B, café", "AAA", None]
+        assert a.str.replace("é", "e").tolist() == ["A & B, cafe", "AAA", None]
+        assert a.str.replace("A", "").tolist() == [" & B, café", None, None]
+        assert a.str.replace("A", "a", 2).tolist() == ["a & B, café", "aaA", None]
+        assert a.str.replace("", "-").tolist() == ["-A- -&- -B-,- -c-a-f-é-", "-A-A-A-", "-"]
+        assert a.str.replace(Vector(["A", "B", "C"]), "x").tolist() == ["x & B, café", "AAA", None]
+        assert isinstance(a.str.replace("A", "a"), Vector)
+
     def test_str_rpartition(self):
         a = Vector(["A B C", "A", ""])
         before, sep, after = a.str.rpartition(" ")

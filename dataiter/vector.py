@@ -195,7 +195,6 @@ class StrProxy:
     mod = str_method("mod")
     multiply = str_method("multiply")
     not_equal = str_method("not_equal")
-    replace = str_method("replace")
     rfind = str_method("rfind")
     rindex = str_method("rindex")
     rjust = str_method("rjust")
@@ -233,6 +232,20 @@ class StrProxy:
 
     def rpartition(self, sep):
         return str_partition(self._vector, np.strings.rpartition, sep)
+
+    @deco.release_arrow_memory
+    def replace(self, old, new, *args, **kwargs):
+        if (not self._vector.is_string() or
+            not isinstance(old, str) or
+            not isinstance(new, str) or
+            # Arrow hangs for an empty old.
+            not old or args or kwargs):
+            return np.strings.replace(self._vector, old, new, *args, **kwargs).view(Vector)
+        # np.strings.replace is slow, Arrow is not, even with converting back.
+        y = pc.replace_substring(pa.array(self._vector), old, new)
+        if isinstance(y, pa.Array):
+            y = pa.chunked_array([y])
+        return util.strings_from_arrow(y).view(Vector)
 
     def slice(self, *args):
         return str_slice(self._vector, *args).view(Vector)
