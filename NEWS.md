@@ -6,7 +6,7 @@
 - `DataFrame.from_arrow`, `read_csv`, `read_parquet`: Return memory to the OS when data frames read are freed
 - `DataFrame.read_csv`: Speed up and use less memory with `na`, especially for wide data
 - `DataFrame.read_json`, `read_jsonl`, `GeoJSON.read`, `ListOfDicts.read_csv`, `read_json`, `read_jsonl`: Skip a UTF-8 byte order mark
-- `DataFrame.pivot_longer`: Speed up, especially with string identifiers
+- `DataFrame.pivot_longer`: Speed up and use less memory, especially with string identifiers
 - `DataFrame.print_memory_use`, `Vector.get_memory_use`: Count contents of lists, tuples and dicts in object columns
 - `DataFrame.print_memory_use`: Speed up for large data
 - `DataFrame.read_parquet`: Read partitions in directory names as int64 instead of int32, and dates as dates instead of strings

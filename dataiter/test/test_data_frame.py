@@ -1173,6 +1173,12 @@ class TestDataFrame:
         assert long.value.is_float()
         assert long.value.tolist() == [1.0, 3.0, 5.5, 0.0, 4.0, 6.5]
 
+    def test_pivot_longer_independent(self):
+        wide = DataFrame(id=[1, 2], a=[3.5, 4.5])
+        long = wide.pivot_longer(ids="id")
+        long.value[0] = 0
+        assert wide.a.tolist() == [3.5, 4.5]
+
     def test_pivot_longer_order(self):
         wide = DataFrame(id=["b", "a", "b"], x=[1, 2, 3], y=[4, 5, 6])
         long = wide.pivot_longer(ids="id")

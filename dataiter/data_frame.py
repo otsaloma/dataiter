@@ -1459,16 +1459,16 @@ class DataFrame(dict):
         kind = lambda x: "number" if x.dtype.kind in "biuf" else x.dtype.kind
         if len(set(map(kind, columns.values()))) == 1:
             dtype = functools.reduce(np.promote_types, [x.dtype for x in columns.values()])
-            columns = {k: v.astype(dtype) for k, v in columns.items()}
+            columns = {k: v.astype(dtype, copy=False) for k, v in columns.items()}
         else:
             columns = {k: v.as_object() for k, v in columns.items()}
         # Take by repeated and tiled indices instead of np.repeat and np.tile,
         # which hold the GIL for strings, to build the columns in parallel.
         rows = np.repeat(np.arange(self.nrow), len(columns))
         cols = np.tile(np.arange(len(columns)), self.nrow)
-        stack = lambda *x: np.stack(x, axis=1).ravel()
+        stack = lambda *x: np.stack(x, axis=1).ravel().view(DataFrameColumn)
         futures = {x: util.submit(np.take, self[x], rows) for x in ids}
-        futures[names] = util.submit(np.take, Vector.fast(list(columns), str), cols)
+        futures[names] = util.submit(np.take, DataFrameColumn.fast(list(columns), str), cols)
         futures[values] = util.submit(stack, *columns.values())
         return self.__class__({k: util.result(v) for k, v in futures.items()})
 
