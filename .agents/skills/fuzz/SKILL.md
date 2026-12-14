@@ -94,6 +94,7 @@ tabular data and the `DataFrame` class.
 - Common Crawl columnar URL index
 - Complete Journey retail purchases, products, households, campaigns
 - crates.io database dump and version download archive
+- Cricsheet ball-by-ball CSV and match JSON
 - Criteo display advertising challenge (Criteo_x1) and Criteo attribution dataset
 - Digitraffic rail train dumps, stations and delay cause codes
 - Digitraffic TMS (LAM) raw vehicle data and stations
@@ -178,6 +179,7 @@ tabular data and the `DataFrame` class.
 - OurAirports airports and countries
 - Overture Maps places
 - PUDL EPA CEMS emissions, EIA plants, generators, EPA–EIA crosswalk
+- RDW open data registered vehicles, fuels, APK inspections, found defects, defect codes, recalls, recall risks and statuses
 - REES46 multi-category store e-commerce events
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
 - Seattle Public Library checkouts and data dictionary
@@ -189,6 +191,7 @@ tabular data and the `DataFrame` class.
 - Stanford Open Policing traffic stops
 - Statistics Canada labour force, wages, CPI and population tables and cube metadata
 - StatsBomb open data
+- Tatoeba sentences, links, tags, audio and user reviews
 - TPC-H
 - Tranco top-1M domain ranking
 - UCI Gas Sensor Array Temperature Modulation
