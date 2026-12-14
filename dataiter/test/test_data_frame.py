@@ -760,11 +760,12 @@ class TestDataFrame:
             DataFrame.from_pandas(data, dtypes={"b": str})
 
     def test_from_pandas_date(self):
-        orig = test.data_frame("downloads.csv")
-        assert orig.date.dtype == np.dtype("datetime64[D]")
-        data = DataFrame.from_pandas(orig.to_pandas())
+        import pandas as pd
+        orig = pd.DataFrame({"date": [datetime.date(2024, 1, 1), None]})
+        assert orig.date.dtype == object
+        data = DataFrame.from_pandas(orig)
         assert data.date.dtype == np.dtype("datetime64[D]")
-        assert data == orig
+        assert data.date.tolist() == [datetime.date(2024, 1, 1), None]
 
     def test_full_join(self):
         orig = test.data_frame("downloads.csv")
@@ -2126,6 +2127,12 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert isinstance(data, pd.DataFrame)
         assert data.shape[0] == orig.nrow
         assert data.shape[1] == orig.ncol
+
+    def test_to_pandas_date(self):
+        orig = DataFrame(a=np.array(["2024-01-01", "2024-02-01", "NaT"], "datetime64[D]"))
+        data = orig.to_pandas()
+        assert data.a.dt.month.tolist()[:2] == [1, 2]
+        assert data.a.isna().tolist() == [False, False, True]
 
     def test_to_pandas_object(self):
         orig = DataFrame(a=[1, 2], b=Vector(["x", 1], object), c=[{1}, None])

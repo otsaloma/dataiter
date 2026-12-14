@@ -2299,7 +2299,7 @@ class DataFrame(dict):
         """
         # Arrow can't hold e.g. mixed types, pass objects as is.
         objects = [k for k, v in self.items() if v.is_object()]
-        data = self.unselect(*objects).to_arrow().to_pandas()
+        data = self.unselect(*objects).to_arrow().to_pandas(date_as_object=False)
         for colname in objects:
             data[colname] = np.asarray(self[colname])
         return data[self.colnames]
