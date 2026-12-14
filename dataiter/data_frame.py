@@ -669,6 +669,15 @@ class DataFrame(dict):
                 # use lists instead, as DataFrame(...) does.
                 column = column.to_pylist()
                 return DataFrameColumn.fast(np.fromiter(column, object, len(column)), object)
+            if req_dtype is None and column.type == pa.month_day_nano_interval():
+                # NumPy has no interval type and Arrow can't cast intervals to
+                # anything, use timedelta instead of an object column of Pandas
+                # DateOffset, counting a month as 30 days, as DuckDB does.
+                values = (np.iinfo(np.int64).min if x is None else
+                          (x.months * 30 + x.days) * 86_400_000_000 + x.nanoseconds // 1000
+                          for x in column.to_pylist())
+                column = np.fromiter(values, np.int64, len(column)).view("timedelta64[us]")
+                return DataFrameColumn.fast(column, column.dtype)
             if is_string and (req_dtype is None or Vector.fast([], req_dtype).is_string()):
                 return util.submit(lambda: util.strings_from_arrow(column).view(DataFrameColumn), parallel=len(column) >= 50_000)
             if is_string and np.dtype(req_dtype).kind in "iuf":

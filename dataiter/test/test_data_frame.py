@@ -602,6 +602,17 @@ class TestDataFrame:
         data = DataFrame.from_arrow(table, dtypes={"a": object})
         assert data.a.tolist() == values
 
+    def test_from_arrow_interval(self):
+        values = [(1, 2, 3000), None, (0, -1, 0)]
+        table = pa.table({"a": pa.array(values, pa.month_day_nano_interval())})
+        data = DataFrame.from_arrow(table)
+        assert data.a.is_timedelta()
+        assert data.a.tolist() == [
+            datetime.timedelta(days=32, microseconds=3),
+            None,
+            datetime.timedelta(days=-1),
+        ]
+
     @pytest.mark.filterwarnings("error")
     def test_from_arrow_int_with_missing(self):
         table = pa.table({"a": pa.array([1, None])})
@@ -1632,6 +1643,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         orig.write_parquet(path)
         data = DataFrame.read_duckdb(f"SELECT * FROM '{path}' WHERE year = 2000 ORDER BY id")
         assert data == orig.filter(year=2000).sort(id=1)
+
+    def test_read_duckdb_interval(self):
+        data = DataFrame.read_duckdb("SELECT TIMESTAMP '2024-01-02 12:00:00' - TIMESTAMP '2024-01-01' AS x")
+        assert data.x.tolist() == [datetime.timedelta(days=1, hours=12)]
 
     def test_read_duckdb_params(self, tmp_path):
         orig = DataFrame(name=["O'Brien", "Smith"], x=[1, 2])
