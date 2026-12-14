@@ -1743,21 +1743,37 @@ NULL,2.5,"test",TRUE,2025-01-01
             DataFrame(a=a).write_parquet(tmp_path / f"date={date}" / "part.parquet")
         data = DataFrame.read_parquet(tmp_path).sort(a=1)
         assert data.a.tolist() == [1, 2, 3]
-        assert data.date.tolist() == ["2024-01-01", "2024-01-01", "2024-01-02"]
+        assert data.date.dtype == np.dtype("datetime64[D]")
+        assert data.date.as_string().tolist() == ["2024-01-01", "2024-01-01", "2024-01-02"]
+
+    def test_read_parquet_partitioned_integer(self, tmp_path):
+        for congress, a in [(117, [1, 2]), (118, [3])]:
+            (tmp_path / f"congress={congress}").mkdir()
+            DataFrame(a=a).write_parquet(tmp_path / f"congress={congress}" / "part.parquet")
+        data = DataFrame.read_parquet(tmp_path).sort(a=1)
+        assert data.congress.dtype == np.int64
+        assert data.congress.tolist() == [117, 117, 118]
+
+    def test_read_parquet_partitioned_string(self, tmp_path):
+        for month, a in [("2024-01", [1, 2]), ("2024-02", [3])]:
+            (tmp_path / f"month={month}").mkdir()
+            DataFrame(a=a).write_parquet(tmp_path / f"month={month}" / "part.parquet")
+        data = DataFrame.read_parquet(tmp_path).sort(a=1)
+        assert data.month.tolist() == ["2024-01", "2024-01", "2024-02"]
 
     def test_read_parquet_partitioned_directory(self, tmp_path):
         for date, a in [("2024-01-01", [1, 2]), ("2024-01-02", [3])]:
             (tmp_path / "x=1" / f"date={date}").mkdir(parents=True)
             DataFrame(a=a).write_parquet(tmp_path / "x=1" / f"date={date}" / "part.parquet")
         data = DataFrame.read_parquet(tmp_path / "x=1" / "date=2024-01-01")
-        assert data == DataFrame(a=[1, 2], date=["2024-01-01", "2024-01-01"])
+        assert data == DataFrame(a=[1, 2], date=np.array(["2024-01-01", "2024-01-01"], "datetime64[D]"))
 
     def test_read_parquet_partitioned_glob_directories(self, tmp_path):
         for date, a in [("2023-12-31", [0]), ("2024-01-01", [1, 2]), ("2024-01-02", [3])]:
             (tmp_path / f"date={date}").mkdir()
             DataFrame(a=a).write_parquet(tmp_path / f"date={date}" / "part.parquet")
         data = DataFrame.read_parquet(tmp_path / "date=2024*")
-        assert data == DataFrame(a=[1, 2, 3], date=["2024-01-01", "2024-01-01", "2024-01-02"])
+        assert data == DataFrame(a=[1, 2, 3], date=np.array(["2024-01-01", "2024-01-01", "2024-01-02"], "datetime64[D]"))
 
     def test_read_parquet_partitioned_column_in_files(self, tmp_path):
         for date, a in [("2024-01-01", [1, 2]), ("2024-01-02", [3])]:

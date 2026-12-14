@@ -21,6 +21,7 @@
 # THE SOFTWARE.
 
 import codecs
+import contextlib
 import copy
 import dataiter
 import functools
@@ -1874,12 +1875,12 @@ class DataFrame(dict):
         `path` can also be a directory or a glob pattern, e.g.
         ``"data/*.parquet"``, to read multiple files into one data frame.
         Partitions in directory names, e.g. ``date=2024-01-01``, are read as
-        columns. `select` is an optional list of columns or glob patterns to
-        limit to, as in :meth:`.DataFrame.select`. `dtypes` is an optional dict
-        mapping column names to NumPy datatypes. `timezone` determines how to
-        handle timestamps with a timezone, which NumPy datetimes can't hold:
-        ``"keep"`` to keep them in the timezone they're stored in, ``"utc"`` to
-        convert them to UTC.
+        columns of integers, dates or strings. `select` is an optional list of
+        columns or glob patterns to limit to, as in :meth:`.DataFrame.select`.
+        `dtypes` is an optional dict mapping column names to NumPy datatypes.
+        `timezone` determines how to handle timestamps with a timezone, which
+        NumPy datetimes can't hold: ``"keep"`` to keep them in the timezone
+        they're stored in, ``"utc"`` to convert them to UTC.
         """
         paths = [str(path)]
         if not Path(path).exists() and util.is_glob(str(path)):
@@ -1890,10 +1891,12 @@ class DataFrame(dict):
         # only below it, missing e.g. "year=2024" when that's the directory read.
         base = str(Path(path).parent) if Path(path).is_dir() else None
         path = [f for x in paths for f in (ds.dataset(x, format="parquet").files if Path(x).is_dir() else [x])]
+        partitions = set()
         try:
             # Unlike pq.ParquetDataset, this reads partitions as plain values,
             # not dictionaries, which can't merge with the same column in files.
             dataset = ds.dataset(path, format="parquet", partitioning="hive", partition_base_dir=base)
+            partitions = set(dataset.partitioning.schema.names) - set(pq.read_schema(path[0]).names)
         except pa.ArrowTypeError:
             # Partition columns also in files, but as different types, e.g. int64
             # or dates, can't merge with types guessed from directory names. If all
@@ -1905,6 +1908,13 @@ class DataFrame(dict):
         if select:
             names = util.glob_all(select, names)
         columns = dict(zip(names, dataset.to_table(columns=names).columns))
+        for name in partitions & set(names):
+            # Arrow guesses partition types from directory names as int32 or string.
+            if pa.types.is_int32(columns[name].type):
+                columns[name] = columns[name].cast(pa.int64())
+            elif pa.types.is_string(columns[name].type):
+                with contextlib.suppress(pa.ArrowInvalid):
+                    columns[name] = columns[name].cast(pa.date32())
         return cls._from_arrow_columns(columns, dtypes=dtypes, timezone=timezone)
 
     @classmethod
