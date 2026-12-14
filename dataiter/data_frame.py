@@ -1560,11 +1560,12 @@ class DataFrame(dict):
         >>> data.print_memory_use()
         """
         mem = DataFrame()
+        sizes = {k: util.submit(v.get_memory_use, parallel=True) for k, v in self.items()}
         for name, column in self.items():
             new = DataFrame(column=name)
             new.dtype = column.dtype_label
             new.item_size = column.itemsize
-            new.total_size = column.get_memory_use()
+            new.total_size = util.result(sizes[name])
             if (column.is_string() or column.is_object()) and self.nrow > 0:
                 # StringDType and objects store data outside the array,
                 # which is not included in column.itemsize.
