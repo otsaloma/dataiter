@@ -1933,6 +1933,12 @@ NULL,2.5,"test",TRUE,2025-01-01
         with pytest.raises(KeyError):
             data.select("z_*")
 
+    def test_select_predicate(self):
+        data = DataFrame(id=[1], a=[1.5], b=["x"], c=[2.5])
+        assert data.select(di.of_type(float)).colnames == ["a", "c"]
+        assert data.select("c", di.of_type(np.number)).colnames == ["c", "id", "a"]
+        assert data.select(lambda x: x.is_bytes()).colnames == []
+
     def test_semi_join(self):
         orig = test.data_frame("downloads.csv")
         holidays = test.data_frame("holidays.csv")
@@ -2252,6 +2258,12 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.unselect("x_1", "x_*").colnames == ["id", "y"]
         with pytest.raises(KeyError):
             data.unselect("z_*")
+
+    def test_unselect_predicate(self):
+        data = DataFrame(id=[1], a=[1.5], b=["x"], c=[2.5])
+        assert data.unselect(di.of_type(float)).colnames == ["id", "b"]
+        assert data.unselect("id", di.of_type(str)).colnames == ["a", "c"]
+        assert data.unselect(lambda x: x.is_bytes()).colnames == ["id", "a", "b", "c"]
 
     def test_unselect_missing(self):
         data = test.data_frame("vehicles.csv")

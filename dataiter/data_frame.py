@@ -1278,6 +1278,15 @@ class DataFrame(dict):
             else:
                 yield colname, util.submit(np.ndarray.copy, column)
 
+    def _match_colnames(self, colnames):
+        matches = {}
+        for colname in colnames:
+            if callable(colname):
+                matches.update(dict.fromkeys(k for k, v in self.items() if colname(v)))
+            else:
+                matches.update(dict.fromkeys(util.glob_all([colname], self)))
+        return list(matches)
+
     def _match_pairs(self, colname_value_pairs):
         rows = Vector.fast([True], bool).repeat(self.nrow)
         for colname, value in colname_value_pairs.items():
@@ -2061,16 +2070,18 @@ class DataFrame(dict):
         """
         Return data frame, keeping only `colnames`.
 
-        `colnames` can include glob patterns, e.g. ``"price_*"``, which
-        give matching columns in data frame order. Columns are included
-        only once, which allows reordering, e.g. ``select("id", "*")``
-        moves "id" first.
+        `colnames` can include glob patterns, e.g. ``"price_*"``, and
+        functions that receive a column as argument and return ``True`` or
+        ``False``, e.g. :func:`dataiter.of_type`, both of which give matching
+        columns in data frame order. Columns are included only once, which
+        allows reordering, e.g. ``select("id", "*")`` moves "id" first.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.select("id", "hood", "zipcode")
         >>> data.select("zipcode", "*")
+        >>> data.select("id", di.of_type(np.number))
         """
-        for colname in util.glob_all(colnames, self):
+        for colname in self._match_colnames(colnames):
             yield colname, util.submit(np.ndarray.copy, self[colname])
 
     @deco.new_from_parallel_generator
@@ -2414,12 +2425,15 @@ class DataFrame(dict):
         """
         Return data frame, dropping `colnames`.
 
-        `colnames` can include glob patterns, e.g. ``"price_*"``.
+        `colnames` can include glob patterns, e.g. ``"price_*"``, and
+        functions that receive a column as argument and return ``True`` or
+        ``False``, e.g. :func:`dataiter.of_type`.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.unselect("guests", "sqft", "price")
+        >>> data.unselect(di.of_type(str))
         """
-        colnames = set(util.glob_all(colnames, self))
+        colnames = set(self._match_colnames(colnames))
         for colname in self.colnames:
             if colname not in colnames:
                 yield colname, util.submit(np.ndarray.copy, self[colname])

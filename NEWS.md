@@ -13,6 +13,7 @@
 - `DataFrame.read_parquet_chunked`: Fix chunks smaller than `chunk_nrow` for files with dictionary columns
 - `DataFrame.replace_na`, `Vector.replace_na`: Speed up and use less memory filling ungrouped with `PREVIOUS` or `NEXT`
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
+- `DataFrame.select`, `unselect`: Accept functions, e.g. `di.of_type(float)`, to select columns
 - `DataFrame.semi_join`, `anti_join`: Speed up and use less memory, especially when `other` has duplicate keys
 - `DataFrame.to_pandas`: Convert dates to `datetime64[ms]` instead of objects of `datetime.date`
 - `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
