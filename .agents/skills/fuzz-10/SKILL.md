@@ -12,4 +12,6 @@ Use your own judgement how to get there, whether to download more
 datasets or go deeper into one dataset or vary the task between data
 engineering (ETL/pipelines), data analytics (BI/dashboards), machine
 learning model training or whatever else. Write your findings into
-`ISSUES.md` one-by-one as you discover them.
+`ISSUES.md` one-by-one as you discover them. The target doesn't lower
+the bar: every finding must meet the fuzz skill's criteria, keep doing
+real analysis rather than artificial probing to reach 10.
