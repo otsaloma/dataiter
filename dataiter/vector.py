@@ -97,6 +97,15 @@ def re_method(name):
     method.__name__ = name
     return method
 
+def str_is_long(vector):
+    # Return whether strings are long enough on average for Arrow to be faster
+    # than NumPy, whose time grows with length, but which stores up to 15
+    # bytes inline, faster than Arrow including conversions for short ones.
+    if not vector.is_string() or len(vector) < 1000:
+        return False
+    sample = vector[np.linspace(0, len(vector) - 1, 1000).astype(np.int64)]
+    return np.strings.str_len(sample).mean() >= 16
+
 def str_method(name):
     function = getattr(np.strings, name, not_implemented)
     def method(self, *args, **kwargs):
@@ -199,7 +208,6 @@ class StrProxy:
     rindex = str_method("rindex")
     rjust = str_method("rjust")
     rstrip = str_method("rstrip")
-    str_len = str_method("str_len")
     strip = str_method("strip")
     swapcase = str_method("swapcase")
     title = str_method("title")
@@ -247,8 +255,18 @@ class StrProxy:
             y = pa.chunked_array([y])
         return util.strings_from_arrow(y).view(Vector)
 
+    @deco.release_arrow_memory
     def slice(self, *args):
-        return str_slice(self._vector, *args).view(Vector)
+        if (len(args) not in [1, 2] or
+            not all(x is None or isinstance(x, int) for x in args) or
+            not str_is_long(self._vector)):
+            return str_slice(self._vector, *args).view(Vector)
+        # Like Python's slice, a single argument is the stop.
+        start, stop = (None, *args) if len(args) == 1 else args
+        y = pc.utf8_slice_codeunits(pa.array(self._vector), start or 0, stop)
+        if isinstance(y, pa.Array):
+            y = pa.chunked_array([y])
+        return util.strings_from_arrow(y).view(Vector)
 
     @deco.release_arrow_memory
     def startswith(self, prefix, *args, **kwargs):
@@ -257,6 +275,15 @@ class StrProxy:
         # np.strings.startswith is slow for long strings, Arrow is not.
         return (pc.starts_with(pa.array(self._vector), prefix)
                 .to_numpy(zero_copy_only=False)
+                .view(Vector))
+
+    @deco.release_arrow_memory
+    def str_len(self):
+        if not str_is_long(self._vector):
+            return np.strings.str_len(self._vector).view(Vector)
+        return (pc.utf8_length(pa.array(self._vector))
+                .to_numpy(zero_copy_only=False)
+                .astype(np.int64)
                 .view(Vector))
 
 class Vector(np.ndarray):

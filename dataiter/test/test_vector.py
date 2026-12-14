@@ -977,6 +977,21 @@ class TestVector:
         assert a.str.slice([0, 1, 2], [1, 2, 3]).tolist() == ["a", "2", None]
         assert isinstance(a.str.slice(2), Vector)
 
+    def test_str_slice_long(self):
+        a = Vector(["a long string with café and 日本語 in it", "123456789012345678901234567890", ""] * 1000)
+        for args in [(3,), (-3,), (2, None), (None, -2), (-5, -2), (17, 100)]:
+            expected = [x[slice(*args)] or None if x else None for x in a.tolist()]
+            assert a.str.slice(*args).tolist() == expected
+        assert isinstance(a.str.slice(2), Vector)
+
+    def test_str_str_len(self):
+        a = Vector(["café", ""])
+        assert a.str.str_len().tolist() == [4, 0]
+        a = Vector(["a long string with café and 日本語 in it", ""] * 1000)
+        assert a.str.str_len().tolist() == [37, 0] * 1000
+        assert a.str.str_len().dtype == np.int64
+        assert isinstance(a.str.str_len(), Vector)
+
     def test_str_startswith(self):
         a = Vector(["café, a long string", "1234", ""])
         assert a.str.startswith("café").tolist() == [True, False, False]
