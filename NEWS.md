@@ -18,6 +18,7 @@
 - `dt.convert_timezone`: Speed up
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
 - `median`, `quantile`: Add `weights` argument
+- `median`, `quantile`: Speed up grouped, unless groups are small
 - `rank`, `Vector.rank`: Add method "average"
 - `set_random_seed`: New function
 - Speed up creating vectors and data frames from Python floats

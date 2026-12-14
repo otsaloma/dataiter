@@ -377,7 +377,7 @@ def median(x, *, weights=None, drop_na=True):
             for i, (a, k) in enumerate(zip(starts.tolist(), n.tolist())):
                 if k > 0: out[i] = np.median(y[a:a+k])
             return datetime_from_float(out, x)
-        ys = y[sort_groups(starts, y)]
+        ys = sort_float_groups(y, starts)
         ok = n > 0
         s, k = starts[ok], n[ok]
         # Average the middle values as np.median does.
@@ -544,7 +544,7 @@ def quantile(x, q, *, weights=None, drop_na=True):
             for i, (a, k) in enumerate(zip(starts.tolist(), n.tolist())):
                 if k > 0: out[i] = np.quantile(y[a:a+k], q)
             return datetime_from_float(out, x)
-        ys = y[sort_groups(starts, y)]
+        ys = sort_float_groups(y, starts)
         ok = n > 0
         s, k = starts[ok], n[ok]
         virtual = (k - 1) * q
@@ -568,6 +568,18 @@ def quantile(x, q, *, weights=None, drop_na=True):
         out[ok] = values
         return datetime_from_float(out, x)
     return dispatch(quantile_groups, x)
+
+def sort_float_groups(y, starts):
+    # Return float array y sorted within groups, NaN last. Sorting groups one
+    # at a time is faster than sorting all at once by group and value, unless
+    # groups are so small that the loop dominates.
+    if len(y) < 20 * len(starts):
+        return y[sort_groups(starts, y)]
+    y = y.copy()
+    bounds = np.append(starts, len(y)).tolist()
+    for a, b in zip(bounds[:-1], bounds[1:]):
+        y[a:b].sort()
+    return y
 
 def sort_groups(starts, *columns):
     # Return indices sorting float columns within groups, NaN last.

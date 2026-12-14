@@ -385,6 +385,20 @@ class TestAggregate:
         assert median(Vector([1, 2, 3, 10]), weights=Vector([1, 1, 1, 5])) == 6.5
         assert median(Vector([D1, D3]), weights=Vector([1, 1])) == D2
 
+    @pytest.mark.parametrize("drop_na", [True, False])
+    def test_median_quantile_grouped_medium(self, drop_na):
+        # Medium groups sort per group instead of all at once.
+        rng = np.random.default_rng(1)
+        g = np.repeat(np.arange(100), rng.integers(20, 100, 100))
+        x = rng.normal(size=len(g))
+        x[rng.random(len(g)) < 0.1] = NaN
+        data = DataFrame(g=g, x=x)
+        stat = data.group_by("g").aggregate(a=median("x", drop_na=drop_na), b=quantile("x", 0.3, drop_na=drop_na))
+        f = np.nanquantile if drop_na else np.quantile
+        expected = data.group_by("g").aggregate(a=lambda x: f(x.x, 0.5), b=lambda x: f(x.x, 0.3))
+        assert np.allclose(stat.a, expected.a, equal_nan=True)
+        assert np.allclose(stat.b, expected.b, equal_nan=True)
+
     def test_min(self):
         assert min(Vector([3, 2, 1])) == 1
         assert min(Vector([3, 2, NaN])) == 2
