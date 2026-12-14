@@ -69,10 +69,21 @@ def convert_timezone(x, current, to, *, errors="strict"):
     unit = np.datetime_data(x.dtype)[0]
     if unit not in ["s", "ms", "us", "ns"]:
         x, unit = x.astype("datetime64[s]"), "s"
+    def convert_chunk(x, choose):
+        y = pa.array(x)
+        if current == "UTC":
+            y = y.cast(pa.timestamp(unit, "UTC"))
+        else:
+            y = pc.assume_timezone(y, current, ambiguous=choose, nonexistent=choose)
+        if to == "UTC":
+            return y.cast(pa.timestamp(unit)).to_numpy(zero_copy_only=False)
+        return pc.local_timestamp(y.cast(pa.timestamp(unit, to))).to_numpy(zero_copy_only=False)
     def convert(choose):
+        # Arrow's timezone functions are single-threaded.
         with util.release_arrow_memory():
-            y = pc.assume_timezone(pa.array(np.asarray(x)), current, ambiguous=choose, nonexistent=choose)
-            return pc.local_timestamp(y.cast(pa.timestamp(unit, to))).to_numpy(zero_copy_only=False)
+            chunks = np.array_split(np.asarray(x), pa.cpu_count())
+            futures = [util.submit(convert_chunk, chunk, choose) for chunk in chunks]
+            return np.concatenate([util.result(f) for f in futures])
     if errors != "replace":
         return Vector.fast(convert("raise" if errors == "strict" else errors), x.dtype)
     # Ambiguous and nonexistent times are the ones
