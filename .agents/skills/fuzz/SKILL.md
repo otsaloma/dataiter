@@ -81,6 +81,7 @@ tabular data and the `DataFrame` class.
 - Building Data Genome 2 meters, metadata and weather
 - CDC NCHS natality birth data
 - CFPB HMDA loan/application register and filers
+- CFPB consumer complaints, Census state codes and state population estimates
 - Chicago crimes
 - ClickBench hits web analytics
 - ClinicalTrials.gov studies
@@ -100,6 +101,7 @@ tabular data and the `DataFrame` class.
 - DWD 10-minute air temperature observations, recent and historical, and station list
 - EIA-930 electricity balance and balancing-authority interchange
 - EPA AQS air quality and monitors
+- EPA TRI basic data files
 - Eurostat regional population, GDP, area and demographic indicators
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
 - FAOSTAT detailed trade matrix and crops and livestock production
@@ -150,6 +152,7 @@ tabular data and the `DataFrame` class.
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
 - NOAA GSOD daily weather
+- NOAA NDBC buoy standard meteorological data and station table
 - NOAA Storm Events details, fatalities and locations
 - NPPES NPI registry and registry API
 - NVD CVE JSON feeds
@@ -184,6 +187,7 @@ tabular data and the `DataFrame` class.
 - SSA baby names
 - Stack Overflow data dump
 - Stanford Open Policing traffic stops
+- Statistics Canada labour force, wages, CPI and population tables and cube metadata
 - StatsBomb open data
 - TPC-H
 - Tranco top-1M domain ranking
@@ -206,6 +210,7 @@ tabular data and the `DataFrame` class.
 - USDA NASS Quick Stats crops, animals and products, economics
 - USGS earthquake catalog and contributors
 - USGS instantaneous values
+- Voteview congressional roll-call votes, members, roll calls and parties
 - WikiNEuRal
 - Wikipedia clickstream
 - Wikipedia pageviews, Wikimedia sitematrix
