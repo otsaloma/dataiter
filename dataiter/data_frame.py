@@ -1453,10 +1453,15 @@ class DataFrame(dict):
             columns = {k: v.astype(dtype) for k, v in columns.items()}
         else:
             columns = {k: v.as_object() for k, v in columns.items()}
-        long = self.__class__({x: np.repeat(self[x], len(columns)) for x in ids})
-        long[names] = np.tile(Vector.fast(list(columns), str), self.nrow)
-        long[values] = np.stack(list(columns.values()), axis=1).ravel()
-        return long
+        # Take by repeated and tiled indices instead of np.repeat and np.tile,
+        # which hold the GIL for strings, to build the columns in parallel.
+        rows = np.repeat(np.arange(self.nrow), len(columns))
+        cols = np.tile(np.arange(len(columns)), self.nrow)
+        stack = lambda *x: np.stack(x, axis=1).ravel()
+        futures = {x: util.submit(np.take, self[x], rows) for x in ids}
+        futures[names] = util.submit(np.take, Vector.fast(list(columns), str), cols)
+        futures[values] = util.submit(stack, *columns.values())
+        return self.__class__({k: util.result(v) for k, v in futures.items()})
 
     def pivot_wider(self, *, ids=None, names="name", values="value", rename=None):
         """
