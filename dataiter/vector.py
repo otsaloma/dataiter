@@ -172,7 +172,6 @@ class StrProxy:
     count = str_method("count")
     decode = str_method("decode")
     encode = str_method("encode")
-    endswith = str_method("endswith")
     equal = str_method("equal")
     expandtabs = str_method("expandtabs")
     find = str_method("find")
@@ -201,7 +200,6 @@ class StrProxy:
     rindex = str_method("rindex")
     rjust = str_method("rjust")
     rstrip = str_method("rstrip")
-    startswith = str_method("startswith")
     str_len = str_method("str_len")
     strip = str_method("strip")
     swapcase = str_method("swapcase")
@@ -221,6 +219,15 @@ class StrProxy:
                 .to_numpy(zero_copy_only=False)
                 .view(Vector))
 
+    @deco.release_arrow_memory
+    def endswith(self, suffix, *args, **kwargs):
+        if not self._vector.is_string() or not isinstance(suffix, str) or args or kwargs:
+            return np.strings.endswith(self._vector, suffix, *args, **kwargs).view(Vector)
+        # np.strings.endswith is slow for long strings, Arrow is not.
+        return (pc.ends_with(pa.array(self._vector), suffix)
+                .to_numpy(zero_copy_only=False)
+                .view(Vector))
+
     def partition(self, sep):
         return str_partition(self._vector, np.strings.partition, sep)
 
@@ -229,6 +236,15 @@ class StrProxy:
 
     def slice(self, *args):
         return str_slice(self._vector, *args).view(Vector)
+
+    @deco.release_arrow_memory
+    def startswith(self, prefix, *args, **kwargs):
+        if not self._vector.is_string() or not isinstance(prefix, str) or args or kwargs:
+            return np.strings.startswith(self._vector, prefix, *args, **kwargs).view(Vector)
+        # np.strings.startswith is slow for long strings, Arrow is not.
+        return (pc.starts_with(pa.array(self._vector), prefix)
+                .to_numpy(zero_copy_only=False)
+                .view(Vector))
 
 class Vector(np.ndarray):
 

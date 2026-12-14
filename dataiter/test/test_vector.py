@@ -935,6 +935,14 @@ class TestVector:
         assert a.str.contains("北").tolist() == [False, False, True, False]
         assert a.str.contains("\x00").tolist() == [False, False, False, True]
 
+    def test_str_endswith(self):
+        a = Vector(["a long string, café", "1234", ""])
+        assert a.str.endswith("café").tolist() == [True, False, False]
+        assert a.str.endswith("").tolist() == [True, True, True]
+        assert a.str.endswith("12", 0, 2).tolist() == [False, True, False]
+        assert a.str.endswith(Vector(["é", "4", "x"])).tolist() == [True, True, False]
+        assert isinstance(a.str.endswith("4"), Vector)
+
     def test_str_partition(self):
         a = Vector(["A B C", "A", ""])
         before, sep, after = a.str.partition(" ")
@@ -958,6 +966,14 @@ class TestVector:
         assert a.str.slice(0, Vector([1, 2, 3])).tolist() == ["a", "12", None]
         assert a.str.slice([0, 1, 2], [1, 2, 3]).tolist() == ["a", "2", None]
         assert isinstance(a.str.slice(2), Vector)
+
+    def test_str_startswith(self):
+        a = Vector(["café, a long string", "1234", ""])
+        assert a.str.startswith("café").tolist() == [True, False, False]
+        assert a.str.startswith("").tolist() == [True, True, True]
+        assert a.str.startswith("34", 2).tolist() == [False, True, False]
+        assert a.str.startswith(Vector(["c", "1", "x"])).tolist() == [True, True, False]
+        assert isinstance(a.str.startswith("1"), Vector)
 
     def test_tail(self):
         a = Vector([1, 2, 3, 4, 5])
