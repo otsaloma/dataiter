@@ -337,6 +337,10 @@ class DataFrame(dict):
         ordered by row and then by column. If no differences are found, the
         data frames have no rows.
 
+        Floats computed in different ways might not match exactly. Consider
+        rounding them first, e.g. ``data.map_columns(di.of_type(float), lambda
+        x: x.round(6))``.
+
         >>> old = di.read_csv("data/vehicles.csv")
         >>> new = old.modify(hwy=lambda x: np.minimum(100, x.hwy))
         >>> added, removed, changed = new.compare(old, "id")
