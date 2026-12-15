@@ -92,7 +92,7 @@ class GeoJSON(DataFrame):
         as in :meth:`.DataFrame.select`. `dtypes` is an optional dict mapping
         column names to NumPy datatypes. `kwargs` are passed to ``json.loads``.
         """
-        with util.xopen(path, "rt", encoding=encoding) as f:
+        with util.xopen(path, "rt", encoding=encoding) as f, util.gc_paused():
             # Builds AttributeDicts while parsing, much faster than coercing
             # after, which walks all nested lists, e.g. coordinates, again.
             raw = AttributeDict.from_json(f.read(), **kwargs)
