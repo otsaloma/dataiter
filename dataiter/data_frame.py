@@ -39,6 +39,7 @@ import warnings
 import wcwidth
 import zipfile
 
+from concurrent.futures import ThreadPoolExecutor
 from dataiter import deco
 from dataiter import util
 from dataiter import Vector
@@ -1797,7 +1798,14 @@ class DataFrame(dict):
 
         # Combine files in Arrow to convert to NumPy only once,
         # which for many small files is much faster than rbind.
-        tables = list(util.get_executor().map(read, paths))
+        # With newlines_in_values, Arrow parses a file only partly in
+        # parallel, so read files in parallel too, but large files only two
+        # at a time, as each takes about 2.6x its size in memory to parse.
+        if all(Path(x).stat().st_size < 10 * 1024**2 for x in paths):
+            tables = list(util.get_executor().map(read, paths))
+        else:
+            with ThreadPoolExecutor(2) as executor:
+                tables = list(executor.map(read, paths))
         try:
             table = pa.concat_tables(tables, promote_options="permissive")
         except pa.ArrowTypeError:
