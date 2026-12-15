@@ -178,7 +178,6 @@ class StrProxy:
     add = str_method("add")
     capitalize = str_method("capitalize")
     center = str_method("center")
-    count = str_method("count")
     decode = str_method("decode")
     encode = str_method("encode")
     equal = str_method("equal")
@@ -224,6 +223,19 @@ class StrProxy:
         # as missing values are converted to empty strings, not nulls.
         return (pc.match_substring(pa.array(self._vector), x)
                 .to_numpy(zero_copy_only=False)
+                .view(Vector))
+
+    @deco.release_arrow_memory
+    def count(self, sub, *args, **kwargs):
+        if (not isinstance(sub, str) or
+            # Arrow counts an empty sub per byte, not per character.
+            not sub or args or kwargs or
+            not str_is_long(self._vector)):
+            return np.strings.count(self._vector, sub, *args, **kwargs).view(Vector)
+        # np.strings.count is slow for long strings, Arrow is not.
+        return (pc.count_substring(pa.array(self._vector), sub)
+                .to_numpy(zero_copy_only=False)
+                .astype(np.int64)
                 .view(Vector))
 
     @deco.release_arrow_memory

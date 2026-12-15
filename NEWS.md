@@ -26,7 +26,7 @@
 - `rank`, `Vector.rank`: Add method "average"
 - `set_random_seed`: New function
 - `Vector.as_float`: Speed up `errors="replace"` for strings with repeating values
-- `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
+- `Vector.str.count`, `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
 - `Vector.str.slice`, `Vector.str.str_len`: Speed up for long strings
 - `Vector.str.replace`: Speed up
 - Speed up creating vectors and data frames from Python floats

@@ -940,6 +940,16 @@ class TestVector:
         assert a.str.contains("北").tolist() == [False, False, True, False]
         assert a.str.contains("\x00").tolist() == [False, False, False, True]
 
+    def test_str_count(self):
+        a = Vector(["aaaa café", ""])
+        assert a.str.count("a").tolist() == [5, 0]
+        a = Vector(["aaaa, a long string with café and 日本語 in it", ""] * 1000)
+        for sub in ["a", "aa", "é", "日本", "x", ""]:
+            assert a.str.count(sub).tolist() == [(x or "").count(sub) for x in a.tolist()]
+        assert a.str.count("a", 2).tolist() == [(x or "")[2:].count("a") for x in a.tolist()]
+        assert a.str.count("a").dtype == np.int64
+        assert isinstance(a.str.count("a"), Vector)
+
     def test_str_endswith(self):
         a = Vector(["a long string, café", "1234", ""])
         assert a.str.endswith("café").tolist() == [True, False, False]
