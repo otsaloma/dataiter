@@ -660,8 +660,9 @@ class DataFrame(dict):
                 # Parse numbers stored as binary, as written by e.g. ClickHouse,
                 # as strings to treat blanks as missing.
                 column = column.cast(pa.large_string())
-            is_string = (pa.types.is_string(column.type) or
-                         pa.types.is_large_string(column.type))
+            value_type = column.type.value_type if pa.types.is_dictionary(column.type) else column.type
+            is_string = (pa.types.is_string(value_type) or
+                         pa.types.is_large_string(value_type))
             if (req_dtype is None and
                 (pa.types.is_list(column.type) or
                  pa.types.is_large_list(column.type) or

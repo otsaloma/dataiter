@@ -602,6 +602,22 @@ class TestDataFrame:
         data = DataFrame.from_arrow(table, dtypes={"a": object})
         assert data.a.tolist() == values
 
+    @pytest.mark.parametrize("n", [1, 100_000])
+    def test_from_arrow_dictionary(self, n):
+        a = pa.array(["a", None, "b"] * n).dictionary_encode()
+        b = pa.array(["c", "a", None] * n).dictionary_encode()
+        table = pa.table({"x": pa.chunked_array([a, b])})
+        data = DataFrame.from_arrow(table)
+        assert data.x.is_string()
+        assert data.x.tolist() == ["a", None, "b"] * n + ["c", "a", None] * n
+        data = DataFrame.from_arrow(pa.table({"x": a.slice(0, 0)}))
+        assert data.x.is_string()
+        assert data.nrow == 0
+        values = [str(i) for i in range(128)] + [None]
+        c = pa.array(values).cast(pa.dictionary(pa.int8(), pa.string()))
+        data = DataFrame.from_arrow(pa.table({"x": c}))
+        assert data.x.tolist() == values
+
     def test_from_arrow_interval(self):
         values = [(1, 2, 3000), None, (0, -1, 0)]
         table = pa.table({"a": pa.array(values, pa.month_day_nano_interval())})

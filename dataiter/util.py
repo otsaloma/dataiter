@@ -433,13 +433,29 @@ def sorted_codes(x):
     return rank[codes]
 
 def strings_from_arrow(column):
-    # Return a StringDType array from pyarrow.ChunkedArray column of strings.
+    # Return a StringDType array from pyarrow.ChunkedArray column of strings,
+    # plain or dictionary-encoded.
     # Conversion to StringDType goes via Python objects, which is slow and
     # holds the GIL. For large data, if values repeat, hash in Arrow, which
     # releases the GIL, and convert only unique values. Judge by a sample of
     # evenly spaced blocks, as is_repetitive does. For small data, threads
     # and hashing don't pay off.
     na_object = dataiter.dtypes.string.na_object
+
+    def take(dictionary, indices):
+        # Point nulls to an appended missing value instead of
+        # filling them first, which would copy all strings.
+        unique = dictionary.to_numpy(zero_copy_only=False).astype(dataiter.dtypes.string)
+        unique = np.append(unique, na_object)
+        return np.take(unique, indices.fill_null(len(unique) - 1).to_numpy())
+
+    if pa.types.is_dictionary(column.type):
+        # Already encoded, e.g. Parquet written from Pandas categoricals.
+        # Indices can be as small as int8, cast to fit the appended index.
+        column = column.unify_dictionaries()
+        dictionary = column.chunk(0).dictionary if column.num_chunks else pa.array([], column.type.value_type)
+        indices = pa.chunked_array([x.indices for x in column.chunks], column.type.index_type)
+        return take(dictionary, indices.cast(pa.int32()) if indices.type.bit_width < 32 else indices)
     if len(column) >= 50_000:
         sample = column
         if len(column) > 100_000:
@@ -449,13 +465,8 @@ def strings_from_arrow(column):
             starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
             sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
         if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
-            # Point nulls to an appended missing value instead of
-            # filling them first, which would copy all strings.
             encoded = pc.dictionary_encode(column).combine_chunks()
-            unique = encoded.dictionary.to_numpy(zero_copy_only=False).astype(dataiter.dtypes.string)
-            unique = np.append(unique, na_object)
-            indices = encoded.indices.fill_null(len(unique) - 1).to_numpy()
-            return np.take(unique, indices)
+            return take(encoded.dictionary, encoded.indices)
     # Convert in slices, as Python objects of all at once
     # would take several times the memory of the result.
     # Small slices keep memory low also for long strings,
