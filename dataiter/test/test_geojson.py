@@ -35,6 +35,8 @@ class TestGeoJSON:
         data = GeoJSON.read(path)
         assert data.nrow == 233
         assert data.ncol == 3
+        assert data.geometry[0].type == "MultiPolygon"
+        assert data.metadata.type == "FeatureCollection"
 
     def test_read_select(self):
         path = test.get_data_path(self.path)

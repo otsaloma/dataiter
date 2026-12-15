@@ -22,6 +22,7 @@
 - `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
 - `dt.convert_timezone`: Speed up
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
+- `GeoJSON.read`: Speed up and use less memory
 - `median`, `quantile`: Add `weights` argument
 - `median`, `quantile`: Speed up grouped, unless groups are small
 - `rank`, `Vector.rank`: Add method "average"
@@ -32,6 +33,9 @@
 - `Vector.str.replace`: Speed up
 - Speed up creating vectors and data frames from Python floats
 - Speed up operations on wide data frames, e.g. joins, `cbind` and grouped aggregation with one helper per column
+
+Dependencies:
+- Require attd ≥ 1.2
 
 # 2026-12-06: Dataiter 2.3
 

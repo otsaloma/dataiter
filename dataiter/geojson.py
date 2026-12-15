@@ -90,10 +90,12 @@ class GeoJSON(DataFrame):
         Will automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
         `select` is an optional list of columns or glob patterns to limit to,
         as in :meth:`.DataFrame.select`. `dtypes` is an optional dict mapping
-        column names to NumPy datatypes. `kwargs` are passed to ``json.load``.
+        column names to NumPy datatypes. `kwargs` are passed to ``json.loads``.
         """
         with util.xopen(path, "rt", encoding=encoding) as f:
-            raw = AttributeDict(json.load(f, **kwargs))
+            # Builds AttributeDicts while parsing, much faster than coercing
+            # after, which walks all nested lists, e.g. coordinates, again.
+            raw = AttributeDict.from_json(f.read(), **kwargs)
         cls._check_raw_data(raw)
         keys = util.unique_keys(key for x in raw.features for key in x.properties)
         has_ids = any("id" in x for x in raw.features)
