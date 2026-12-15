@@ -508,7 +508,12 @@ class Vector(np.ndarray):
                     return float(x)
                 except (TypeError, ValueError):
                     return np.nan
-            result[~na] = [parse(x) for x in self[~na].tolist()]
+            x = self[~na]
+            if x.is_string() and util.is_repetitive(x):
+                unique, _, codes = util.unique_codes(x)
+                result[~na] = np.array([parse(y) for y in unique.tolist()], float)[codes]
+            else:
+                result[~na] = [parse(y) for y in x.tolist()]
         return result
 
     def as_integer(self):
