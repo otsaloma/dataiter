@@ -44,13 +44,13 @@ by keys, handle missing values, pick the matching estimator (e.g.
 Explain every mismatch: a bug or semantics the documentation doesn't
 make clear are findings, a documented difference you overlooked is not.
 
-Only list findings for operations that real analysis does, and only ones
-for which you recommend a change. Don't add analysis steps just to
-exercise a feature, e.g. a list column or nested export no question
-needed. Judge a finding by the question the analysis answers, not by how
-you happened to write it: if existing features answer it another way,
-the finding is only whether that way is too inconvenient. A new function
-or argument needs a common need that existing features can't meet well,
+Only list findings for operations that real analysis uses, and only ones
+for which you recommend a change. Don't add artificial steps to your
+analysis just to reach more findings. For each of your findings, you
+must present a justification of why you hit that: what were you trying
+to accomplish and how did the issue hinder that. All findings must be
+based on idiomatic use of Dataiter. Any misuse or following quirks of
+another library do not justify findings.
 
 Start by reading `doc/_build/html/llms-full.txt` in full and work based
 on that, since that's what we recommend users point their coding agents
