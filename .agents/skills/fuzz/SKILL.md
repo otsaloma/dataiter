@@ -72,10 +72,13 @@ tabular data and the `DataFrame` class.
 
 - AEMO NEM MMSDM dispatch unit SCADA, dispatch prices, DUDETAILSUMMARY, GENUNITS and DUALLOC
 - Amazon Reviews 2023 ratings and metadata
+- Anaconda package data conda hourly downloads
 - ANP série histórica de preços de combustíveis
+- Avazu click-through rate (Avazu_x4) train, valid and test
 - AWS Public Blockchain Data, Ethereum, CoinGecko, Binance
 - Backblaze hard drive stats
 - BACI CEPII bilateral trade flows, two releases, country and product codes
+- Base Adresse Nationale (BAN) addresses
 - Binance spot aggregated trades and klines
 - BLS QCEW employment and wages, titles
 - Brazil Portal da Transparência federal spending execution
@@ -89,6 +92,7 @@ tabular data and the `DataFrame` class.
 - Chicago crimes
 - ClickBench hits web analytics
 - ClinicalTrials.gov studies
+- CMS DE-SynPUF beneficiary summaries, carrier, inpatient, outpatient and prescription drug event claims, ICD-9-CM descriptions
 - CMS Medicare Physician & Other Practitioners
 - CMS Medicare Part D Prescribers by Provider and Drug
 - CMS Open Payments general, research and ownership payments, covered recipient profile supplement
@@ -97,9 +101,11 @@ tabular data and the `DataFrame` class.
 - College Scorecard
 - Common Crawl columnar URL index
 - Complete Journey retail purchases, products, households, campaigns
+- COYO-700M metadata
 - crates.io database dump and version download archive
 - Cricsheet ball-by-ball CSV and match JSON
 - Criteo display advertising challenge (Criteo_x1) and Criteo attribution dataset
+- DBpedia entities OpenAI embeddings
 - Digitraffic rail train dumps, stations and delay cause codes
 - Digitraffic TMS (LAM) raw vehicle data and stations
 - DVF geolocated French real estate transactions
@@ -111,8 +117,10 @@ tabular data and the `DataFrame` class.
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
 - FAOSTAT detailed trade matrix and crops and livestock production
 - FDA FAERS adverse event reports
+- FDA MAUDE device reports
 - FDA NDC Directory products and packages, current and excluded
 - FEC campaign finance contributions, committees and candidates
+- FEMA NFIP claims and policies
 - France departments GeoJSON
 - GBIF species occurrences, datasets and country codes
 - GDELT events
@@ -120,10 +128,13 @@ tabular data and the `DataFrame` class.
 - German states GeoJSON
 - GHCN-Daily weather, stations and inventory
 - GH Archive GitHub events
+- GLEIF LEI golden copy, relationship records and ISIN mapping
 - Goodreads (UCSD Book Graph) fantasy interactions, books, authors, works and genres
 - Google Books Ngram 1-grams and total counts
 - Hacker News items
 - Helsinki city bikes, HSL city bike stations
+- Hugging Face Hub model and dataset cards with metadata
+- HuggingFace FineWeb sample
 - IANA root zone database
 - IBGE municipalities, municipal mesh GeoJSON and SIDRA aggregates
 - IMDb non-commercial datasets
@@ -133,11 +144,13 @@ tabular data and the `DataFrame` class.
 - INSEE SIRENE business register, geo.api.gouv.fr communes, departments and regions
 - Instacart Online Grocery orders, baskets, products, departments
 - ISO 639-3 language codes
+- ITA web server logs (NASA, ClarkNet, Saskatchewan, Calgary)
 - JHU CSSE COVID-19 time series and UID lookup table
 - LAPD crime data and LAPD divisions GeoJSON
 - Last.fm 1K users listening histories and user profiles
 - Lichess puzzle database
 - Lichess standard rated games and chess openings
+- London smart meter (LCL) half-hourly readings
 - Low Carbon London smart meter readings and tariffs
 - M5 Walmart sales, calendar and sell prices
 - MarineCadastre/NOAA AIS vessel positions
@@ -145,6 +158,8 @@ tabular data and the `DataFrame` class.
 - MediaWiki history dumps
 - Medicaid State Drug Utilization Data
 - Meteostat daily weather
+- Mexico SSA COVID-19 open data
+- Microsoft US building footprints
 - Million Song Dataset Taste Profile triplets, tracks, years and tagtraum genres
 - mledoze/countries country names, regions and currencies
 - MovieLens 25M
@@ -152,11 +167,14 @@ tabular data and the `DataFrame` class.
 - MTA subway hourly ridership and subway stations
 - MTA subway turnstile usage
 - NASA FIRMS active fire detections
+- NCBI ClinVar variant summaries
 - Netflix Prize ratings, titles, probe and qualifying sets
 - nflverse NFL play-by-play, games, players, rosters and participation
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
 - NHTSA vehicle safety complaints, recalls and defect investigations
+- NLM RxNav
 - NOAA GSOD daily weather
+- NOAA ISD global hourly observations
 - NOAA NDBC buoy standard meteorological data and station table
 - NOAA Storm Events details, fatalities and locations
 - NPPES NPI registry and registry API
@@ -177,9 +195,11 @@ tabular data and the `DataFrame` class.
 - Open Food Facts products and Open Prices
 - Open Library works, authors, ratings and reading log dumps and author works API
 - Open Power System Data time series
+- OpenMathInstruct-2
 - OpenPowerlifting
 - OpenSky Network flight lists and aircraft
 - opentransportdata.swiss Ist-Daten and service points
+- OSV vulnerabilities
 - OurAirports airports and countries
 - Overture Maps places
 - PUDL EPA CEMS emissions, EIA plants, generators, EPA–EIA crosswalk
@@ -188,6 +208,7 @@ tabular data and the `DataFrame` class.
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
 - Seattle Public Library checkouts and data dictionary
 - SEC EDGAR Financial Statement Data Sets
+- SEC Form 13F data sets
 - sensor.community (Luftdaten) sensor readings
 - SF Fire Department calls for service and fire incidents
 - SSA baby names
@@ -198,6 +219,8 @@ tabular data and the `DataFrame` class.
 - Tatoeba sentences, links, tags, audio and user reviews
 - TPC-H
 - Tranco top-1M domain ranking
+- Tulu 3 SFT mixture
+- UCI ElectricityLoadDiagrams20112014
 - UCI Gas Sensor Array Temperature Modulation
 - UCI Individual Household Electric Power Consumption
 - UCI Online Retail II
@@ -208,6 +231,7 @@ tabular data and the `DataFrame` class.
 - UK Land Registry price paid
 - UK police street crimes, outcomes and stop and search
 - UN/LOCODE code list
+- US Census ACS 5-year summary files
 - US Census ACS PUMS
 - US Census LEHD LODES commuting flows, jobs and crosswalk
 - US Census national county codes
