@@ -46,7 +46,10 @@ class TestUtil:
     def test_argsort_strings(self):
         rng = np.random.default_rng(1)
         pieces = np.array(["", "a", "b", "ab", "\0", "ä", "😀", "x" * 10], StringDType(na_object=""))
-        for x in [np.array([f"user_{x}" for x in rng.integers(0, 50_000, 100_000)], StringDType(na_object="")),
+        for x in [np.array([], StringDType(na_object="")),
+                  np.array([""] * 1000, StringDType(na_object="")),
+                  np.array([f"user_{x}" for x in rng.integers(0, 50_000, 100_000)], StringDType(na_object="")),
+                  np.array([f"prefix_common_{x % 100:02d}_{x:08d}" for x in rng.integers(0, 100_000, 200_000)], StringDType(na_object="")),
                   pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)]]:
             assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
             assert np.array_equal(util.argsort_strings(x)[1], np.unique(x, return_inverse=True)[1])
