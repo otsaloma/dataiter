@@ -39,6 +39,7 @@ import warnings
 import wcwidth
 import zipfile
 
+from concurrent.futures import Future
 from concurrent.futures import ThreadPoolExecutor
 from dataiter import deco
 from dataiter import util
@@ -611,6 +612,10 @@ class DataFrame(dict):
         for name in dtypes:
             if name not in columns:
                 raise KeyError(name)
+        if sum(x.nbytes for x in columns.values()) > 100_000_000:
+            # Release scratch buffers left in Arrow's pool by e.g. CSV or
+            # Parquet readers before NumPy allocates the output columns.
+            pa.default_memory_pool().release_unused()
 
         def numbers_from_arrow(column):
             # to_numpy would concatenate chunks into memory allocated by Arrow,
@@ -681,7 +686,10 @@ class DataFrame(dict):
                 column = np.fromiter(values, np.int64, len(column)).view("timedelta64[us]")
                 return DataFrameColumn.fast(column, column.dtype)
             if is_string and (req_dtype is None or Vector.fast([], req_dtype).is_string()):
-                return util.submit(lambda: util.strings_from_arrow(column).view(DataFrameColumn), parallel=len(column) >= 50_000)
+                # Pass in a list popped by the worker so the future doesn't
+                # hold the Arrow column alive while NumPy allocates strings.
+                box = [column]
+                return util.submit(lambda: util.strings_from_arrow(box.pop()).view(DataFrameColumn), parallel=len(column) >= 50_000)
             if is_string and np.dtype(req_dtype).kind in "iuf":
                 # Parse numbers with NumPy, which names bad values in errors,
                 # treating blanks as missing, as Vector.as_float does.
@@ -730,12 +738,21 @@ class DataFrame(dict):
                 column[na] = column.na_value
             return column
 
+        freed = 0
         for name in list(columns):
+            raw = columns.pop(name)
+            nbytes = raw.nbytes
             try:
-                column = column_from_arrow(columns.pop(name), dtypes.get(name))
+                column = column_from_arrow(raw, dtypes.get(name))
             except Exception as error:
                 error.add_note(f"Column: {name}")
                 raise
+            del raw
+            if not isinstance(column, Future):
+                freed += nbytes
+                if freed > 100_000_000:
+                    pa.default_memory_pool().release_unused()
+                    freed = 0
             yield name, column
 
     @classmethod
@@ -1775,7 +1792,7 @@ class DataFrame(dict):
                     error.add_note(f"File: {path}")
                 raise
 
-        def to_data_frame(table):
+        def extract_columns(table):
             if not header and not colnames:
                 # Translate pyarrow's f0, f1, ... back to our generated column names.
                 indices = [int(x[1:]) for x in table.column_names]
@@ -1789,17 +1806,16 @@ class DataFrame(dict):
                     (pa.types.is_integer(table[name].type) or pa.types.is_floating(table[name].type))):
                     raise ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}, expected ISO 8601 text, "
                                      "read as string and use dt.from_string with a format, e.g. '%Y%m%d'")
+            columns = dict(zip(table.column_names, table.columns))
             if na:
-                columns = table.columns
-                for i, column in enumerate(columns):
+                for name, column in list(columns.items()):
                     if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
                         # pyarrow's strings_can_be_null would apply also the default
                         # null_values to strings, so handle our na values separately.
                         missing = pc.is_in(column, pa.array(na, column.type))
                         if pc.any(missing).as_py():
-                            columns[i] = pc.if_else(missing, pa.scalar(None, column.type), column)
-                table = pa.table(columns, names=table.column_names)
-            return cls.from_arrow(table, dtypes=dtypes)
+                            columns[name] = pc.if_else(missing, pa.scalar(None, column.type), column)
+            return columns
 
         # Combine files in Arrow to convert to NumPy only once,
         # which for many small files is much faster than rbind.
@@ -1812,12 +1828,14 @@ class DataFrame(dict):
             with ThreadPoolExecutor(2) as executor:
                 tables = list(executor.map(read, paths))
         try:
-            table = pa.concat_tables(tables, promote_options="permissive")
+            columns = extract_columns(pa.concat_tables(tables, promote_options="permissive"))
         except pa.ArrowTypeError:
             # Arrow can't combine e.g. dates and datetimes, which rbind can.
-            data = [to_data_frame(x) for x in tables]
+            data = [cls._from_arrow_columns(extract_columns(tables.pop(0)), dtypes=dtypes)
+                    for _ in range(len(tables))]
             return data[0].rbind(*data[1:])
-        return to_data_frame(table)
+        del tables
+        return cls._from_arrow_columns(columns, dtypes=dtypes)
 
     @classmethod
     @deco.release_arrow_memory
@@ -1849,16 +1867,16 @@ class DataFrame(dict):
         >>> di.read_duckdb("SELECT hood, count(*) AS n FROM 'data/listings.csv' GROUP BY hood ORDER BY hood")
         """
         import duckdb
-        relation = duckdb.sql(query, params=params)
-        table = relation.to_arrow_table()
-        for i, field in enumerate(table.schema):
-            if pa.types.is_timestamp(field.type) and field.type.tz is not None:
+        table = duckdb.sql(query, params=params).to_arrow_table()
+        columns = dict(zip(table.column_names, table.columns))
+        del table
+        for name, column in list(columns.items()):
+            if pa.types.is_timestamp(column.type) and column.type.tz is not None:
                 # DuckDB labels these with its TimeZone setting, by default
                 # the system time zone, which from_arrow would convert to.
                 # Values are UTC, relabeling doesn't change them.
-                column = table.column(i).cast(pa.timestamp(field.type.unit, "UTC"))
-                table = table.set_column(i, field.name, column)
-        return cls.from_arrow(table)
+                columns[name] = column.cast(pa.timestamp(column.type.unit, "UTC"))
+        return cls._from_arrow_columns(columns)
 
     @classmethod
     def read_json(cls, path, *, encoding="utf-8", select=[], dtypes={}, **kwargs):
@@ -1991,10 +2009,13 @@ class DataFrame(dict):
                     break
                 table = pa.Table.from_batches(pending)
                 pending = table.slice(chunk_nrow).to_batches()
-                chunk = [cls.from_arrow(table.slice(0, chunk_nrow), dtypes=dtypes, timezone=timezone)]
+                chunk_table = table.slice(0, chunk_nrow)
+                columns = dict(zip(chunk_table.column_names, chunk_table.columns))
                 # As util.release_arrow_memory, but the batches are read before
                 # the loop body could count them. Chunks are meant to be large.
-                del batch, table
+                del batch, table, chunk_table
+                chunk = [cls._from_arrow_columns(columns, dtypes=dtypes, timezone=timezone)]
+                del columns
                 pa.default_memory_pool().release_unused()
                 # Don't keep a reference across yield, so that the chunk can
                 # be freed if the loop body replaces it, e.g. by filtering.

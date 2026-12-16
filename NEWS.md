@@ -9,6 +9,7 @@
 - `DataFrame.from_arrow`, `read_duckdb`, `read_parquet`: Read intervals as timedelta, counting a month as 30 days, instead of an object column of Pandas `DateOffset`
 - `DataFrame.read_csv`: Speed up and use less memory with `na`, especially for wide data
 - `DataFrame.read_csv`: Use less memory reading multiple large files, especially with `select`
+- `DataFrame.read_csv`, `read_duckdb`, `read_parquet`, `read_parquet_chunked`: Reduce peak memory use
 - `DataFrame.read_json`, `read_jsonl`, `GeoJSON.read`, `ListOfDicts.read_csv`, `read_json`, `read_jsonl`: Skip a UTF-8 byte order mark
 - `DataFrame.pivot_longer`: Speed up and use less memory, especially with string identifiers
 - `DataFrame.print_memory_use`, `Vector.get_memory_use`: Count contents of lists, tuples and dicts in object columns
