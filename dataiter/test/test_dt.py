@@ -71,8 +71,13 @@ class TestDT:
 
     def test_convert_timezone_errors_strict(self):
         for x in ["2024-11-03T01:30:00", "2024-03-10T02:30:00"]:
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError) as error:
                 dt.convert_timezone(dt.new([x]), "America/New_York", "UTC")
+            assert type(error.value) is ValueError
+        for current, to in [("Invalid/Zone", "UTC"), ("UTC", "Invalid/Zone")]:
+            with pytest.raises(ValueError) as error:
+                dt.convert_timezone(dt.new(["2024-07-01T12:00:00"]), current, to)
+            assert type(error.value) is ValueError
 
     def test_convert_timezone_scalar(self):
         x = np.datetime64("2024-07-01T12:00:00.123")

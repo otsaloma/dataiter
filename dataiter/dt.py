@@ -82,8 +82,11 @@ def convert_timezone(x, current, to, *, errors="strict"):
         # Arrow's timezone functions are single-threaded.
         with util.release_arrow_memory():
             chunks = np.array_split(np.asarray(x), pa.cpu_count())
-            futures = [util.submit(convert_chunk, chunk, choose) for chunk in chunks]
-            return np.concatenate([util.result(f) for f in futures])
+            try:
+                futures = [util.submit(convert_chunk, chunk, choose) for chunk in chunks]
+                return np.concatenate([util.result(f) for f in futures])
+            except pa.ArrowInvalid as error:
+                raise ValueError(str(error)) from None
     if errors != "replace":
         return Vector.fast(convert("raise" if errors == "strict" else errors), x.dtype)
     # Ambiguous and nonexistent times are the ones
