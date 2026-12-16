@@ -460,14 +460,11 @@ def sorted_changes(x):
     # runs clustered by another column, whose few boundaries adjacent pairs
     # miss. Missing values are left to the general path, so as to not
     # depend on how they compare.
-    if x.dtype.kind != "T" or len(x) < 10_000:
-        return None
+    if x.dtype.kind != "T" or len(x) < 10_000: return None
     sample = np.linspace(0, len(x) - 2, 1000).astype(np.int64)
     y = x[sample]
-    if (x[sample + 1] < y).any() or (y[1:] < y[:-1]).any():
-        return None
-    if (x[1:] < x[:-1]).any() or (x == dataiter.dtypes.string.na_object).any():
-        return None
+    if (x[sample + 1] < y).any() or (y[1:] < y[:-1]).any(): return None
+    if (x[1:] < x[:-1]).any() or (x == dataiter.dtypes.string.na_object).any(): return None
     change = np.ones(len(x), bool)
     np.not_equal(x[1:], x[:-1], out=change[1:])
     return change
