@@ -1056,8 +1056,10 @@ class TestDataFrame:
         b = DataFrame(k=[999_999 * 10**7, 5, 0, 500_000 * 10**7], y=[1, 2, 3, 4])
         assert a.left_join(b, "k").drop_na("y").y.tolist() == [3, 4, 1]
         a = a.modify(k=lambda x: x.k.as_string())
-        b = b.modify(k=lambda x: x.k.as_string())
+        a.k[1] = a.k.na_value
+        b = b.modify(k=lambda x: x.k.as_string()).rbind(DataFrame(k=[a.k.na_value], y=[5]))
         assert a.left_join(b, "k").drop_na("y").y.tolist() == [3, 4, 1]
+        assert a.semi_join(b.head(0), "k").nrow == 0
 
     def test_join_sparse_codes_vs_empty(self):
         a = DataFrame(k=np.arange(200) * 10**10, x=np.arange(200))

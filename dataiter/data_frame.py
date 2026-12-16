@@ -1013,25 +1013,30 @@ class DataFrame(dict):
     @deco.release_arrow_memory
     def _get_join_codes_lookup(a, b):
         # Return codes for a and b by hashing only the smaller side and looking
-        # up the larger side, rows not found getting -1, which can't match,
-        # and the unique values of the smaller side, which codes index.
+        # up the larger side, rows not found getting -1, which can't match.
+        # For strings, missing values also get -1.
         swap = len(a) > len(b)
         small, large = (b, a) if swap else (a, b)
-        unique, _, small = util.unique_codes(small)
-        type = pa.large_string() if large.dtype.kind == "T" else None
+        is_string = large.dtype.kind == "T"
+        type = pa.large_string() if is_string else None
+        encoded = pa.array(np.asarray(small), type=type).dictionary_encode()
+        value_set = encoded.dictionary
+        small = encoded.indices.to_numpy().astype(np.int64)
+        del encoded
         large = pa.array(np.asarray(large), type=type)
-        value_set = pa.array(np.asarray(unique), type=type)
         index_in = lambda x: pc.index_in(x, value_set=value_set).fill_null(-1).to_numpy().astype(np.int64)
         # pc.index_in is single-threaded, so look chunks up in parallel. Each
-        # call hashes the value set again, taking memory per thread, so only
-        # for value sets small enough for that to stay well below the data.
-        parallel = len(large) >= 1_000_000 and len(unique) <= 2_000_000
-        chunks = pa.cpu_count() if parallel else 1
+        # call hashes the value set again, taking memory per thread, so cap
+        # threads by value-set size to keep that memory bounded.
+        chunks = min(pa.cpu_count(), max(1, 32_000_000 // max(len(value_set), 1))) if len(large) >= 1_000_000 else 1
         bounds = np.linspace(0, len(large), chunks + 1).astype(np.int64)
-        futures = [util.submit(index_in, large.slice(lo, hi - lo), parallel=parallel)
+        futures = [util.submit(index_in, large.slice(lo, hi - lo), parallel=chunks > 1)
                    for lo, hi in zip(bounds[:-1], bounds[1:])]
         large = np.concatenate([util.result(f) for f in futures])
-        return (large, small, unique) if swap else (small, large, unique)
+        if is_string and (na := pc.index(value_set, pa.scalar(dataiter.dtypes.string.na_object, pa.large_string())).as_py()) >= 0:
+            small[small == na] = -1
+            large[large == na] = -1
+        return (large, small) if swap else (small, large)
 
     @staticmethod
     def _get_join_codes_sparse(codes, n):
@@ -1042,7 +1047,7 @@ class DataFrame(dict):
         # together is faster.
         if 50 * min(n, len(codes) - n) > max(n, len(codes) - n):
             return util.dense_codes(codes)[0]
-        return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:])[:2])
+        return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:]))
 
     @staticmethod
     def _get_join_codes_strings(a, b):
@@ -1050,11 +1055,10 @@ class DataFrame(dict):
         # rows not found in a lookup. If one side is much smaller, look it up,
         # otherwise hashing both sides together is faster. Finding missing
         # values among unique values is faster than comparing all strings.
-        if 2 * min(len(a), len(b)) > max(len(a), len(b)):
-            unique, _, codes = util.unique_codes(np.concatenate([a, b]))
-            a, b = codes[:len(a)], codes[len(a):]
-        else:
-            a, b, unique = DataFrame._get_join_codes_lookup(a, b)
+        if 2 * min(len(a), len(b)) <= max(len(a), len(b)):
+            return DataFrame._get_join_codes_lookup(a, b)
+        unique, _, codes = util.unique_codes(np.concatenate([a, b]))
+        a, b = codes[:len(a)], codes[len(a):]
         na = np.flatnonzero(unique == dataiter.dtypes.string.na_object)
         if len(na) > 0:
             a[a == na[0]] = -1
