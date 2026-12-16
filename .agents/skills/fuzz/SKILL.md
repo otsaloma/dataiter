@@ -121,6 +121,7 @@ tabular data and the `DataFrame` class.
 - FDA NDC Directory products and packages, current and excluded
 - FEC campaign finance contributions, committees and candidates
 - FEMA NFIP claims and policies
+- Foursquare Open Source Places (two snapshots)
 - France departments GeoJSON
 - GBIF species occurrences, datasets and country codes
 - GDELT events
@@ -144,6 +145,7 @@ tabular data and the `DataFrame` class.
 - INSEE SIRENE business register, geo.api.gouv.fr communes, departments and regions
 - Instacart Online Grocery orders, baskets, products, departments
 - ISO 639-3 language codes
+- ISO-3166 Countries with Regional Codes
 - ITA web server logs (NASA, ClarkNet, Saskatchewan, Calgary)
 - JHU CSSE COVID-19 time series and UID lookup table
 - LAPD crime data and LAPD divisions GeoJSON
