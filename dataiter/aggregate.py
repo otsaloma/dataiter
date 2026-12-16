@@ -417,6 +417,8 @@ def min_max(x, function, drop_na):
             rows = np.empty(codes.max() + 1, int)
             rows[codes] = np.arange(len(y))
             values = y[rows[function.reduceat(codes, starts[nonempty])]]
+            if not drop_na:
+                values[np.logical_or.reduceat(y.is_na(), starts[nonempty])] = y.na_value
         else:
             values = function.reduceat(y, starts[nonempty])
         return fill_missing(values, nonempty)

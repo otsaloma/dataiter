@@ -323,6 +323,13 @@ class TestAggregate:
     def test_max_nan(self):
         assert np.isnan(max(EMPTY_VECTOR))
         assert np.isnan(max(Vector([3, 2, NaN]), drop_na=False))
+        x = Vector(["b", None, "a"])
+        assert max(x, drop_na=False) == x.na_value
+        assert max(Vector([b"b", b"", b"a"]), drop_na=False) == b""
+        data = DataFrame(g=[1, 1, 2, 2], s=["x", None, "a", "b"], b=[b"x", b"", b"a", b"b"])
+        stat = data.group_by("g").aggregate(s=max("s", drop_na=False), b=max("b", drop_na=False))
+        assert stat.s.tolist() == [None, "b"]
+        assert stat.b.tolist() == [None, b"b"]
 
     def test_mean(self):
         assert np.isclose(mean(Vector([1, 2, 10])), 4.333333)
@@ -408,6 +415,13 @@ class TestAggregate:
     def test_min_nan(self):
         assert np.isnan(min(EMPTY_VECTOR))
         assert np.isnan(min(Vector([3, 2, NaN]), drop_na=False))
+        x = Vector(["b", None, "a"])
+        assert min(x, drop_na=False) == x.na_value
+        assert min(Vector([b"b", b"", b"a"]), drop_na=False) == b""
+        data = DataFrame(g=[1, 1, 2, 2], s=["x", None, "a", "b"], b=[b"x", b"", b"a", b"b"])
+        stat = data.group_by("g").aggregate(s=min("s", drop_na=False), b=min("b", drop_na=False))
+        assert stat.s.tolist() == [None, "a"]
+        assert stat.b.tolist() == [None, b"a"]
 
     def test_mode(self):
         assert mode(Vector([1])) == 1

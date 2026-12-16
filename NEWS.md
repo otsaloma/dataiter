@@ -23,6 +23,7 @@
 - `dt.convert_timezone`: Speed up
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
 - `GeoJSON.read`: Speed up and use less memory
+- `max`, `min`: Propagate missing values of strings and bytes with `drop_na=False`
 - `median`, `quantile`: Add `weights` argument
 - `median`, `quantile`: Speed up grouped, unless groups are small
 - `rank`, `Vector.rank`: Add method "average"
