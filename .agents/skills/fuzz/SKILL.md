@@ -202,6 +202,7 @@ tabular data and the `DataFrame` class.
 - OSV vulnerabilities
 - OurAirports airports and countries
 - Overture Maps places
+- Polymarket historical data quotes, trades, markets, market outcomes, events and resolutions
 - PUDL EPA CEMS emissions, EIA plants, generators, EPA–EIA crosswalk
 - RDW open data registered vehicles, fuels, APK inspections, found defects, defect codes, recalls, recall risks and statuses
 - REES46 multi-category store e-commerce events
