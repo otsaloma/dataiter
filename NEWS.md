@@ -22,6 +22,7 @@
 - `DataFrame.semi_join`, `anti_join`: Speed up and use less memory, especially when `other` has duplicate keys
 - `DataFrame.to_pandas`: Convert dates to `datetime64[ms]` instead of objects of `datetime.date`
 - `DataFrame.unique`: Speed up and use less memory for clustered high-cardinality keys
+- `DataFrame.unique`, `Vector.unique`: Speed up and use less memory for large string columns
 - `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
 - `dt.convert_timezone`: Speed up
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
