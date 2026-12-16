@@ -690,6 +690,22 @@ class DataFrame(dict):
                 # hold the Arrow column alive while NumPy allocates strings.
                 box = [column]
                 return util.submit(lambda: util.strings_from_arrow(box.pop()).view(DataFrameColumn), parallel=len(column) >= 50_000)
+            if (is_string and
+                req_dtype is not None and
+                np.dtype(req_dtype).kind == "M" and
+                (unit := np.datetime_data(np.dtype(req_dtype))[0]) != "generic"):
+                arrow_type = pa.date32() if unit == "D" else pa.timestamp(unit) if unit in ["s", "ms", "us", "ns"] else None
+                with contextlib.suppress(pa.ArrowInvalid):
+                    if arrow_type is not None:
+                        empty = pc.equal(column, "")
+                        casted = pc.if_else(empty, pa.scalar(None, column.type), column) if pc.any(empty).as_py() else column
+                        casted = casted.cast(arrow_type)
+                        if (unit == "ns" or
+                            not pc.any(pc.less(casted, pa.scalar("0001-01-01").cast(arrow_type))).as_py()):
+                            column, is_string = casted, False
+                if is_string:
+                    strings = util.strings_from_arrow(column).view(DataFrameColumn)
+                    return strings._as_datetime64(np.dtype(req_dtype), "date" if unit == "D" else "datetime", "strict")
             if is_string and np.dtype(req_dtype).kind in "iuf":
                 # Parse numbers with NumPy, which names bad values in errors,
                 # treating blanks as missing, as Vector.as_float does.

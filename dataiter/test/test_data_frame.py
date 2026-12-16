@@ -659,6 +659,23 @@ class TestDataFrame:
         data = DataFrame.from_arrow(table, dtypes={"time": "datetime64[ns]"})
         assert data.time.dtype == np.dtype("datetime64[ns]")
 
+    def test_from_arrow_datetimes_from_strings(self):
+        table = pa.table({"a": pa.array(["2020-01-01", "", None, "2024-02-29"])})
+        data = DataFrame.from_arrow(table, dtypes={"a": "datetime64[D]"})
+        assert data.a.tolist() == [datetime.date(2020, 1, 1), None, None, datetime.date(2024, 2, 29)]
+        table = pa.table({"a": pa.array(["2020-01-01", "", None]).dictionary_encode()})
+        assert DataFrame.from_arrow(table, dtypes={"a": "datetime64[D]"}).a.tolist() == [datetime.date(2020, 1, 1), None, None]
+        table = pa.table({"a": pa.array(["2020-01-01T12:34:56", "2020-01-01T12:34:56.123456", None])})
+        assert DataFrame.from_arrow(table, dtypes={"a": "datetime64[us]"}).a.tolist() == [
+            datetime.datetime(2020, 1, 1, 12, 34, 56), datetime.datetime(2020, 1, 1, 12, 34, 56, 123456), None]
+        table = pa.table({"a": pa.array(["2020-01-01T12:34:56Z", "2020-01-01T12:34:56+02:00", None])})
+        assert DataFrame.from_arrow(table, dtypes={"a": "datetime64[s]"}).a.tolist() == [
+            datetime.datetime(2020, 1, 1, 12, 34, 56), datetime.datetime(2020, 1, 1, 10, 34, 56), None]
+        for bad in ["nope", "20200101", "0000-01-01"]:
+            with pytest.raises(ValueError) as error:
+                DataFrame.from_arrow(pa.table({"a": pa.array(["2020-01-01", bad])}), dtypes={"a": "datetime64[D]"})
+            assert error.value.__notes__ == ["Column: a"]
+
     def test_from_arrow_numbers_from_strings(self):
         table = pa.table({"a": pa.array(["1", "", None, " 2", "+3"])})
         data = DataFrame.from_arrow(table, dtypes={"a": float})
