@@ -235,7 +235,8 @@ class DataFrame(dict):
                 # Create views lazily, as holding hundreds of thousands
                 # of views alive at once makes garbage collection slow.
                 stat[colname] = [function(ordered._view_rows(x)) for x in slices]
-        return stat.unselect("_index_")
+        del stat._index_
+        return stat
 
     @deco.new_from_parallel_generator
     def anti_join(self, other, *by):
