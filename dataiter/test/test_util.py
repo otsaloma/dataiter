@@ -159,6 +159,13 @@ class TestUtil:
     def test_get_print_width(self):
         assert 0 < util.get_print_width() < 1000
 
+    def test_is_repetitive(self):
+        assert not util.is_repetitive(np.zeros(500, int))
+        assert util.is_repetitive(np.repeat(np.arange(10_000), 20))
+        assert not util.is_repetitive(np.repeat(np.arange(1_000_000), 3))
+        with pytest.raises(TypeError):
+            util.is_repetitive(np.array([None] * 2000, object))
+
     def test_is_scalar(self):
         assert util.is_scalar(None)
         assert util.is_scalar(b"")

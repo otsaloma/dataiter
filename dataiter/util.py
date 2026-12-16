@@ -306,16 +306,17 @@ def is_glob(pattern):
 def is_repetitive(x):
     # Return whether values of x repeat enough for hashing to pay off,
     # judging by a sample, as hashing is slow with many unique values.
-    # Sample evenly spaced blocks of consecutive rows, as single rows with a
-    # stride would miss repeats in sorted data with runs shorter than the stride.
-    # For small inputs, Arrow's per-call overhead outweighs the gain.
+    # Sample uniformly at random with a fixed seed so the result is
+    # reproducible and independent of row order: a stride misses repeats
+    # in sorted data, while consecutive blocks mistake short runs of many
+    # unique values for low global cardinality. For small inputs, Arrow's
+    # per-call overhead outweighs the gain.
     if x.dtype.kind not in "biufmMT":
         raise TypeError(f"Expected string, number or datetime, got {x.dtype}")
     if len(x) < 1000:
         return False
     if len(x) > 100_000:
-        starts = np.linspace(0, len(x) - 100, 1000).astype(np.int64)
-        x = x[(starts[:, None] + np.arange(100)).ravel()]
+        x = x[np.random.default_rng(0).choice(len(x), 100_000, replace=False)]
     return len(unique_codes(x)[0]) < 0.9 * len(x)
 
 def is_scalar(value):
@@ -438,8 +439,7 @@ def strings_from_arrow(column):
     # Conversion to StringDType goes via Python objects, which is slow and
     # holds the GIL. For large data, if values repeat, hash in Arrow, which
     # releases the GIL, and convert only unique values. Judge by a sample of
-    # evenly spaced blocks, as is_repetitive does. For small data, threads
-    # and hashing don't pay off.
+    # evenly spaced blocks. For small data, threads and hashing don't pay off.
     na_object = dataiter.dtypes.string.na_object
 
     def take(dictionary, indices):
