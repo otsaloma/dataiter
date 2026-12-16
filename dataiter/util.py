@@ -438,8 +438,9 @@ def strings_from_arrow(column):
     # plain or dictionary-encoded.
     # Conversion to StringDType goes via Python objects, which is slow and
     # holds the GIL. For large data, if values repeat, hash in Arrow, which
-    # releases the GIL, and convert only unique values. Judge by a sample of
-    # evenly spaced blocks. For small data, threads and hashing don't pay off.
+    # releases the GIL, and convert only unique values. Judge by a random
+    # sample, as is_repetitive does. For small data, threads and hashing don't
+    # pay off.
     na_object = dataiter.dtypes.string.na_object
 
     def take(dictionary, indices):
@@ -459,11 +460,14 @@ def strings_from_arrow(column):
     if len(column) >= 50_000:
         sample = column
         if len(column) > 100_000:
-            # Take concatenates all chunks first, which overflows
-            # 32-bit string offsets for over 2 GiB of data. Slicing
-            # doesn't copy or concatenate.
-            starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
-            sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
+            # ChunkedArray.take concatenates all chunks first, which overflows
+            # 32-bit string offsets for over 2 GiB of data. Sample each chunk
+            # separately instead.
+            rng = np.random.default_rng(0)
+            chunks = [chunk.take(rng.choice(len(chunk), k, replace=False))
+                      for chunk in column.chunks
+                      if (k := min(len(chunk), round(100_000 * len(chunk) / len(column))))]
+            sample = pa.chunked_array(chunks, column.type)
         if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
             encoded = pc.dictionary_encode(column).combine_chunks()
             return take(encoded.dictionary, encoded.indices)

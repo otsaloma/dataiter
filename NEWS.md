@@ -3,6 +3,7 @@
 - `DataFrame.anti_join`, `full_join`, `inner_join`, `left_join`, `semi_join`: Speed up for large data against small, e.g. by string keys or multiple keys
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.explode`: Speed up and use less memory when splitting strings
+- `DataFrame.from_arrow`, `read_csv`, `read_duckdb`, `read_parquet`: Speed up and use less memory reading clustered high-cardinality string columns
 - `DataFrame.from_arrow`, `read_csv`, `read_parquet`: Return memory to the OS when data frames read are freed
 - `DataFrame.from_arrow`, `read_parquet`: Speed up reading dictionary-encoded strings, e.g. Parquet written from Pandas categoricals
 - `DataFrame.from_arrow`, `read_duckdb`, `read_parquet`: Read intervals as timedelta, counting a month as 30 days, instead of an object column of Pandas `DateOffset`
