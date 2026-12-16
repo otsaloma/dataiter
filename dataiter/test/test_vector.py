@@ -577,6 +577,9 @@ class TestVector:
         a = Vector([str(i) for i in range(100)])
         values = [str(i) for i in range(0, 100, 3)]
         assert a.is_in(values).tolist() == np.isin(np.array(a.tolist()), values).tolist()
+        large = Vector(np.tile(["a", "b", "c", "d", "e", ""], 40_000))
+        expected = np.tile([True, False, True, True, False, True], 40_000)
+        assert np.array_equal(large.is_in(["a", "c", "d", ""]), expected)
 
     def test_is_in_scalar(self):
         with pytest.raises(TypeError):

@@ -31,6 +31,7 @@
 - `rank`, `Vector.rank`: Add method "average"
 - `set_random_seed`: New function
 - `Vector.as_float`: Speed up `errors="replace"` for strings with repeating values
+- `Vector.is_in`: Speed up for strings
 - `Vector.str.count`, `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
 - `Vector.str.slice`, `Vector.str.str_len`: Speed up for long strings
 - `Vector.str.replace`: Speed up

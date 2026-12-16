@@ -766,7 +766,7 @@ class Vector(np.ndarray):
             # np.isin treats sets and other non-sequences as a single element.
             values = list(values)
         values = self._coerce_datetime(values)[1]
-        if self.is_string() and len(values) >= 10:
+        if self.is_string() and len(values) >= 4:
             # StringDType has hasobject set, so np.isin never sorts,
             # but compares one value at a time, slow for many values.
             # Hash values instead, with a set for small inputs, as it beats
@@ -776,8 +776,15 @@ class Vector(np.ndarray):
                 values = set(values)
                 return np.fromiter((x in values for x in self), bool, self.length).view(self.__class__)
             values = pa.array([x for x in values if isinstance(x, str)], pa.large_string())
-            found = pc.is_in(pa.array(np.asarray(self), pa.large_string()), value_set=values)
-            return found.to_numpy(zero_copy_only=False).view(self.__class__)
+            array = pa.array(np.asarray(self), pa.large_string())
+            chunks = min(pa.cpu_count(), max(1, 32_000_000 // max(len(values), 1))) if self.length >= 200_000 else 1
+            if chunks < 2:
+                return pc.is_in(array, value_set=values).to_numpy(zero_copy_only=False).view(self.__class__)
+            bounds = np.linspace(0, len(array), chunks + 1).astype(np.int64)
+            is_in = lambda x: pc.is_in(x, value_set=values).to_numpy(zero_copy_only=False)
+            futures = [util.submit(is_in, array.slice(lo, hi - lo), parallel=True)
+                       for lo, hi in zip(bounds[:-1], bounds[1:])]
+            return np.concatenate([util.result(f) for f in futures]).view(self.__class__)
         return np.isin(self, values).view(self.__class__)
 
     def is_integer(self):
