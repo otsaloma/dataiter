@@ -90,6 +90,8 @@ tabular data and the `DataFrame` class.
 - CFPB HMDA loan/application register and filers
 - CFPB consumer complaints, Census state codes and state population estimates
 - Chicago crimes
+- Chicago Divvy bike share trips and GBFS station feeds
+- Chicago Traffic Crashes (crashes, vehicles and people)
 - ClickBench hits web analytics
 - ClinicalTrials.gov studies
 - CMS DE-SynPUF beneficiary summaries, carrier, inpatient, outpatient and prescription drug event claims, ICD-9-CM descriptions
@@ -110,9 +112,11 @@ tabular data and the `DataFrame` class.
 - Digitraffic TMS (LAM) raw vehicle data and stations
 - DVF geolocated French real estate transactions
 - DWD 10-minute air temperature observations, recent and historical, and station list
+- ECB Euro foreign exchange reference rates
 - EIA-930 electricity balance and balancing-authority interchange
 - EPA AQS air quality and monitors
 - EPA TRI basic data files
+- EU TED public procurement contract award notices, contract notices and Eurostat NUTS GeoJSON
 - Eurostat regional population, GDP, area and demographic indicators
 - Eurostat weekly deaths by NUTS region, population and GEO codelist
 - FAOSTAT detailed trade matrix and crops and livestock production
@@ -148,6 +152,7 @@ tabular data and the `DataFrame` class.
 - ISO-3166 Countries with Regional Codes
 - ITA web server logs (NASA, ClarkNet, Saskatchewan, Calgary)
 - JHU CSSE COVID-19 time series and UID lookup table
+- KuaiRand-Star short-video recommendation events, items, item statistics, item tags, users and video categories
 - LAPD crime data and LAPD divisions GeoJSON
 - Last.fm 1K users listening histories and user profiles
 - Lichess puzzle database
@@ -168,6 +173,7 @@ tabular data and the `DataFrame` class.
 - MusicBrainz database dump
 - MTA subway hourly ridership and subway stations
 - MTA subway turnstile usage
+- NASA Exoplanet Archive planetary systems and composite parameters
 - NASA FIRMS active fire detections
 - NCBI ClinVar variant summaries
 - Netflix Prize ratings, titles, probe and qualifying sets
@@ -206,8 +212,10 @@ tabular data and the `DataFrame` class.
 - Overture Maps places
 - Polymarket historical data quotes, trades, markets, market outcomes, events and resolutions
 - PUDL EPA CEMS emissions, EIA plants, generators, EPA–EIA crosswalk
+- PyPI file downloads and package JSON API metadata
 - RDW open data registered vehicles, fuels, APK inspections, found defects, defect codes, recalls, recall risks and statuses
 - REES46 multi-category store e-commerce events
+- RTE France éCO2mix national electricity generation and consumption
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
 - Seattle Public Library checkouts and data dictionary
 - SEC EDGAR Financial Statement Data Sets
