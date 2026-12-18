@@ -408,6 +408,13 @@ class TestDT:
         assert dt.replace(a, year=2025, month=2, day=3).equal(b)
         assert dt.replace(a, year=[2025, 2025], month=2, day=3).equal(b)
 
+    def test_replace_errors(self):
+        a = dt.new(["2024-02-29T12:00:00", "2024-03-01T12:00:00", NaT])
+        b = dt.new([NaT, "2023-03-01T12:00:00", NaT])
+        with pytest.raises(ValueError):
+            dt.replace(a, year=2023)
+        assert dt.replace(a, year=2023, errors="replace").equal(b)
+
     def test_replace_nanoseconds(self):
         a = Vector(["2022-10-15T12:34:56", NaT], "datetime64[ns]")
         b = Vector(["2022-01-01T12:34:56", NaT], "datetime64[ns]")

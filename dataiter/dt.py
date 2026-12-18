@@ -509,9 +509,13 @@ def quarter(x):
     return y if np.isnan(y).any() else y.astype(int)
 
 @_vectorized_datetime
-def replace(x, year=None, month=None, day=None, hour=None, minute=None, second=None, microsecond=None):
+def replace(x, year=None, month=None, day=None, hour=None, minute=None, second=None, microsecond=None, *, errors="strict"):
     """
     Return datetime `x` with given components replaced.
+
+    `errors` determines how to handle invalid results, e.g. February 29 in
+    a non-leap year: ``"strict"`` to raise ``ValueError``, ``"replace"`` to
+    replace them with missing values.
 
     >>> x = dt.new(["2022-10-15"])
     >>> dt.replace(x, month=1, day=1)
@@ -526,7 +530,7 @@ def replace(x, year=None, month=None, day=None, hour=None, minute=None, second=N
     components = {k: globals()[k](x) for k in keys} | given
     # Keep shape and missing values of x even if all components are given.
     components["year"] = np.where(np.isnat(x), np.nan, components["year"])
-    out = from_components(**components)
+    out = from_components(**components, errors=errors)
     return out if is_date and len(components) > 3 else out.astype(x.dtype)
 
 def second(x):
