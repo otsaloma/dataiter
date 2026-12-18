@@ -39,7 +39,6 @@ import warnings
 import wcwidth
 import zipfile
 
-from concurrent.futures import Future
 from concurrent.futures import ThreadPoolExecutor
 from dataiter import deco
 from dataiter import util
@@ -757,19 +756,16 @@ class DataFrame(dict):
 
         freed = 0
         for name in list(columns):
-            raw = columns.pop(name)
-            nbytes = raw.nbytes
+            column = columns.pop(name)
+            freed += column.nbytes
             try:
-                column = column_from_arrow(raw, dtypes.get(name))
+                column = column_from_arrow(column, dtypes.get(name))
             except Exception as error:
                 error.add_note(f"Column: {name}")
                 raise
-            del raw
-            if not isinstance(column, Future):
-                freed += nbytes
-                if freed > 100_000_000:
-                    pa.default_memory_pool().release_unused()
-                    freed = 0
+            if freed > 100_000_000:
+                pa.default_memory_pool().release_unused()
+                freed = 0
             yield name, column
 
     @classmethod
@@ -2026,13 +2022,11 @@ class DataFrame(dict):
                     break
                 table = pa.Table.from_batches(pending)
                 pending = table.slice(chunk_nrow).to_batches()
-                chunk_table = table.slice(0, chunk_nrow)
-                columns = dict(zip(chunk_table.column_names, chunk_table.columns))
+                columns = dict(zip(table.column_names, table.slice(0, chunk_nrow).columns))
                 # As util.release_arrow_memory, but the batches are read before
                 # the loop body could count them. Chunks are meant to be large.
-                del batch, table, chunk_table
+                del batch, table
                 chunk = [cls._from_arrow_columns(columns, dtypes=dtypes, timezone=timezone)]
-                del columns
                 pa.default_memory_pool().release_unused()
                 # Don't keep a reference across yield, so that the chunk can
                 # be freed if the loop body replaces it, e.g. by filtering.

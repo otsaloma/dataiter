@@ -467,30 +467,29 @@ def strings_from_arrow(column):
             sample = pa.chunked_array(chunks, column.type)
         if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
             encoded = pc.dictionary_encode(column).combine_chunks()
-            nbytes = column.nbytes
-            # Free the Arrow strings before NumPy allocates the output.
-            column = sample = None
-            if nbytes > 100_000_000:
+            if column.nbytes > 100_000_000:
+                # Free the Arrow strings before NumPy allocates the output.
+                column = sample = None
                 pa.default_memory_pool().release_unused()
             return take(encoded.dictionary, encoded.indices)
     # Convert in slices, as Python objects of all at once
     # would take several times the memory of the result.
     # Small slices keep memory low also for long strings,
     # e.g. text, and are faster too.
+    # Pop chunks as converted to free their memory along the way.
     strings = np.empty(len(column), dataiter.dtypes.string)
-    chunks = list(column.chunks)
+    chunks, pos, freed = column.chunks, 0, 0
     del column
-    pos = freed = 0
     while chunks:
         chunk = chunks.pop(0)
-        nbytes = chunk.nbytes
+        freed += chunk.nbytes
         for start in range(0, len(chunk), 20_000):
             piece = chunk.slice(start, 20_000).fill_null(na_object)
             strings[pos:pos + len(piece)] = piece.to_numpy(zero_copy_only=False)
             pos += len(piece)
-        del chunk
-        freed += nbytes
         if freed > 100_000_000:
+            # Without nulls, fill_null returns the slice, sharing the chunk.
+            chunk = piece = None
             pa.default_memory_pool().release_unused()
             freed = 0
     return strings
