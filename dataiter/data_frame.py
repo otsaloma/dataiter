@@ -2473,13 +2473,10 @@ class DataFrame(dict):
         >>> data.unique("hood")
         """
         colnames = colnames or self.colnames
-        if len(colnames) == 1 and self[colnames[0]].is_string():
-            keep = util.unique_codes(self[colnames[0]])[1]
-        else:
-            # Hashing one combined code per row gives first occurrences
-            # without slow sorting, especially of strings.
-            columns = self._get_unordered_codes([self[x] for x in colnames])
-            keep = self._get_unique_rows(columns, self.nrow)
+        # Hashing one combined code per row gives first occurrences
+        # without slow sorting, especially of strings.
+        columns = self._get_unordered_codes([self[x] for x in colnames])
+        keep = self._get_unique_rows(columns, self.nrow)
         for colname, column in self.items():
             yield colname, util.submit(np.take, column, keep)
 

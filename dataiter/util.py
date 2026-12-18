@@ -618,29 +618,8 @@ def unique_codes(x):
         raise TypeError(f"Expected string, bytes, number or datetime, got {x.dtype}")
     type = pa.large_string() if x.dtype.kind == "T" else None
     with release_arrow_memory():
-        if x.dtype.kind == "T" and len(y) >= 1_000_000:
-            # Convert and hash large string arrays in bounded parallel waves
-            # to avoid materializing the whole column in Arrow at once.
-            arr = np.asarray(y)
-            chunk_size = 500_000
-            starts = range(0, len(arr), chunk_size)
-            def encode_chunk(lo):
-                return pa.array(arr[lo:lo + chunk_size], type=type).dictionary_encode()
-            encoded = []
-            for wave in itertools.batched(starts, min(4, pa.cpu_count())):
-                futures = [submit(encode_chunk, lo, parallel=len(wave) > 1) for lo in wave]
-                encoded.extend(result(f) for f in futures)
-            unified = pa.chunked_array(encoded).unify_dictionaries()
-            del encoded
-            codes = np.empty(len(arr), np.int64)
-            pos = 0
-            for chunk in unified.chunks:
-                codes[pos:pos + len(chunk)] = chunk.indices.to_numpy()
-                pos += len(chunk)
-            del unified
-        else:
-            codes = pa.array(np.asarray(y), type=type).dictionary_encode().indices
-            codes = codes.to_numpy().astype(np.int64)
+        codes = pa.array(np.asarray(y), type=type).dictionary_encode().indices
+        codes = codes.to_numpy().astype(np.int64)
     first = np.ones(len(codes), bool)
     first[1:] = codes[1:] > np.maximum.accumulate(codes)[:-1]
     first = np.flatnonzero(first)

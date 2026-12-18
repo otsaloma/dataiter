@@ -252,16 +252,6 @@ class TestUtil:
         assert np.array_equal(first, np.arange(0, 100_000, 2))
         assert np.array_equal(codes, np.repeat(np.arange(50_000), 2))
 
-    def test_unique_codes_chunked(self):
-        rng = np.random.default_rng(0)
-        vocab = np.array(["", "ä", "😀"] + [f"id_{i:06d}" for i in range(1000)], StringDType(na_object=""))
-        x = vocab[rng.integers(0, len(vocab), 1_200_000)]
-        unique, first, codes = util.unique_codes(x)
-        assert np.array_equal(unique, x[first])
-        assert np.array_equal(unique[codes], x)
-        assert np.all(first[:-1] < first[1:])
-        assert len(unique) == len(set(x.tolist()))
-
     def test_unique_keys(self):
         assert util.unique_keys([1, 2, 3]) == [1, 2, 3]
         assert util.unique_keys([1, 2, 3, 1]) == [1, 2, 3]
