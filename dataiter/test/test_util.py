@@ -166,7 +166,6 @@ class TestUtil:
     def test_is_repetitive(self):
         assert not util.is_repetitive(np.zeros(500, int))
         assert util.is_repetitive(np.repeat(np.arange(10_000), 20))
-        assert not util.is_repetitive(np.repeat(np.arange(1_000_000), 3))
         with pytest.raises(TypeError):
             util.is_repetitive(np.array([None] * 2000, object))
 
@@ -227,7 +226,6 @@ class TestUtil:
             assert np.array_equal(util.sorted_codes(x), np.unique(x, return_inverse=True)[1])
 
     def test_strings_from_arrow(self):
-        # Multi-chunk >100k arrays covering both low-cardinality and clustered high-cardinality.
         low = pa.chunked_array([pa.array(["a", "b", None] * 20_000), pa.array([], pa.string()), pa.array(["c", "a", None] * 20_000)])
         out = util.strings_from_arrow(low)
         assert len(out) == 120_000

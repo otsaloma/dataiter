@@ -306,17 +306,16 @@ def is_glob(pattern):
 def is_repetitive(x):
     # Return whether values of x repeat enough for hashing to pay off,
     # judging by a sample, as hashing is slow with many unique values.
-    # Sample uniformly at random with a fixed seed so the result is
-    # reproducible and independent of row order: a stride misses repeats
-    # in sorted data, while consecutive blocks mistake short runs of many
-    # unique values for low global cardinality. For small inputs, Arrow's
-    # per-call overhead outweighs the gain.
+    # Sample evenly spaced blocks of consecutive rows, as single rows with a
+    # stride would miss repeats in sorted data with runs shorter than the stride.
+    # For small inputs, Arrow's per-call overhead outweighs the gain.
     if x.dtype.kind not in "biufmMT":
         raise TypeError(f"Expected string, number or datetime, got {x.dtype}")
     if len(x) < 1000:
         return False
     if len(x) > 100_000:
-        x = x[np.random.default_rng(0).choice(len(x), 100_000, replace=False)]
+        starts = np.linspace(0, len(x) - 100, 1000).astype(np.int64)
+        x = x[(starts[:, None] + np.arange(100)).ravel()]
     return len(unique_codes(x)[0]) < 0.9 * len(x)
 
 def is_scalar(value):
@@ -435,9 +434,9 @@ def strings_from_arrow(column):
     # plain or dictionary-encoded.
     # Conversion to StringDType goes via Python objects, which is slow and
     # holds the GIL. For large data, if values repeat, hash in Arrow, which
-    # releases the GIL, and convert only unique values. Judge by a random
-    # sample, as is_repetitive does. For small data, threads and hashing don't
-    # pay off.
+    # releases the GIL, and convert only unique values. Judge by a sample of
+    # evenly spaced blocks, as is_repetitive does. For small data, threads
+    # and hashing don't pay off.
     na_object = dataiter.dtypes.string.na_object
 
     def take(dictionary, indices):
@@ -457,14 +456,11 @@ def strings_from_arrow(column):
     if len(column) >= 50_000:
         sample = column
         if len(column) > 100_000:
-            # ChunkedArray.take concatenates all chunks first, which overflows
-            # 32-bit string offsets for over 2 GiB of data. Sample each chunk
-            # separately instead.
-            rng = np.random.default_rng(0)
-            chunks = [chunk.take(rng.choice(len(chunk), k, replace=False))
-                      for chunk in column.chunks
-                      if (k := min(len(chunk), round(100_000 * len(chunk) / len(column))))]
-            sample = pa.chunked_array(chunks, column.type)
+            # Take concatenates all chunks first, which overflows
+            # 32-bit string offsets for over 2 GiB of data. Slicing
+            # doesn't copy or concatenate.
+            starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
+            sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
         if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
             encoded = pc.dictionary_encode(column).combine_chunks()
             if column.nbytes > 100_000_000:

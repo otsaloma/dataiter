@@ -4,7 +4,6 @@
 - `DataFrame.anti_join`, `full_join`, `inner_join`, `left_join`, `semi_join`: Speed up for large data against small, e.g. by string keys or multiple keys
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.explode`: Speed up and use less memory when splitting strings
-- `DataFrame.from_arrow`, `read_csv`, `read_duckdb`, `read_parquet`: Speed up and use less memory reading clustered high-cardinality string columns
 - `DataFrame.from_arrow`, `read_csv`, `read_parquet`: Return memory to the OS when data frames read are freed
 - `DataFrame.from_arrow`, `read_parquet`, `read_parquet_chunked`: Speed up and use less memory casting string columns to dates and datetimes via `dtypes`
 - `DataFrame.from_arrow`, `read_parquet`: Speed up reading dictionary-encoded strings, e.g. Parquet written from Pandas categoricals
@@ -23,7 +22,6 @@
 - `DataFrame.select`, `unselect`: Accept functions, e.g. `di.of_type(float)`, to select columns
 - `DataFrame.semi_join`, `anti_join`: Speed up and use less memory, especially when `other` has duplicate keys
 - `DataFrame.to_pandas`: Convert dates to `datetime64[ms]` instead of objects of `datetime.date`
-- `DataFrame.unique`: Speed up and use less memory for clustered high-cardinality keys
 - `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
 - `dt.convert_timezone`: Raise `ValueError` instead of `pyarrow.ArrowInvalid` on invalid times and timezones
 - `dt.convert_timezone`: Speed up
