@@ -1280,7 +1280,7 @@ class TestDataFrame:
         long = DataFrame(id=[1, 1, 2], m=[2, 10, 1], value=[1, 2, 3])
         wide = long.pivot_wider(ids="id", names="m", values="value")
         assert wide.colnames == ["id", "2", "10", "1"]
-        wide = long.pivot_wider(ids="id", names="m", values="value", rename=lambda x: f"m{x}")
+        wide = long.pivot_wider(ids="id", names="m", values="value", rename=lambda x: "m" + x)
         assert wide.colnames == ["id", "m2", "m10", "m1"]
 
     def test_pivot_wider_missing_names(self):

@@ -1601,7 +1601,9 @@ class DataFrame(dict):
         column = self[values]
         for i in np.argsort(first):
             indices = order[bounds[i]:bounds[i+1]]
-            colname = rename(unique[i]) if rename else str(unique[i])
+            colname = str(unique[i])
+            if rename:
+                colname = rename(colname)
             if len(indices) == wide.nrow:
                 # No missing values needed, keep data type.
                 wide[colname] = column[indices]
