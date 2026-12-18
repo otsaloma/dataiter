@@ -103,6 +103,7 @@ tabular data and the `DataFrame` class.
 - College Scorecard
 - Common Crawl columnar URL index
 - Complete Journey retail purchases, products, households, campaigns
+- Corporación Favorita sales, items, stores, transactions and holidays
 - COYO-700M metadata
 - crates.io database dump and version download archive
 - Cricsheet ball-by-ball CSV and match JSON
@@ -250,6 +251,7 @@ tabular data and the `DataFrame` class.
 - US Census ZCTA gazetteer
 - US states GeoJSON
 - US flights
+- USDA FoodData Central foods, branded foods, nutrients and portions
 - USDA NASS Quick Stats crops, animals and products, economics
 - USGS earthquake catalog and contributors
 - USGS instantaneous values
