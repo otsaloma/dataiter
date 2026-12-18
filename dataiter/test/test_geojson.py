@@ -38,6 +38,14 @@ class TestGeoJSON:
         assert data.geometry[0].type == "MultiPolygon"
         assert data.metadata.type == "FeatureCollection"
 
+    def test_metadata(self):
+        data = GeoJSON.read(test.get_data_path(self.path))
+        data.metadata.name = "neighbourhoods"
+        for new in [data.filter(neighbourhood_group="Queens"), data.copy(), data.deepcopy()]:
+            assert new.metadata == data.metadata
+            new.metadata.name = "new"
+            assert data.metadata.name == "neighbourhoods"
+
     def test_read_select(self):
         path = test.get_data_path(self.path)
         data = GeoJSON.read(path, select=["neighbourhood"])

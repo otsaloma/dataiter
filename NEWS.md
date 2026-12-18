@@ -26,6 +26,7 @@
 - `dt.convert_timezone`: Raise `ValueError` instead of `pyarrow.ArrowInvalid` on invalid times and timezones
 - `dt.convert_timezone`: Speed up
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
+- `GeoJSON`: Keep `metadata`, e.g. `crs`, in data frame operations and copies instead of resetting it
 - `GeoJSON.read`: Speed up and use less memory
 - `max`, `min`: Propagate missing values of strings and bytes with `drop_na=False`
 - `median`, `quantile`: Add `weights` argument

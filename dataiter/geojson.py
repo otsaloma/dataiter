@@ -20,6 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+import copy
 import json
 
 from attd import AttributeDict
@@ -62,6 +63,9 @@ class GeoJSON(DataFrame):
         super().__init__(*args, **kwargs)
         self.metadata = AttributeDict(type="FeatureCollection")
 
+    def __copy__(self):
+        return self._new(self)
+
     @classmethod
     def _check_raw_data(cls, data):
         if data.type not in cls.TOP_LEVEL_TYPES:
@@ -81,6 +85,11 @@ class GeoJSON(DataFrame):
         for key, value in feature.properties.items():
             if isinstance(value, tuple(cls.PROPERTY_TYPES)): continue
             raise TypeError(f"Property type {type(value)} of {key!r} not supported")
+
+    def _new(self, *args, **kwargs):
+        new = super()._new(*args, **kwargs)
+        new.metadata = copy.deepcopy(self.metadata)
+        return new
 
     @classmethod
     def read(cls, path, *, encoding="utf-8", select=[], dtypes={}, **kwargs):
