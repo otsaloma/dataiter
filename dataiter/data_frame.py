@@ -1762,6 +1762,10 @@ class DataFrame(dict):
         # Booleans too, as text not recognized as boolean, e.g. "t",
         # would be read as strings, which convert to bool by truthiness.
         column_types |= {k: pa.bool_() for k, v in dtypes.items() if Vector.fast([], v).is_boolean()}
+        # Floats too, as for any column left to type guessing, Arrow keeps all
+        # columns parsed until the end, even with select. Not integers or
+        # datetimes, which Arrow parses more strictly, e.g. rejects "1.0".
+        column_types |= {k: pa.float64() for k, v in dtypes.items() if Vector.fast([], v).is_float()}
         read_options = csv.ReadOptions(encoding=encoding,
                                        skip_rows=skip,
                                        column_names=colnames,

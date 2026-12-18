@@ -1497,8 +1497,10 @@ class TestDataFrame:
         path = tmp_path / "test.csv"
         path.write_text("a,b\n1,2\n3,x\n", "utf-8")
         with pytest.raises(ValueError, match="'x'") as error:
-            DataFrame.read_csv(path, dtypes={"a": float, "b": float})
+            DataFrame.read_csv(path, dtypes={"a": int, "b": int})
         assert error.value.__notes__ == ["Column: b"]
+        with pytest.raises(ValueError, match="'x'"):
+            DataFrame.read_csv(path, dtypes={"a": float, "b": float})
 
     def test_read_csv_dtypes_missing(self, tmp_path):
         path = tmp_path / "test.csv"
