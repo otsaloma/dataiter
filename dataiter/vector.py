@@ -20,6 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+import contextlib
 import dataiter
 import datetime
 import functools
@@ -492,6 +493,7 @@ class Vector(np.ndarray):
                 unique, _, codes = util.unique_codes(x)
                 return Vector.fast([parse(y) for y in unique], dtype)[codes].view(self.__class__)
 
+    @deco.release_arrow_memory
     def as_float(self, *, errors="strict"):
         """
         Return vector converted to float data type.
@@ -508,6 +510,11 @@ class Vector(np.ndarray):
         if errors not in ["strict", "replace"]:
             raise ValueError(f"Bad {errors=}")
         na = self.is_na()
+        if self.is_string():
+            # Arrow's parsing is faster, but stricter, e.g. rejecting " 1".
+            with contextlib.suppress(pa.ArrowInvalid):
+                result = pa.array(self, mask=na).cast(pa.float64())
+                return result.to_numpy(zero_copy_only=False).copy().view(self.__class__)
         result = np.full(self.length, np.nan).view(self.__class__)
         try:
             # NumPy can't convert missing strings to float

@@ -360,6 +360,12 @@ class TestVector:
         assert a.is_float()
         assert a.equal(Vector([1.0, np.nan, 3.0]))
 
+    def test_as_float_strings(self):
+        a = Vector(["1", "2.5", "-3e2", "inf"]).as_float()
+        assert a.flags.writeable
+        assert a.equal(Vector([1.0, 2.5, -300.0, np.inf]))
+        assert Vector([" 1", "+2.5", "1_000"]).as_float().equal(Vector([1.0, 2.5, 1000.0]))
+
     def test_as_float_errors(self):
         a = Vector(["1", "", "2.5", "DQ", "-3"])
         with pytest.raises(ValueError):
