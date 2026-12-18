@@ -1,6 +1,6 @@
 # PENDING: Dataiter 2.4
 
-- `DataFrame.aggregate`, `count`: Use less memory and speed up for many groups
+- `DataFrame.aggregate`, `count`: Use less memory for many groups and speed up
 - `DataFrame.anti_join`, `full_join`, `inner_join`, `left_join`, `semi_join`: Speed up for large data against small, e.g. by string keys or multiple keys
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.explode`: Speed up and use less memory when splitting strings

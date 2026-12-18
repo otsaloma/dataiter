@@ -959,8 +959,12 @@ class DataFrame(dict):
         columns = [util.submit(encode, self[x]) for x in colnames]
         key = self._get_codes([util.result(x) for x in columns])
         if key.max(initial=0) < 2**16:
-            # Stable sort of 16-bit integers is a radix sort, much faster.
+            # Stable sort of 16-bit integers is a radix sort, much faster,
+            # and counting group sizes is faster than comparing sorted keys.
             key = key.astype(np.uint16)
+            sizes = np.bincount(key)
+            sizes = sizes[sizes > 0]
+            return util.argsort(key), np.cumsum(sizes) - sizes
         order = util.argsort(key)
         key = key[order]
         change = np.ones(self.nrow, bool)
