@@ -127,6 +127,7 @@ tabular data and the `DataFrame` class.
 - FDA NDC Directory products and packages, current and excluded
 - FEC campaign finance contributions, committees and candidates
 - FEMA NFIP claims and policies
+- FMCSA inspections, violations, units, crashes and company census
 - Foursquare Open Source Places (two snapshots)
 - France departments GeoJSON
 - GBIF species occurrences, datasets and country codes
