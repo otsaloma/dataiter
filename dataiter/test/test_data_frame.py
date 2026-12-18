@@ -677,6 +677,12 @@ class TestDataFrame:
             assert error.value.__notes__ == ["Column: a"]
 
     def test_from_arrow_numbers_from_strings(self):
+        table = pa.table({"a": pa.array(["1", "", None, "2"])})
+        assert DataFrame.from_arrow(table, dtypes={"a": float}).a.tolist() == [1.0, None, None, 2.0]
+        table = pa.table({"a": pa.array(["1", "2"]).dictionary_encode()})
+        data = DataFrame.from_arrow(table, dtypes={"a": np.int32})
+        assert data.a.dtype == np.int32
+        assert data.a.tolist() == [1, 2]
         table = pa.table({"a": pa.array(["1", "", None, " 2", "+3"])})
         data = DataFrame.from_arrow(table, dtypes={"a": float})
         assert data.a.tolist() == [1.0, None, None, 2.0, 3.0]

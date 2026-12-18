@@ -707,6 +707,11 @@ class DataFrame(dict):
                     strings = util.strings_from_arrow(column).view(DataFrameColumn)
                     return strings._as_datetime64(np.dtype(req_dtype), "date" if unit == "D" else "datetime", "strict")
             if is_string and np.dtype(req_dtype).kind in "iuf":
+                with contextlib.suppress(pa.ArrowInvalid):
+                    empty = pc.equal(column, "")
+                    casted = pc.if_else(empty, pa.scalar(None, column.type), column) if pc.any(empty).as_py() else column
+                    column, is_string = casted.cast(pa.from_numpy_dtype(np.dtype(req_dtype))), False
+            if is_string and np.dtype(req_dtype).kind in "iuf":
                 # Parse numbers with NumPy, which names bad values in errors,
                 # treating blanks as missing, as Vector.as_float does.
                 # Arrow's parsing is stricter, e.g. rejecting " 1" and "+1".

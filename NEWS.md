@@ -5,7 +5,7 @@
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.explode`: Speed up and use less memory when splitting strings
 - `DataFrame.from_arrow`, `read_csv`, `read_parquet`: Return memory to the OS when data frames read are freed
-- `DataFrame.from_arrow`, `read_parquet`, `read_parquet_chunked`: Speed up and use less memory casting string columns to dates and datetimes via `dtypes`
+- `DataFrame.from_arrow`, `read_parquet`, `read_parquet_chunked`: Speed up and use less memory casting string columns to numbers, dates and datetimes via `dtypes`
 - `DataFrame.from_arrow`, `read_parquet`: Speed up reading dictionary-encoded strings, e.g. Parquet written from Pandas categoricals
 - `DataFrame.from_arrow`, `read_duckdb`, `read_parquet`: Read intervals as timedelta, counting a month as 30 days, instead of an object column of Pandas `DateOffset`
 - `DataFrame.read_csv`: Speed up and use less memory with `na`, especially for wide data
