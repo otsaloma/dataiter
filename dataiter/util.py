@@ -229,9 +229,12 @@ def format_timedeltas(x):
     # Format as e.g. "1 day 04:44:39.5", with fractions of seconds
     # as precise as needed for all values, and only days if whole.
     na = np.isnat(x)
-    unit = "ns" if np.datetime_data(x.dtype)[0] == "ns" else "us"
+    unit, count = np.datetime_data(x.dtype)
+    target = "ns" if unit == "ns" else "us"
     second = 10**9 if unit == "ns" else 10**6
-    values = x.astype(f"timedelta64[{unit}]").astype(np.int64).tolist()
+    # Scale as Python ints, as e.g. many days in microseconds overflow int64.
+    scale = int(np.timedelta64(count, unit) // np.timedelta64(1, target))
+    values = [v * scale for v in x.astype(np.int64).tolist()]
     valid = [v for v, n in zip(values, na) if not n]
     whole_days = all(v % (86400 * second) == 0 for v in valid)
     digits = 0

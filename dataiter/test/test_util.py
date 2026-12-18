@@ -138,6 +138,11 @@ class TestUtil:
         b = ["3 days", "1 day", "-2 days"]
         assert util.format_timedeltas(a) == b
 
+    def test_format_timedeltas_days_large(self):
+        a = np.array([200_000_000, "NaT"], "timedelta64[D]")
+        b = ["200000000 days", "NaT"]
+        assert util.format_timedeltas(a) == b
+
     def test_format_timedeltas_fraction(self):
         a = np.array([1500, 250], "timedelta64[ms]")
         b = ["00:00:01.500", "00:00:00.250"]

@@ -41,6 +41,7 @@
 - `Vector.str.count`, `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
 - `Vector.str.slice`, `Vector.str.str_len`: Speed up for long strings
 - `Vector.str.replace`: Speed up
+- Fix error printing large timedeltas, e.g. over 106 million days
 - Speed up creating vectors and data frames from Python floats
 - Speed up operations on wide data frames, e.g. joins, `cbind` and grouped aggregation with one helper per column
 
