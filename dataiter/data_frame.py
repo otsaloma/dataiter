@@ -1588,16 +1588,19 @@ class DataFrame(dict):
             unique, first, code = util.unique_codes(self[names])
         else:
             unique, first, code = np.unique(self[names], return_index=True, return_inverse=True)
-        order = np.lexsort((row, code))
+        # Sorting one combined key is faster than np.lexsort((row, code)).
+        key = code * wide.nrow + row
+        order = util.argsort(key)
+        key = key[order]
         unique_rows = np.ones(len(order), bool)
-        unique_rows[1:] = (code[order][1:] != code[order][:-1]) | (row[order][1:] != row[order][:-1])
+        unique_rows[1:] = key[1:] != key[:-1]
         if not unique_rows.all():
             i = order[~unique_rows][0]
             example = {x: self[x][[i]].tolist()[0] for x in [*ids, names]}
             raise ValueError(f"Values not unique by ids and names, e.g. {example}, "
                              "either aggregate with group_by(...).aggregate(...) "
                              "or drop duplicates with data.unique(...)")
-        bounds = np.searchsorted(code[order], np.arange(len(unique) + 1))
+        bounds = np.searchsorted(key, np.arange(len(unique) + 1) * wide.nrow)
         column = self[values]
         for i in np.argsort(first):
             indices = order[bounds[i]:bounds[i+1]]
