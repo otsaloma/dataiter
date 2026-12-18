@@ -38,6 +38,7 @@
 - `set_random_seed`: New function
 - `Vector.as_float`: Speed up for strings, also `errors="replace"` with repeating values
 - `Vector.is_in`: Speed up for strings
+- `Vector.str.contains`: Speed up for large data
 - `Vector.str.count`, `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
 - `Vector.str.slice`, `Vector.str.str_len`: Speed up for long strings
 - `Vector.str.replace`: Speed up

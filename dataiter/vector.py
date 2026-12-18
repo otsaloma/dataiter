@@ -98,6 +98,15 @@ def re_method(name):
     method.__name__ = name
     return method
 
+def str_arrow_substring(function, vector, *args):
+    # Arrow's substring search is single-threaded, run it on slices in parallel.
+    array = pa.array(vector)
+    bounds = np.linspace(0, len(array), pa.cpu_count() + 1).astype(np.int64)
+    parallel = len(array) >= 10_000
+    futures = [util.submit(function, array.slice(a, b - a), *args, parallel=parallel)
+               for a, b in zip(bounds[:-1], bounds[1:])]
+    return np.concatenate([util.result(f).to_numpy(zero_copy_only=False) for f in futures])
+
 def str_is_long(vector):
     # Return whether strings are long enough on average for Arrow to be faster
     # than NumPy, whose time grows with length, but which stores up to 15
@@ -222,9 +231,7 @@ class StrProxy:
         # np.strings.find is slow for long strings, as it counts characters
         # to return an index. Arrow matches bytes, with the same results,
         # as missing values are converted to empty strings, not nulls.
-        return (pc.match_substring(pa.array(self._vector), x)
-                .to_numpy(zero_copy_only=False)
-                .view(Vector))
+        return str_arrow_substring(pc.match_substring, self._vector, x).view(Vector)
 
     @deco.release_arrow_memory
     def count(self, sub, *args, **kwargs):
@@ -234,8 +241,7 @@ class StrProxy:
             not str_is_long(self._vector)):
             return np.strings.count(self._vector, sub, *args, **kwargs).view(Vector)
         # np.strings.count is slow for long strings, Arrow is not.
-        return (pc.count_substring(pa.array(self._vector), sub)
-                .to_numpy(zero_copy_only=False)
+        return (str_arrow_substring(pc.count_substring, self._vector, sub)
                 .astype(np.int64)
                 .view(Vector))
 
