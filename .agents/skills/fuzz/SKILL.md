@@ -115,6 +115,7 @@ tabular data and the `DataFrame` class.
 - ECB Euro foreign exchange reference rates
 - EIA-930 electricity balance and balancing-authority interchange
 - EPA AQS air quality and monitors
+- EPA ECHO ICIS-NPDES DMRs, limits, permits, facilities and ATTAINS
 - EPA TRI basic data files
 - EU TED public procurement contract award notices, contract notices and Eurostat NUTS GeoJSON
 - Eurostat regional population, GDP, area and demographic indicators
