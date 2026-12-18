@@ -39,7 +39,6 @@
 - `Vector.str.count`, `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
 - `Vector.str.slice`, `Vector.str.str_len`: Speed up for long strings
 - `Vector.str.replace`: Speed up
-- Speed up and use less memory sorting, ranking and grouping by high-cardinality strings
 - Speed up creating vectors and data frames from Python floats
 - Speed up operations on wide data frames, e.g. joins, `cbind` and grouped aggregation with one helper per column
 

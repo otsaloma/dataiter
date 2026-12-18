@@ -66,13 +66,9 @@ def argsort(x, *, descending=False):
         x.dtype.kind in "iu" and x.dtype.itemsize <= 2):
         return np.argsort(x, stable=True, descending=descending)
     bounds = np.linspace(0, len(x), pa.cpu_count() + 1).astype(np.int64)
-    indices = np.empty(len(x), np.int64)
-    def sort_chunk(lo, hi):
-        indices[lo:hi] = np.argsort(x[lo:hi], stable=True, descending=descending) + lo
-    futures = [submit(sort_chunk, lo, hi, parallel=True)
+    futures = [submit(lambda x: np.argsort(x, stable=True, descending=descending), x[lo:hi], parallel=True)
                for lo, hi in zip(bounds[:-1], bounds[1:])]
-    for f in futures:
-        result(f)
+    indices = np.concatenate([lo + result(f) for lo, f in zip(bounds, futures)])
     return indices[np.argsort(x[indices], stable=True, descending=descending)]
 
 def argsort_strings(x):
@@ -93,146 +89,88 @@ def argsort_strings(x):
     # gives codes directly, without hashing.
     #
     # Getting bytes of strings via np.strings is slow, Arrow's large_string
-    # gives them as one contiguous buffer with int64 offsets. Read both buffers
-    # zero-copy and release Arrow memory once the rounds finish.
-    n = len(x)
-    idx_dtype = np.int32 if n < 2**31 else np.int64
+    # gives them as one contiguous buffer with int64 offsets. Pad the buffer
+    # with zeros so that reading k bytes from the end of the last string
+    # stays in bounds. Copy both out of Arrow so that its memory can be freed.
     with release_arrow_memory():
         array = pa.array(np.asarray(x), pa.large_string())
-        offsets = np.frombuffer(array.buffers()[1], np.int64)[:n + 1]
-        buf = array.buffers()[2]
-        data = np.frombuffer(buf, np.uint8) if buf is not None and len(buf) else np.zeros(1, np.uint8)
-        data_len = len(data)
-        max_idx = data_len - 1
+        offsets = np.frombuffer(array.buffers()[1], np.int64)[:len(x) + 1].copy()
+        data = np.concatenate([np.frombuffer(array.buffers()[2], np.uint8), np.zeros(8, np.uint8)])
+        del array
 
-        def fill_keys_chunk(rows_c, classes_c, pos, k, out_c):
-            # Pack the k bytes of strings at rows_c from byte pos on as a
-            # big-endian integer, zeros past the end of the string, followed by
-            # a byte of remaining bytes, capped at k + 1. That last byte sorts
-            # a string ending within the k bytes before longer ones ("ab"
-            # before "abc"), distinguishes padding from real NULs ("ab" vs.
-            # "ab\0") and tells which strings continue to the next round (k + 1).
-            # Fill in cache-sized blocks with in-place shifts to keep peak
-            # memory small.
-            for a in range(0, len(rows_c), 65_536):
-                b = a + 65_536
-                r = rows_c[a:b]
-                start = offsets[r] + pos
-                rem = offsets[r + 1] - start
-                keys = classes_c[a:b].astype(np.uint64) if classes_c is not None else np.zeros(len(r), np.uint64)
-                near_end = int(start.max()) + k > data_len
-                for j in range(k):
-                    idx = start + j
-                    if near_end:
-                        np.minimum(idx, max_idx, out=idx)
-                    byte = data[idx]
-                    byte[rem <= j] = 0
-                    keys <<= np.uint64(8)
-                    keys |= byte
-                keys <<= np.uint64(8)
-                np.clip(rem, 0, k + 1, out=rem)
-                keys |= rem.astype(np.uint64)
-                out_c[a:b] = keys
+    def build_keys(rows, pos, k):
+        # Return the k bytes of strings at rows from byte pos on as a
+        # big-endian integer, zeros past the end of the string, followed by
+        # a byte of remaining bytes, capped at k + 1. That last byte sorts a
+        # string ending within the k bytes before longer ones ("ab" before
+        # "abc"), distinguishes padding from real NULs ("ab" vs. "ab\0") and
+        # tells which strings continue to the next round (value k + 1).
+        start, end = offsets[rows] + pos, offsets[rows + 1]
+        keys = np.zeros(len(rows), np.uint64)
+        for j in range(k):
+            byte = data[start + j]
+            byte[start + j >= end] = 0
+            keys = (keys << np.uint64(8)) | byte
+        remaining = np.clip(end - start, 0, k + 1).astype(np.uint64)
+        return (keys << np.uint64(8)) | remaining
 
-        def build_keys_parallel(rows, classes, pos, k):
-            # Gathering from data is random memory access, which dominates the
-            # time of a round and parallelizes well, as NumPy releases the GIL.
-            keys = np.empty(len(rows), np.uint64)
-            chunks = min(pa.cpu_count(), len(rows) // 65_536)
-            if chunks < 2:
-                fill_keys_chunk(rows, classes, pos, k, keys)
-                return keys
-            bounds = np.linspace(0, len(rows), chunks + 1).astype(np.int64)
-            futures = [submit(fill_keys_chunk,
-                              rows[lo:hi],
-                              None if classes is None else classes[lo:hi],
-                              pos, k, keys[lo:hi],
-                              parallel=True)
-                       for lo, hi in zip(bounds[:-1], bounds[1:])]
-            for f in futures:
-                result(f)
-            return keys
+    def build_keys_parallel(rows, pos, k):
+        # Gathering from data is random memory access, which dominates the
+        # time of a round and parallelizes well, as NumPy releases the GIL.
+        # Chunks of less than ~20,000 rows lose to contention for the GIL,
+        # which build_keys holds between its many NumPy calls.
+        chunks = min(pa.cpu_count(), len(rows) // 20_000)
+        if chunks < 2:
+            return build_keys(rows, pos, k)
+        bounds = np.linspace(0, len(rows), chunks + 1).astype(np.int64)
+        futures = [submit(build_keys, rows[lo:hi], pos, k, parallel=True)
+                   for lo, hi in zip(bounds[:-1], bounds[1:])]
+        return np.concatenate([result(f) for f in futures])
 
-        def sort_within_classes(rows, keys, classes):
-            # In rounds 2+, rows are already ordered by classes, so snapping
-            # chunk boundaries to class transitions lets threads sort chunks
-            # independently without a global merge.
-            chunks = min(pa.cpu_count(), len(keys) // 50_000)
-            if chunks < 2:
-                if not (keys[1:] < keys[:-1]).any():
-                    return rows, keys, False
-                o = np.argsort(keys, stable=True)
-                return rows[o], keys[o], True
-            raw = np.linspace(0, len(keys), chunks + 1).astype(np.int64)
-            bounds = [0]
-            for b in raw[1:-1]:
-                snapped = int(np.searchsorted(classes, classes[b], side="left"))
-                if snapped > bounds[-1]:
-                    bounds.append(snapped)
-            if bounds[-1] < len(keys):
-                bounds.append(len(keys))
-            if len(bounds) == 2:
-                if not (keys[1:] < keys[:-1]).any():
-                    return rows, keys, False
-                o = argsort(keys)
-                return rows[o], keys[o], True
-            def sort_slice(lo, hi):
-                k_s = keys[lo:hi]
-                if not (k_s[1:] < k_s[:-1]).any():
-                    return False
-                o = argsort(k_s) if hi - lo > len(keys) // 2 else np.argsort(k_s, stable=True)
-                rows[lo:hi] = rows[lo:hi][o]
-                keys[lo:hi] = k_s[o]
-                return True
-            futures = [submit(sort_slice, lo, hi, parallel=True)
-                       for lo, hi in zip(bounds[:-1], bounds[1:])]
-            changed = any([result(f) for f in futures])
-            return rows, keys, changed
-
-        # Rows still tied, positions of those rows in order, which are
-        # contiguous per tie class, the dense tie class of each and the byte
-        # position the strings are tied up to. Whether the string at each
-        # position in order equals the previous one, set as ties resolve.
-        order = np.arange(n, dtype=idx_dtype)
-        same = np.zeros(n, bool)
-        rows, slots, classes, pos = order.copy(), order.copy(), None, 0
-        while len(rows):
-            if classes is None:
-                # uint64 is the widest integer NumPy sorts natively, holding 7
-                # bytes of the string and the byte of remaining bytes.
-                k = 7
-                keys = build_keys_parallel(rows, None, pos, k)
-                o = argsort(keys).astype(idx_dtype, copy=False)
-                rows, keys = rows[o], keys[o]
-                del o
-                order[slots] = rows
-            else:
-                # Pack the tie class into the high bits so that one sort of one
-                # key orders rows both by class and within. Reserve at least
-                # one bit for classes, as shifting uint64 by 64 is undefined.
-                k = (64 - max(int(classes[-1]).bit_length(), 1)) // 8 - 1
-                keys = build_keys_parallel(rows, classes, pos, k)
-                rows, keys, changed = sort_within_classes(rows, keys, classes)
-                if changed:
-                    order[slots] = rows
-            change = np.ones(len(keys), bool)
-            np.not_equal(keys[1:], keys[:-1], out=change[1:])
-            more = (keys & np.uint64(0xFF)) > np.uint64(k)
-            del keys
-            same[slots] = ~change & ~more
-            tied = np.zeros(len(change), bool)
-            tied[1:] = ~change[1:]
-            tied[:-1] |= ~change[1:]
-            keep = tied & more
-            del tied, more
-            rows, slots = rows[keep], slots[keep]
-            classes = np.cumsum(change[keep], dtype=idx_dtype) - 1 if len(rows) else None
-            del change, keep
-            pos += k
-        offsets = buf = data = array = None
-    codes = np.empty(n, np.int64)
+    # Rows still tied, positions of those rows in order, which are contiguous
+    # per tie class, the dense tie class of each and the byte position the
+    # strings are tied up to. Whether the string at each position in order
+    # equals the previous one, set for rows as their ties resolve.
+    order = np.arange(len(x))
+    same = np.zeros(len(x), bool)
+    rows, slots, classes, pos = order.copy(), order.copy(), None, 0
+    while len(rows):
+        if classes is None:
+            # uint64 is the widest integer NumPy sorts natively, holding 7
+            # bytes of the string and the byte of remaining bytes. 8 bytes of
+            # the string would need the latter as a second key, two sorts.
+            k = 7
+            keys = build_keys_parallel(rows, pos, k)
+        else:
+            # Pack the tie class into the high bits so that one sort of one
+            # key orders rows both by class and within. That leaves fewer
+            # bytes for the string, e.g. for 5M rows, at most 2.5M classes
+            # take 22 bits, leaving 42 bits: 4 bytes of the string and the
+            # byte of remaining bytes. Reserve at least one bit for classes,
+            # as shifting a uint64 by 64 bits is undefined.
+            k = (64 - max(int(classes[-1]).bit_length(), 1)) // 8 - 1
+            keys = (classes.astype(np.uint64) << np.uint64(8 * (k + 1))) | build_keys_parallel(rows, pos, k)
+        # Skip sorting keys already in order, e.g. for a prefix shared within
+        # each tie class, which is common, e.g. URLs or IDs like user_<int>.
+        if classes is None or (keys[1:] < keys[:-1]).any():
+            o = argsort(keys)
+            rows, keys = rows[o], keys[o]
+            order[slots] = rows
+        change = np.ones(len(keys), bool)
+        change[1:] = keys[1:] != keys[:-1]
+        classes = np.cumsum(change) - 1
+        more = (keys & np.uint64(0xFF)) > np.uint64(k)
+        same[slots] = ~change & ~more
+        keep = (np.bincount(classes)[classes] > 1) & more
+        rows, slots, classes = rows[keep], slots[keep], classes[keep]
+        if len(classes):
+            change = np.ones(len(classes), bool)
+            change[1:] = classes[1:] != classes[:-1]
+            classes = np.cumsum(change) - 1
+        pos += k
+    codes = np.empty(len(x), np.int64)
     codes[order] = np.cumsum(~same) - 1
-    return order.astype(np.int64, copy=False), codes
+    return order, codes
 
 def dense_codes(x):
     # Return dense codes of elements of x, in no particular order, and indices
