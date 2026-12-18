@@ -41,7 +41,7 @@
 - Speed up operations on wide data frames, e.g. joins, `cbind` and grouped aggregation with one helper per column
 
 Dependencies:
-- Require attd ≥ 1.2
+- Require attd ≥ 1.3
 
 # 2026-12-06: Dataiter 2.3
 
