@@ -889,12 +889,9 @@ class DataFrame(dict):
             lo, hi = int(x.min()), int(x.max())
             if hi - lo < 2**62:
                 return x - lo, hi - lo + 1
-        if not ordered and x.dtype.kind in "iufmM":
+        if x.dtype.kind in "iufmM":
             # Hashing or parallel sorting is faster than np.unique.
-            codes = util.dense_codes(x)[0]
-        elif x.dtype.kind in "iufmM":
-            # Hashing or parallel sorting is faster than np.unique.
-            codes = util.sorted_codes(x)
+            codes = util.sorted_codes(x) if ordered else util.dense_codes(x)[0]
         else:
             codes = np.unique(x, return_inverse=True)[1]
         return codes, int(codes.max(initial=0)) + 1
