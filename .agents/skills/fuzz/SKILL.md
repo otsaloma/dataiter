@@ -223,6 +223,7 @@ tabular data and the `DataFrame` class.
 - RelBench Avito online classifieds
 - RelBench Event Recommendation
 - RelBench H&M fashion retail
+- Retrosheet plays, game info, batting, pitching, fielding and biographical files
 - Rijden de Treinen train services, stations and disruptions
 - RTE France éCO2mix national electricity generation and consumption
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
