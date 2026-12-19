@@ -475,6 +475,16 @@ class DataFrame(dict):
                       for colname, value, index
                       in zip(colname_value_pairs, values, indices)})
 
+    @staticmethod
+    def _expand_paths(path):
+        # Return files matching path if it's a glob pattern, not an existing file.
+        if Path(path).exists() or not util.is_glob(str(path)):
+            return [str(path)]
+        paths = sorted(glob.glob(str(path), recursive=True))
+        if not paths:
+            raise FileNotFoundError(f"No files match {str(path)!r}")
+        return paths
+
     @deco.new_from_parallel_generator
     def explode(self, colname, *, sep=None, dtype=None):
         """
@@ -1759,11 +1769,7 @@ class DataFrame(dict):
         na = [na] if isinstance(na, str) else list(na)
         if Path(path).is_dir():
             path = Path(glob.escape(str(path))) / "*.csv"
-        paths = [path]
-        if not Path(path).exists() and util.is_glob(str(path)):
-            paths = sorted(glob.glob(str(path), recursive=True))
-            if not paths:
-                raise FileNotFoundError(f"No files match {str(path)!r}")
+        paths = cls._expand_paths(path)
         # Strings need to be requested already at parse time,
         # otherwise e.g. leading zeros would be lost to type guessing.
         column_types = {k: pa.string() for k, v in dtypes.items() if Vector.fast([], v).is_string()}
@@ -1972,11 +1978,7 @@ class DataFrame(dict):
         NumPy datetimes can't hold: ``"keep"`` to keep them in the timezone
         they're stored in, ``"utc"`` to convert them to UTC.
         """
-        paths = [str(path)]
-        if not Path(path).exists() and util.is_glob(str(path)):
-            paths = sorted(glob.glob(str(path), recursive=True))
-            if not paths:
-                raise FileNotFoundError(f"No files match {str(path)!r}")
+        paths = cls._expand_paths(path)
         # Arrow reads partitions from the full path of files, but for a directory
         # only below it, missing e.g. "year=2024" when that's the directory read.
         base = str(Path(path).parent) if Path(path).is_dir() else None
