@@ -139,6 +139,7 @@ tabular data and the `DataFrame` class.
 - GLEIF LEI golden copy, relationship records and ISIN mapping
 - Goodreads (UCSD Book Graph) fantasy interactions, books, authors, works and genres
 - Google Books Ngram 1-grams and total counts
+- Google Local (UCSD) reviews and business metadata
 - Hacker News items
 - Helsinki city bikes, HSL city bike stations
 - Hugging Face Hub model and dataset cards with metadata
