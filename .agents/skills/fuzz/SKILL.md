@@ -218,6 +218,7 @@ tabular data and the `DataFrame` class.
 - PyPI file downloads and package JSON API metadata
 - RDW open data registered vehicles, fuels, APK inspections, found defects, defect codes, recalls, recall risks and statuses
 - REES46 multi-category store e-commerce events
+- Rijden de Treinen train services, stations and disruptions
 - RTE France éCO2mix national electricity generation and consumption
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
 - Seattle Public Library checkouts and data dictionary
