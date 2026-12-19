@@ -27,6 +27,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import re
 
+from dataiter import deco
 from dataiter import dtypes
 from dataiter import util
 from dataiter import Vector
@@ -290,6 +291,7 @@ def from_string(x, format, *, errors="strict"):
         out = out.as_date()
     return out
 
+@deco.release_arrow_memory
 def _from_string_split(x, format):
     # Split values into hours, minutes, seconds etc. and the rest, which
     # repeat a lot more than whole values, and parse each separately, needing

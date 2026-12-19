@@ -32,6 +32,7 @@
 - `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
 - `dt.convert_timezone`: Raise `ValueError` instead of `pyarrow.ArrowInvalid` on invalid times and timezones
 - `dt.convert_timezone`: Speed up
+- `dt.from_string`: Return memory to the OS after parsing large data
 - `dt.from_string`: Speed up for mostly unique datetimes in most formats
 - `dt.replace`: Add `errors` argument
 - `GeoJSON`: Keep `metadata`, e.g. `crs`, in data frame operations and copies instead of resetting it
