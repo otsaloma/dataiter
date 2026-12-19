@@ -196,6 +196,13 @@ def format_alias_doc(alias, target):
             f".. note:: :func:`{alias.__name__}` is a convenience "
             f"alias for :meth:`{target.__qualname__}`.")
 
+def format_duplicate_renames(old, new):
+    # Return renames of old to new that collide, e.g. "'a', 'A' → 'a'".
+    groups = {}
+    for fm, to in zip(old, new):
+        groups.setdefault(to, []).append(fm)
+    return "; ".join(f"{', '.join(map(repr, fms))} → {to!r}" for to, fms in groups.items() if len(fms) > 1)
+
 def format_floats(seq, ksep=None):
     precision = dataiter.PRINT_FLOAT_PRECISION
     if any(0 < abs(x) < 1/10**precision or

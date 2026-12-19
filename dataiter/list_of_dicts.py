@@ -846,7 +846,7 @@ class ListOfDicts(list):
             keys = map(function, item.keys()) if function else item.keys()
             keys = [renames.get(x, x) for x in keys]
             if len(set(keys)) < len(keys):
-                raise ValueError(f"Duplicate keys after renaming: {keys}")
+                raise ValueError(f"Duplicate keys after renaming: {util.format_duplicate_renames(item.keys(), keys)}")
             yield AttributeDict(zip(keys, item.values()))
 
     @deco.obsoletes

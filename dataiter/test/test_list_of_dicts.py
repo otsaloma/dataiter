@@ -721,9 +721,9 @@ class TestListOfDicts:
 
     def test_rename_duplicate(self):
         data = ListOfDicts([dict(a=1, A=2, b=3)])
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="'a', 'A' → 'a'$"):
             data.rename(str.lower)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="'a', 'b' → 'a'$"):
             data.rename(a="b")
 
     def test_rename_function(self):

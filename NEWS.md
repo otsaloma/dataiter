@@ -21,6 +21,7 @@
 - `DataFrame.print_memory_use`: Speed up for large data
 - `DataFrame.read_parquet`: Read partitions in directory names as int64 instead of int32, and dates as dates instead of strings
 - `DataFrame.read_parquet_chunked`: Fix chunks smaller than `chunk_nrow` for files with dictionary columns
+- `DataFrame.rename`, `ListOfDicts.rename`: Show only colliding names in the error for duplicates
 - `DataFrame.replace_na`, `Vector.replace_na`: Speed up and use less memory filling ungrouped with `PREVIOUS` or `NEXT`
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `DataFrame.select`, `unselect`: Accept functions, e.g. `di.of_type(float)`, to select columns

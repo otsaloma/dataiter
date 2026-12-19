@@ -2090,7 +2090,7 @@ class DataFrame(dict):
         from_to_pairs = {v: k for k, v in to_from_pairs.items()}
         names = {k: from_to_pairs.get(v, v) for k, v in names.items()}
         if len(set(names.values())) < len(names):
-            raise ValueError(f"Duplicate column names after renaming: {list(names.values())}")
+            raise ValueError(f"Duplicate column names after renaming: {util.format_duplicate_renames(names, names.values())}")
         for fm, to in names.items():
             yield to, util.submit(np.ndarray.copy, self[fm])
 
