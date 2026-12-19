@@ -2341,14 +2341,17 @@ class DataFrame(dict):
         >>> data = di.read_csv("data/listings.csv")
         >>> data.to_arrow()
         """
-        def convert(x):
+        def convert(colname, x):
             # Arrow supports only some units, cast others to a supported one.
             if x.is_datetime() and (unit := np.datetime_data(x.dtype)[0]) not in ["D", "s", "ms", "us", "ns"]:
                 x = x.astype("datetime64[D]" if unit in ["Y", "M", "W"] else "datetime64[s]")
             if x.is_timedelta() and np.datetime_data(x.dtype)[0] not in ["s", "ms", "us", "ns"]:
                 x = x.astype("timedelta64[s]")
-            return pa.array(np.asarray(x), mask=np.asarray(x.is_na()))
-        data = [util.submit(convert, x) for x in self.columns]
+            try:
+                return pa.array(np.asarray(x), mask=np.asarray(x.is_na()))
+            except (pa.ArrowInvalid, pa.ArrowTypeError) as error:
+                raise type(error)(f"Column {colname!r}: {error}") from error
+        data = [util.submit(convert, colname, x) for colname, x in self.items()]
         data = [util.result(x) for x in data]
         return pa.table(data, names=self.colnames)
 

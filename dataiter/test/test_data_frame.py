@@ -2184,6 +2184,11 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.num_rows == orig.nrow
         assert data.num_columns == orig.ncol
 
+    def test_to_arrow_error_names_column(self):
+        data = DataFrame(a=[1, 2], b=Vector([1.0, [2.0, 3.0]], object))
+        with pytest.raises(pa.ArrowInvalid, match="Column 'b': "):
+            data.to_arrow()
+
     @pytest.mark.parametrize("unit", ["Y", "M", "W", "D", "h", "m", "s", "ms", "us", "ns"])
     def test_to_arrow_datetime_unit(self, unit):
         orig = DataFrame(a=np.array(["2026-01-01", "NaT"], f"datetime64[{unit}]"))
