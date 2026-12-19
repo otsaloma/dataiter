@@ -1806,6 +1806,9 @@ NULL,2.5,"test",TRUE,2025-01-01
         DataFrame(a=[3], b=["z"]).write_parquet(tmp_path / "2.parquet")
         data = DataFrame.read_parquet(tmp_path, select=["a"])
         assert data.sort(a=1) == DataFrame(a=[1, 2, 3])
+        (tmp_path / "empty").mkdir()
+        with pytest.raises(FileNotFoundError, match="No files in"):
+            DataFrame.read_parquet(tmp_path / "empty")
 
     def test_read_parquet_glob(self, tmp_path):
         DataFrame(a=[1, 2], b=["x", "y"]).write_parquet(tmp_path / "1.parquet")

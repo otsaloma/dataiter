@@ -1990,6 +1990,8 @@ class DataFrame(dict):
         # only below it, missing e.g. "year=2024" when that's the directory read.
         base = str(Path(path).parent) if Path(path).is_dir() else None
         path = [f for x in paths for f in (ds.dataset(x, format="parquet").files if Path(x).is_dir() else [x])]
+        if not path:
+            raise FileNotFoundError(f"No files in {paths[0]!r}")
         partitions = set()
         try:
             # Unlike pq.ParquetDataset, this reads partitions as plain values,
