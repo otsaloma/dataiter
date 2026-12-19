@@ -985,6 +985,10 @@ class TestVector:
         assert a.str.replace(Vector(["A", "B", "C"]), "x").tolist() == ["x & B, café", "AAA", None]
         assert isinstance(a.str.replace("A", "a"), Vector)
 
+    def test_str_replace_large(self):
+        a = Vector(["A & B, café", "AAA", ""] * 10_000)
+        assert a.str.replace("A", "x").tolist() == ["x & B, café", "xxx", None] * 10_000
+
     def test_str_rpartition(self):
         a = Vector(["A B C", "A", ""])
         before, sep, after = a.str.rpartition(" ")

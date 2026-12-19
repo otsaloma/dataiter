@@ -99,13 +99,18 @@ def re_method(name):
     return method
 
 def str_arrow_substring(function, vector, *args):
-    # Arrow's substring search is single-threaded, run it on slices in parallel.
+    # Arrow's substring kernels are single-threaded, run them on slices in
+    # parallel and return a chunked array of the results.
     array = pa.array(vector)
     bounds = np.linspace(0, len(array), pa.cpu_count() + 1).astype(np.int64)
     parallel = len(array) >= 10_000
     futures = [util.submit(function, array.slice(a, b - a), *args, parallel=parallel)
                for a, b in zip(bounds[:-1], bounds[1:])]
-    return np.concatenate([util.result(f).to_numpy(zero_copy_only=False) for f in futures])
+    results = [util.result(f) for f in futures]
+    # pa.array can give chunked arrays, which pa.chunked_array doesn't
+    # take as arrays, but iterates element by element, very slow.
+    chunks = [x for y in results for x in (y.chunks if isinstance(y, pa.ChunkedArray) else [y])]
+    return pa.chunked_array(chunks, results[0].type)
 
 def str_is_long(vector):
     # Return whether strings are long enough on average for Arrow to be faster
@@ -231,7 +236,9 @@ class StrProxy:
         # np.strings.find is slow for long strings, as it counts characters
         # to return an index. Arrow matches bytes, with the same results,
         # as missing values are converted to empty strings, not nulls.
-        return str_arrow_substring(pc.match_substring, self._vector, x).view(Vector)
+        return (str_arrow_substring(pc.match_substring, self._vector, x)
+                .to_numpy()
+                .view(Vector))
 
     @deco.release_arrow_memory
     def count(self, sub, *args, **kwargs):
@@ -242,6 +249,7 @@ class StrProxy:
             return np.strings.count(self._vector, sub, *args, **kwargs).view(Vector)
         # np.strings.count is slow for long strings, Arrow is not.
         return (str_arrow_substring(pc.count_substring, self._vector, sub)
+                .to_numpy()
                 .astype(np.int64)
                 .view(Vector))
 
@@ -269,9 +277,7 @@ class StrProxy:
             not old or args or kwargs):
             return np.strings.replace(self._vector, old, new, *args, **kwargs).view(Vector)
         # np.strings.replace is slow, Arrow is not, even with converting back.
-        y = pc.replace_substring(pa.array(self._vector), old, new)
-        if isinstance(y, pa.Array):
-            y = pa.chunked_array([y])
+        y = str_arrow_substring(pc.replace_substring, self._vector, old, new)
         return util.strings_from_arrow(y).view(Vector)
 
     @deco.release_arrow_memory
