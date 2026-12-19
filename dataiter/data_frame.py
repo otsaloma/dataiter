@@ -35,6 +35,7 @@ import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 import random
+import re
 import warnings
 import wcwidth
 import zipfile
@@ -1821,9 +1822,18 @@ class DataFrame(dict):
                     larger = copy.copy(read_options)
                     larger.block_size *= 4
                     return read(path, larger)
+                if (isinstance(error, pa.ArrowInvalid) and
+                    (match := re.match(r"In CSV column #(\d+): CSV conversion error to \w+: (.*)", str(error)))):
+                    # Arrow names columns of column_types it fails to parse by
+                    # their index in the file, regardless of include_columns.
+                    with util.xopen(path, "rb") as f:
+                        names = csv.open_csv(f, read_options=read_options, parse_options=parse_options).schema.names
+                    names = names if header or colnames else util.generate_colnames(len(names))
+                    name = names[int(match[1])]
+                    error = ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}: {match[2]}")
                 if len(paths) > 1:
                     error.add_note(f"File: {path}")
-                raise
+                raise error from None
 
         def extract_columns(table):
             if not header and not colnames:

@@ -1507,8 +1507,13 @@ class TestDataFrame:
         with pytest.raises(ValueError, match="'x'") as error:
             DataFrame.read_csv(path, dtypes={"a": int, "b": int})
         assert error.value.__notes__ == ["Column: b"]
-        with pytest.raises(ValueError, match="'x'"):
+        with pytest.raises(ValueError, match="'b'.*'x'") as error:
             DataFrame.read_csv(path, dtypes={"a": float, "b": float})
+        assert type(error.value) is ValueError
+        with pytest.raises(ValueError, match="'b'.*'x'"):
+            DataFrame.read_csv(path, select="b", dtypes={"b": float})
+        with pytest.raises(ValueError, match="'b'.*'x'"):
+            DataFrame.read_csv(path, header=False, skip=1, dtypes={"b": float})
 
     def test_read_csv_dtypes_missing(self, tmp_path):
         path = tmp_path / "test.csv"
