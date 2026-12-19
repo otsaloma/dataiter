@@ -1269,6 +1269,14 @@ class TestDataFrame:
         with pytest.raises(ValueError, match=r"\{'id': 2, 'm': 'a'\}"):
             long.pivot_wider(ids="id", names="m", values="value")
 
+    def test_pivot_wider_duplicate_names(self):
+        long = DataFrame(id=[1, 1], m=["A", "a"], value=[1, 2])
+        with pytest.raises(ValueError, match="'A', 'a' → 'a'"):
+            long.pivot_wider(ids="id", names="m", values="value", rename=str.lower)
+        long = DataFrame(id=[1, 1], m=["id", "a"], value=[1, 2])
+        with pytest.raises(ValueError, match="'id', 'id' → 'id'"):
+            long.pivot_wider(ids="id", names="m", values="value")
+
     def test_pivot_wider_missing(self):
         long = DataFrame(id=[1, 1, 2], m=["a", "b", "a"], value=[1, 2, 3])
         wide = long.pivot_wider(ids="id", names="m", values="value")

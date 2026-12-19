@@ -1603,11 +1603,12 @@ class DataFrame(dict):
                              "or drop duplicates with data.unique(...)")
         bounds = np.searchsorted(key, np.arange(len(unique) + 1) * wide.nrow)
         column = self[values]
-        for i in np.argsort(first):
+        oldnames = [str(unique[i]) for i in np.argsort(first)]
+        newnames = list(map(rename, oldnames)) if rename else oldnames
+        if len(set(ids) | set(newnames)) < len(ids) + len(newnames):
+            raise ValueError(f"Duplicate column names after pivoting: {util.format_duplicate_renames([*ids, *oldnames], [*ids, *newnames])}")
+        for i, colname in zip(np.argsort(first), newnames):
             indices = order[bounds[i]:bounds[i+1]]
-            colname = str(unique[i])
-            if rename:
-                colname = rename(colname)
             if len(indices) == wide.nrow:
                 # No missing values needed, keep data type.
                 wide[colname] = column[indices]
