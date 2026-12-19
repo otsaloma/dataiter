@@ -71,6 +71,17 @@ def argsort(x, *, descending=False):
     indices = np.concatenate([lo + result(f) for lo, f in zip(bounds, futures)])
     return indices[np.argsort(x[indices], stable=True, descending=descending)]
 
+def argsort_codes(x):
+    # Return codes of elements of x as ranks of unique elements in sorted
+    # order by sorting all elements. See sorted_codes for a faster choice.
+    order = argsort(x)
+    y = x[order]
+    change = np.ones(len(x), bool)
+    np.not_equal(y[1:], y[:-1], out=change[1:])
+    codes = np.empty(len(x), np.int64)
+    codes[order] = np.cumsum(change) - 1
+    return codes
+
 def argsort_strings(x):
     # Return np.argsort(x, stable=True) and sorted_codes(x) for StringDType x,
     # faster by an MSD radix sort on the UTF-8 bytes of the strings. NumPy
@@ -428,13 +439,7 @@ def sorted_codes(x):
     if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x):
         return argsort_strings(x)[1]
     if x.dtype.kind in "iufmM" and not is_repetitive(x):
-        order = argsort(x)
-        y = x[order]
-        change = np.ones(len(x), bool)
-        np.not_equal(y[1:], y[:-1], out=change[1:])
-        codes = np.empty(len(x), np.int64)
-        codes[order] = np.cumsum(change) - 1
-        return codes
+        return argsort_codes(x)
     unique, _, codes = unique_codes(x)
     rank = np.empty(len(unique), np.int64)
     rank[argsort(unique)] = np.arange(len(unique))

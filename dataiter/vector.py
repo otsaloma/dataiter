@@ -1051,18 +1051,9 @@ class Vector(np.ndarray):
         out = np.zeros_like(self, int)
         values = self[~na] if na.any() else self
         def codes():
-            if self.is_string():
-                # Hashing and sorting only unique values is faster
-                # than np.unique, which sorts all strings.
-                inv = util.sorted_codes(values)
-            else:
-                # Faster than np.unique, which doesn't use util.argsort.
-                indices = util.argsort(values)
-                x = values[indices]
-                new = np.ones(len(x), bool)
-                new[1:] = x[1:] != x[:-1]
-                inv = np.empty(len(x), np.int64)
-                inv[indices] = np.cumsum(new) - 1
+            # Faster than np.unique, which sorts all, also strings,
+            # and doesn't use util.argsort.
+            inv = util.sorted_codes(values) if self.is_string() else util.argsort_codes(values)
             return inv if dir > 0 else inv.max() - inv
         if method == "min":
             # https://stackoverflow.com/a/14672797/16369038
