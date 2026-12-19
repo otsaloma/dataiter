@@ -373,9 +373,9 @@ class ListOfDicts(list):
         """
         Return a new list of dicts from JSON `string`.
 
-        `select` is an optional list of keys or glob patterns to limit to, as
-        in :meth:`.ListOfDicts.select`. `types` is an optional dict mapping
-        keys to datatypes. `kwargs` are passed to ``json.load``.
+        `select` is an optional key or glob pattern, or a list of such, to
+        limit to, as in :meth:`.ListOfDicts.select`. `types` is an optional
+        dict mapping keys to datatypes. `kwargs` are passed to ``json.load``.
         """
         data = string
         if isinstance(data, str):
@@ -754,7 +754,7 @@ class ListOfDicts(list):
         of keys to use instead of those in the header row or, if there's no
         header row, instead of the default "a", "b", "c", etc. `na` is an
         optional string or list of strings to read as ``None``. `select` is
-        an optional list of keys or glob patterns to limit to, as in
+        an optional key or glob pattern, or a list of such, to limit to, as in
         :meth:`.ListOfDicts.select`, and `types` an optional dict mapping
         keys to datatypes, both using `colnames` if given.
         """
@@ -797,9 +797,9 @@ class ListOfDicts(list):
         Return a new list from JSON file `path`.
 
         Will automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        `select` is an optional list of keys or glob patterns to limit to, as
-        in :meth:`.ListOfDicts.select`. `types` is an optional dict mapping
-        keys to datatypes. `kwargs` are passed to ``json.load``.
+        `select` is an optional key or glob pattern, or a list of such, to
+        limit to, as in :meth:`.ListOfDicts.select`. `types` is an optional
+        dict mapping keys to datatypes. `kwargs` are passed to ``json.load``.
         """
         with util.xopen(path, "rt", encoding=encoding) as f:
             return cls.from_json(f.read(), select=select, types=types, **kwargs)
@@ -811,9 +811,9 @@ class ListOfDicts(list):
 
         JSON Lines, also known as NDJSON, has one object per line. Will
         automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        `select` is an optional list of keys or glob patterns to limit to, as
-        in :meth:`.ListOfDicts.select`. `types` is an optional dict mapping
-        keys to datatypes. `kwargs` are passed to ``json.loads``.
+        `select` is an optional key or glob pattern, or a list of such, to
+        limit to, as in :meth:`.ListOfDicts.select`. `types` is an optional
+        dict mapping keys to datatypes. `kwargs` are passed to ``json.loads``.
         """
         data = util.read_jsonl(path, encoding=encoding, select=select, **kwargs)
         return cls.from_json(data, select=select, types=types)

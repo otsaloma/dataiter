@@ -692,6 +692,12 @@ class TestListOfDicts:
         assert data == [{"b": "x", "a": 1}, {"a": 2}]
         assert list(data[0].keys()) == ["b", "a"]
 
+    def test_read_jsonl_select_string(self, tmp_path):
+        path = tmp_path / "test.jsonl"
+        path.write_text('{"id": 1, "name": "x"}\n', "utf-8")
+        data = ListOfDicts.read_jsonl(path, select="name")
+        assert data == [{"name": "x"}]
+
     def test_read_pickle(self, tmp_path):
         orig = test.list_of_dicts("downloads.json")
         path = str(tmp_path / "test.pkl")

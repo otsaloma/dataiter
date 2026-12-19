@@ -778,9 +778,10 @@ class DataFrame(dict):
         """
         Return a new data frame from JSON `string`.
 
-        `select` is an optional list of columns or glob patterns to limit to,
-        as in :meth:`.DataFrame.select`. `dtypes` is an optional dict mapping
-        column names to NumPy datatypes. `kwargs` are passed to ``json.load``.
+        `select` is an optional column or glob pattern, or a list of such, to
+        limit to, as in :meth:`.DataFrame.select`. `dtypes` is an optional dict
+        mapping column names to NumPy datatypes. `kwargs` are passed to
+        ``json.load``.
         """
         data = string
         if isinstance(data, str):
@@ -1321,7 +1322,7 @@ class DataFrame(dict):
         elif callable(predicate):
             colnames = [k for k, v in self.items() if predicate(v)]
         else:
-            colnames = util.glob_all([predicate] if isinstance(predicate, str) else predicate, self)
+            colnames = util.glob_all(predicate, self)
         for colname, column in self.items():
             if colname in colnames:
                 new = function(column, *args, **kwargs)
@@ -1746,10 +1747,10 @@ class DataFrame(dict):
         "c", etc. `na` is an optional string or list of strings to read as
         missing values, in addition to the defaults: blanks in all columns and
         common markers such as "NA" and "NULL" in non-string columns.
-        `select` is an optional list of columns or glob patterns to limit to,
-        as in :meth:`.DataFrame.select`, and `dtypes` an optional dict
-        mapping column names to NumPy datatypes, both using `colnames` if
-        given. Columns with no values are read as float, use `dtypes` to
+        `select` is an optional column or glob pattern, or a list of such, to
+        limit to, as in :meth:`.DataFrame.select`, and `dtypes` an optional
+        dict mapping column names to NumPy datatypes, both using `colnames`
+        if given. Columns with no values are read as float, use `dtypes` to
         specify. Date and datetime `dtypes` expect ISO 8601 text, for other
         formats, read as string and use :func:`.dt.from_string`. Timestamps
         with UTC offsets, e.g. "2025-01-01T12:00:00+02:00", are converted to
@@ -1915,9 +1916,10 @@ class DataFrame(dict):
         Return a new data frame from JSON file `path`.
 
         Will automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        `select` is an optional list of columns or glob patterns to limit to,
-        as in :meth:`.DataFrame.select`. `dtypes` is an optional dict mapping
-        column names to NumPy datatypes. `kwargs` are passed to ``json.load``.
+        `select` is an optional column or glob pattern, or a list of such, to
+        limit to, as in :meth:`.DataFrame.select`. `dtypes` is an optional dict
+        mapping column names to NumPy datatypes. `kwargs` are passed to
+        ``json.load``.
         """
         with util.xopen(path, "rt", encoding=encoding) as f:
             return cls.from_json(f.read(), select=select, dtypes=dtypes, **kwargs)
@@ -1929,9 +1931,9 @@ class DataFrame(dict):
 
         JSON Lines, also known as NDJSON, has one object per line. Will
         automatically decompress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        `select` is an optional list of columns or glob patterns to limit to,
-        as in :meth:`.DataFrame.select`. `dtypes` is an optional dict mapping
-        column names to NumPy datatypes. `kwargs` are passed to
+        `select` is an optional column or glob pattern, or a list of such, to
+        limit to, as in :meth:`.DataFrame.select`. `dtypes` is an optional dict
+        mapping column names to NumPy datatypes. `kwargs` are passed to
         ``json.loads``.
 
         Lines are parsed one by one in Python, which can be slow. For large
@@ -1946,9 +1948,9 @@ class DataFrame(dict):
         """
         Return a new data frame from NumPy file `path`.
 
-        `select` is an optional list of columns or glob patterns to limit to,
-        as in :meth:`.DataFrame.select`. See `numpy.load` for an explanation
-        of `allow_pickle`:
+        `select` is an optional column or glob pattern, or a list of such, to
+        limit to, as in :meth:`.DataFrame.select`. See `numpy.load` for an
+        explanation of `allow_pickle`:
         https://numpy.org/doc/stable/reference/generated/numpy.load.html
         """
         with np.load(path, allow_pickle=allow_pickle) as data:
@@ -1964,8 +1966,9 @@ class DataFrame(dict):
         `path` can also be a directory or a glob pattern, e.g.
         ``"data/*.parquet"``, to read multiple files into one data frame.
         Partitions in directory names, e.g. ``date=2024-01-01``, are read as
-        columns of integers, dates or strings. `select` is an optional list of
-        columns or glob patterns to limit to, as in :meth:`.DataFrame.select`.
+        columns of integers, dates or strings. `select` is an optional column
+        or glob pattern, or a list of such, to limit to, as in
+        :meth:`.DataFrame.select`.
         `dtypes` is an optional dict mapping column names to NumPy datatypes.
         `timezone` determines how to handle timestamps with a timezone, which
         NumPy datetimes can't hold: ``"keep"`` to keep them in the timezone

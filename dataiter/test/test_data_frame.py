@@ -1751,6 +1751,12 @@ NULL,2.5,"test",TRUE,2025-01-01
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_jsonl(path, select=["x_*"])
 
+    def test_read_jsonl_select_string(self, tmp_path):
+        path = tmp_path / "test.jsonl"
+        path.write_text('{"id": 1, "name": "x"}\n', "utf-8")
+        data = DataFrame.read_jsonl(path, select="name")
+        assert data.colnames == ["name"]
+
     def test_read_npz(self, tmp_path):
         orig = test.data_frame("vehicles.csv")
         path = str(tmp_path / "test.npz")
@@ -1864,6 +1870,8 @@ NULL,2.5,"test",TRUE,2025-01-01
         DataFrame(a=[1], price_x=[2], price_y=[3]).write_parquet(path)
         data = DataFrame.read_parquet(path, select=["price_*", "a"])
         assert data.colnames == ["price_x", "price_y", "a"]
+        data = DataFrame.read_parquet(path, select="price_*")
+        assert data.colnames == ["price_x", "price_y"]
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_parquet(path, select=["x_*"])
 

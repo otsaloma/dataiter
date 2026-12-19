@@ -296,7 +296,7 @@ def glob(pattern, names):
 def glob_all(patterns, names):
     # Return names matching patterns, in pattern order, each once.
     matches = {}
-    for pattern in patterns:
+    for pattern in [patterns] if isinstance(patterns, str) else patterns:
         found = glob(pattern, names)
         if not found:
             raise KeyError(pattern)
@@ -346,6 +346,7 @@ def quote(value):
 def read_jsonl(path, *, encoding="utf-8", select=[], **kwargs):
     # Drop unselected keys line by line to not hold them all in memory.
     # This keeps a superset of matches, from_json does the final select.
+    select = [select] if isinstance(select, str) else select
     @functools.cache
     def keep(key):
         return any(key == x or fnmatch.fnmatchcase(key, x) for x in select)
