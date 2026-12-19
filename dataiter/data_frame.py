@@ -1287,7 +1287,7 @@ class DataFrame(dict):
                 # element, a missing value appended to column. Appending
                 # copies column, so it's faster only if not longer than src.
                 na = DataFrameColumn(column.na_value, column.na_dtype, 1)
-                return util.take(np.concatenate([column.astype(column.na_dtype), na]), src)
+                return util.take(np.concatenate([column.astype(column.na_dtype), na]), src).view(DataFrameColumn)
             new = DataFrameColumn(column.na_value, column.na_dtype, len(src))
             new[found] = util.take(column, src[found])
             return new

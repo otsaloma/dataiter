@@ -8,6 +8,7 @@
 - `DataFrame.from_arrow`, `read_parquet`, `read_parquet_chunked`: Speed up and use less memory casting string columns to numbers, dates and datetimes via `dtypes`
 - `DataFrame.from_arrow`, `read_parquet`: Speed up reading dictionary-encoded strings, e.g. Parquet written from Pandas categoricals
 - `DataFrame.from_arrow`, `read_duckdb`, `read_parquet`: Read intervals as timedelta, counting a month as 30 days, instead of an object column of Pandas `DateOffset`
+- `DataFrame.left_join`: Speed up and use less memory when not all rows match
 - `DataFrame.read_csv`: Speed up and use less memory with `na`, especially for wide data
 - `DataFrame.read_csv`: Use less memory reading multiple large files, especially with `select`
 - `DataFrame.read_csv`: Use less memory with float `dtypes`, especially with `select`
