@@ -102,11 +102,8 @@ def str_arrow_substring(function, vector, *args):
     # Arrow's substring kernels are single-threaded, run them on slices in
     # parallel and return a chunked array of the results.
     array = pa.array(vector)
-    bounds = np.linspace(0, len(array), pa.cpu_count() + 1).astype(np.int64)
-    parallel = len(array) >= 10_000
-    futures = [util.submit(function, array.slice(a, b - a), *args, parallel=parallel)
-               for a, b in zip(bounds[:-1], bounds[1:])]
-    results = [util.result(f) for f in futures]
+    chunks = pa.cpu_count() if len(array) >= 10_000 else 1
+    results = util.map_slices(function, array, chunks, *args)
     # pa.array can give chunked arrays, which pa.chunked_array doesn't
     # take as arrays, but iterates element by element, very slow.
     chunks = [x for y in results for x in (y.chunks if isinstance(y, pa.ChunkedArray) else [y])]
@@ -796,14 +793,9 @@ class Vector(np.ndarray):
                 return np.fromiter((x in values for x in self), bool, self.length).view(self.__class__)
             values = pa.array([x for x in values if isinstance(x, str)], pa.large_string())
             array = pa.array(np.asarray(self), pa.large_string())
-            chunks = min(pa.cpu_count(), max(1, 32_000_000 // max(len(values), 1))) if self.length >= 200_000 else 1
-            if chunks < 2:
-                return pc.is_in(array, value_set=values).to_numpy(zero_copy_only=False).view(self.__class__)
-            bounds = np.linspace(0, len(array), chunks + 1).astype(np.int64)
             is_in = lambda x: pc.is_in(x, value_set=values).to_numpy(zero_copy_only=False)
-            futures = [util.submit(is_in, array.slice(lo, hi - lo), parallel=True)
-                       for lo, hi in zip(bounds[:-1], bounds[1:])]
-            return np.concatenate([util.result(f) for f in futures]).view(self.__class__)
+            chunks = min(pa.cpu_count(), max(1, 32_000_000 // max(len(values), 1))) if self.length >= 200_000 else 1
+            return np.concatenate(util.map_slices(is_in, array, chunks)).view(self.__class__)
         return np.isin(self, values).view(self.__class__)
 
     def is_integer(self):

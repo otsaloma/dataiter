@@ -133,10 +133,7 @@ def argsort_strings(x):
         chunks = min(pa.cpu_count(), len(rows) // 20_000)
         if chunks < 2:
             return build_keys(rows, pos, k)
-        bounds = np.linspace(0, len(rows), chunks + 1).astype(np.int64)
-        futures = [submit(build_keys, rows[lo:hi], pos, k, parallel=True)
-                   for lo, hi in zip(bounds[:-1], bounds[1:])]
-        return np.concatenate([result(f) for f in futures])
+        return np.concatenate(map_slices(build_keys, rows, chunks, pos, k))
 
     # Rows still tied, positions of those rows in order, which are contiguous
     # per tie class, the dense tie class of each and the byte position the
@@ -357,6 +354,14 @@ def length(value):
 
 def makedirs_for_file(path):
     return Path(path).parent.mkdir(parents=True, exist_ok=True)
+
+def map_slices(function, x, n, *args):
+    # Return results of function called with each of n contiguous slices of
+    # x, a NumPy or Arrow array, and args, run in parallel threads if n > 1.
+    bounds = np.linspace(0, len(x), n + 1).astype(np.int64).tolist()
+    futures = [submit(function, x[lo:hi], *args, parallel=n > 1)
+               for lo, hi in itertools.pairwise(bounds)]
+    return [result(f) for f in futures]
 
 def quote(value):
     return '"{}"'.format(str(value).replace('"', r'\"'))

@@ -1076,10 +1076,7 @@ class DataFrame(dict):
         # call hashes the value set again, taking memory per thread, so cap
         # threads by value-set size to keep that memory bounded.
         chunks = min(pa.cpu_count(), max(1, 32_000_000 // max(len(value_set), 1))) if len(large) >= 1_000_000 else 1
-        bounds = np.linspace(0, len(large), chunks + 1).astype(np.int64)
-        futures = [util.submit(index_in, large.slice(lo, hi - lo), parallel=chunks > 1)
-                   for lo, hi in zip(bounds[:-1], bounds[1:])]
-        large = np.concatenate([util.result(f) for f in futures])
+        large = np.concatenate(util.map_slices(index_in, large, chunks))
         if is_string and (na := pc.index(value_set, pa.scalar(dataiter.dtypes.string.na_object, pa.large_string())).as_py()) >= 0:
             small[small == na] = -1
             large[large == na] = -1
