@@ -40,6 +40,7 @@
 - `median`, `quantile`: Add `weights` argument
 - `median`, `quantile`: Speed up grouped, unless groups are small
 - `rank`, `Vector.rank`: Add method "average"
+- `regex.contains`, `regex.extract`, `regex.findall`, `regex.fullmatch`, `regex.match`, `regex.search`, `regex.split`, `regex.sub`, `regex.subn`: Use less memory for large data
 - `set_random_seed`: New function
 - `Vector.as_float`: Speed up for strings, also `errors="replace"` with repeating values
 - `Vector.is_in`: Speed up for strings

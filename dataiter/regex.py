@@ -37,9 +37,13 @@ def _apply(function, string, dtype=object, na_value=None, dedup=True):
     def apply(x, na):
         # np.fromiter keeps e.g. lists from findall as elements,
         # where assigning a list could make a multidimensional array.
-        values = x[~na].tolist()
+        # Convert in slices, as Python strings of all at once
+        # would take several times the memory of the input.
         out = np.full(len(x), na_value, dtype)
-        out[~na] = np.fromiter(map(function, values), dtype, count=len(values))
+        for i in range(0, len(x), 50_000):
+            keep = ~na[i:i+50_000]
+            values = x[i:i+50_000][keep].tolist()
+            out[i:i+50_000][keep] = np.fromiter(map(function, values), dtype, count=len(values))
         return out
     na = string == dtypes.string.na_object
     if na.sum() > len(na) / 2:
