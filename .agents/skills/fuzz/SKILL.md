@@ -179,6 +179,7 @@ tabular data and the `DataFrame` class.
 - MTA subway turnstile usage
 - NASA Exoplanet Archive planetary systems and composite parameters
 - NASA FIRMS active fire detections
+- Natural Earth 110m countries GeoJSON
 - NCBI ClinVar variant summaries
 - Netflix Prize ratings, titles, probe and qualifying sets
 - nflverse NFL play-by-play, games, players, rosters and participation
@@ -219,6 +220,9 @@ tabular data and the `DataFrame` class.
 - PyPI file downloads and package JSON API metadata
 - RDW open data registered vehicles, fuels, APK inspections, found defects, defect codes, recalls, recall risks and statuses
 - REES46 multi-category store e-commerce events
+- RelBench Avito online classifieds
+- RelBench Event Recommendation
+- RelBench H&M fashion retail
 - Rijden de Treinen train services, stations and disruptions
 - RTE France éCO2mix national electricity generation and consumption
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
