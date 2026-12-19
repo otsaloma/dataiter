@@ -243,6 +243,7 @@ tabular data and the `DataFrame` class.
 - UK Companies House basic company data and persons with significant control
 - UK DfT road safety (STATS19) collisions, vehicles and casualties
 - UK DVSA anonymised MOT tests, failure items and lookups
+- UK Environment Agency flood monitoring readings archive, stations and measures
 - UK Land Registry price paid
 - UK police street crimes, outcomes and stop and search
 - UN/LOCODE code list
