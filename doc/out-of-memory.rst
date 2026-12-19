@@ -21,7 +21,9 @@ Data files often have more columns than you need. The ``read_*`` functions take
 a ``select`` argument to read only the given columns, also as glob patterns.
 With Parquet, which stores data by column, the columns not selected are not read
 at all, which makes reading also faster. This alone is often enough to fit data
-in memory.
+in memory. With CSV, all columns are still parsed, so reading needs memory for a
+few times the size of the whole file. For large CSV files, convert to Parquet
+first or use DuckDB, as described below.
 
 .. code-block:: python
 
