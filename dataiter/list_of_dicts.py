@@ -55,8 +55,8 @@ class ListOfDicts(list):
     modifying the same dicts in different objects, list of dicts marks the
     previous object "obsolete" upon returning a modified copy. Any attempted
     operations on the obsolete object will print a warning once per object.
-    Usually, if you see this warning, you'll want to call :meth:`deepcopy`
-    to create a new, completely independent object.
+    Usually, if you see this warning, you'll want to call :meth:`deepcopy` to
+    create a new, completely independent object.
 
     List of dicts is a subclass of list. This means that if you need fast
     in-place methods instead of the regular ones that return shallow copies,
@@ -76,8 +76,8 @@ class ListOfDicts(list):
     method.
 
     Items don't need to have the same keys. Methods that take keys as
-    arguments, such as :meth:`sort` or :meth:`group_by`, treat missing keys
-    the same as keys with value ``None``.
+    arguments, such as :meth:`sort` or :meth:`group_by`, treat missing keys the
+    same as keys with value ``None``.
 
     https://github.com/otsaloma/attd
     """
@@ -190,11 +190,9 @@ class ListOfDicts(list):
         Return items with no matches in `other`.
 
         `by` are keys, by which to look for matching items, or tuples of keys
-        if the correspoding key differs between `self` and `other`.
-
-        Items with missing values in `by`, i.e. ``None`` or missing keys,
-        never match. If you need those to match, use e.g. :meth:`replace_na`
-        before joining.
+        if the correspoding key differs between `self` and `other`. Items with
+        missing values in `by`, i.e. ``None`` or missing keys, never match. If
+        you need those to match, use e.g. :meth:`replace_na` before joining.
 
         >>> # All listings that don't have reviews
         >>> listings = di.read_json("data/listings.json")
@@ -402,15 +400,13 @@ class ListOfDicts(list):
         `full_join` keeps all items from both lists, merging matching ones. If
         there are multiple matches, `multiple` determines which to use:
         ``"first"``, ``"last"`` or ``"all"``. Items of `other` not used are
-        added after items of `self`. For items, for which matches are not
-        found or not used, no keys are added.
+        added after items of `self`. For items, for which matches are not found
+        or not used, no keys are added.
 
         `by` are keys, by which to look for matching items, or tuples of keys
-        if the correspoding key differs between `self` and `other`.
-
-        Items with missing values in `by`, i.e. ``None`` or missing keys,
-        never match. If you need those to match, use e.g. :meth:`replace_na`
-        before joining.
+        if the correspoding key differs between `self` and `other`. Items with
+        missing values in `by`, i.e. ``None`` or missing keys, never match. If
+        you need those to match, use e.g. :meth:`replace_na` before joining.
 
         Keys other than `by` found in both `self` and `other` keep their values
         from `self` for items found in `self`. Rename such keys before joining
@@ -501,11 +497,9 @@ class ListOfDicts(list):
         use: ``"first"``, ``"last"`` or ``"all"``.
 
         `by` are keys, by which to look for matching items, or tuples of keys
-        if the correspoding key differs between `self` and `other`.
-
-        Items with missing values in `by`, i.e. ``None`` or missing keys,
-        never match. If you need those to match, use e.g. :meth:`replace_na`
-        before joining.
+        if the correspoding key differs between `self` and `other`. Items with
+        missing values in `by`, i.e. ``None`` or missing keys, never match. If
+        you need those to match, use e.g. :meth:`replace_na` before joining.
 
         Keys other than `by` found in both `self` and `other` keep their values
         from `self`. Rename such keys before joining if you need both.
@@ -565,11 +559,9 @@ class ListOfDicts(list):
         are not found, no keys are added.
 
         `by` are keys, by which to look for matching items, or tuples of keys
-        if the correspoding key differs between `self` and `other`.
-
-        Items with missing values in `by`, i.e. ``None`` or missing keys,
-        never match. If you need those to match, use e.g. :meth:`replace_na`
-        before joining.
+        if the correspoding key differs between `self` and `other`. Items with
+        missing values in `by`, i.e. ``None`` or missing keys, never match. If
+        you need those to match, use e.g. :meth:`replace_na` before joining.
 
         Keys other than `by` found in both `self` and `other` keep their values
         from `self`. Rename such keys before joining if you need both.
@@ -750,13 +742,13 @@ class ListOfDicts(list):
         `quote` is the character used to quote values, ``None`` to disable
         quoting. `skip` is the amount of lines to skip at the start of the
         file, before the header row, e.g. comments or metadata. `header` is
-        whether the first row contains keys. `colnames` is an optional list
-        of keys to use instead of those in the header row or, if there's no
-        header row, instead of the default "a", "b", "c", etc. `na` is an
-        optional string or list of strings to read as ``None``. `select` is
-        an optional key or glob pattern, or a list of such, to limit to, as in
-        :meth:`.ListOfDicts.select`, and `types` an optional dict mapping
-        keys to datatypes, both using `colnames` if given.
+        whether the first row contains keys. `colnames` is an optional list of
+        keys to use instead of those in the header row or, if there's no header
+        row, instead of the default "a", "b", "c", etc. `na` is an optional
+        string or list of strings to read as ``None``. `select` is an optional
+        key or glob pattern, or a list of such, to limit to, as in
+        :meth:`.ListOfDicts.select`, and `types` an optional dict mapping keys
+        to datatypes, both using `colnames` if given.
         """
         na = {na} if isinstance(na, str) else set(na)
         quoting = csv.QUOTE_MINIMAL if quote else csv.QUOTE_NONE
@@ -834,8 +826,8 @@ class ListOfDicts(list):
         Return items with keys renamed.
 
         `function` is an optional function to apply to all keys, e.g.
-        ``str.lower``. `to_from_pairs` are applied after `function`,
-        referring to keys by their new names.
+        ``str.lower``. `to_from_pairs` are applied after `function`, referring
+        to keys by their new names.
 
         >>> data = di.read_json("data/listings.json")
         >>> data.rename(listing_id="id")
@@ -846,7 +838,8 @@ class ListOfDicts(list):
             keys = map(function, item.keys()) if function else item.keys()
             keys = [renames.get(x, x) for x in keys]
             if len(set(keys)) < len(keys):
-                raise ValueError(f"Duplicate keys after renaming: {util.format_duplicate_renames(item.keys(), keys)}")
+                text = util.format_duplicate_renames(item.keys(), keys)
+                raise ValueError(f"Duplicate keys after renaming: {text}")
             yield AttributeDict(zip(keys, item.values()))
 
     @deco.obsoletes
@@ -855,8 +848,8 @@ class ListOfDicts(list):
         """
         Return list with missing values replaced.
 
-        In `key_value_pairs`, missing values of `key`, i.e. ``None`` or
-        missing keys, are replaced with `value`. `value` can also be
+        In `key_value_pairs`, missing values of `key`, i.e. ``None`` or missing
+        keys, are replaced with `value`. `value` can also be
         :attr:`dataiter.PREVIOUS` or :attr:`dataiter.NEXT` to replace missing
         values with the previous or next non-missing value, i.e. to fill
         forward or backward. Missing values without such a value remain
@@ -915,8 +908,8 @@ class ListOfDicts(list):
         Return items, keeping only `keys`.
 
         `keys` can include glob patterns, e.g. ``"price_*"``, which give
-        matching keys in item order. Keys are included only once, which
-        allows reordering, e.g. ``select("id", "*")`` moves "id" first.
+        matching keys in item order. Keys are included only once, which allows
+        reordering, e.g. ``select("id", "*")`` moves "id" first.
 
         >>> data = di.read_json("data/listings.json")
         >>> data.select("id", "hood", "zipcode")
@@ -936,11 +929,9 @@ class ListOfDicts(list):
         Return items with matches in `other`.
 
         `by` are keys, by which to look for matching items, or tuples of keys
-        if the correspoding key differs between `self` and `other`.
-
-        Items with missing values in `by`, i.e. ``None`` or missing keys,
-        never match. If you need those to match, use e.g. :meth:`replace_na`
-        before joining.
+        if the correspoding key differs between `self` and `other`. Items with
+        missing values in `by`, i.e. ``None`` or missing keys, never match. If
+        you need those to match, use e.g. :meth:`replace_na` before joining.
 
         >>> # All listings that have reviews
         >>> listings = di.read_json("data/listings.json")
@@ -1017,7 +1008,9 @@ class ListOfDicts(list):
         if n is None:
             n = dataiter.DEFAULT_PEEK_ITEMS
         if self._group_keys:
-            return self._new([x for group in self._group_items() for x in (group[-n:] if n else [])])
+            return self._new([
+                x for group in self._group_items()
+                for x in (group[-n:] if n else [])])
         return self._new(self[-n:] if n else [])
 
     def _to_columns(self):
@@ -1117,8 +1110,8 @@ class ListOfDicts(list):
         Write list to CSV file `path`.
 
         Will automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip.
         """
         if not self:
             raise ValueError("Cannot write empty CSV file")
@@ -1141,9 +1134,9 @@ class ListOfDicts(list):
         Write list to JSON file `path`.
 
         Will automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
-        `kwargs` are passed to ``json.JSONEncoder``.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip. `kwargs`
+        are passed to ``json.JSONEncoder``.
         """
         kwargs.setdefault("default", str)
         kwargs.setdefault("ensure_ascii", False)
@@ -1161,9 +1154,9 @@ class ListOfDicts(list):
 
         JSON Lines, also known as NDJSON, has one object per line. Will
         automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
-        `kwargs` are passed to ``json.JSONEncoder``.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip. `kwargs`
+        are passed to ``json.JSONEncoder``.
         """
         kwargs.setdefault("default", str)
         kwargs.setdefault("ensure_ascii", False)
@@ -1179,8 +1172,8 @@ class ListOfDicts(list):
         Write list to Pickle file `path`.
 
         Will automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip.
         """
         util.makedirs_for_file(path)
         with util.xopen(path, "wb") as f:
