@@ -23,7 +23,9 @@ PAGES = {
 
 SKIP = [
     "DataFrame.clear",
+    "DataFrame.print_",
     "GeoJSON.to_string",
+    "ListOfDicts.print_",
     "Vector.round",
 ]
 

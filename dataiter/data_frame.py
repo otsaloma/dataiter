@@ -1623,19 +1623,21 @@ class DataFrame(dict):
             wide[colname] = new
         return wide
 
-    def print_(self, *, max_rows=None, max_width=None, truncate_width=None):
+    def print(self, *, max_rows=None, max_width=None, truncate_width=None):
         """
         Print data frame to ``sys.stdout``.
 
-        `print_` does the same as calling Python's builtin ``print`` function,
+        This method does the same as calling Python's builtin ``print`` function,
         but since it's a method, you can use it at the end of a method chain
         instead of wrapping a ``print`` call around the whole chain.
 
-        >>> di.read_csv("data/listings.csv").print_()
+        >>> di.read_csv("data/listings.csv").print()
         """
         print(self.to_string(max_rows=max_rows,
                              max_width=max_width,
                              truncate_width=truncate_width))
+
+    print_ = print
 
     def print_memory_use(self):
         """
@@ -1665,7 +1667,7 @@ class DataFrame(dict):
         mem.item_size = [f"{x:.0f} B" for x in mem.item_size]
         mem.total_size = [f"{x/1024**2:,.0f} MB" for x in mem.total_size]
         mem.colnames = [x.upper() for x in mem.colnames]
-        mem.print_(max_rows=mem.nrow)
+        mem.print(max_rows=mem.nrow)
 
     def print_na_counts(self):
         """
@@ -1683,7 +1685,7 @@ class DataFrame(dict):
             return print("No missing values")
         nas.pna = [f"{100*x/self.nrow:.1f}%" for x in nas.nna]
         nas.colnames = [x.upper() for x in nas.colnames]
-        nas.print_(max_rows=nas.nrow)
+        nas.print(max_rows=nas.nrow)
 
     @deco.new_from_parallel_generator
     def rbind(self, *others):

@@ -672,17 +672,19 @@ class ListOfDicts(list):
         """
         return [x.get(key, default) for x in self]
 
-    def print_(self, *, max_items=None):
+    def print(self, *, max_items=None):
         """
         Print list to ``sys.stdout``.
 
-        `print_` does the same as calling Python's builtin ``print`` function,
+        This method does the same as calling Python's builtin ``print`` function,
         but since it's a method, you can use it at the end of a method chain
         instead of wrapping a ``print`` call around the whole chain.
 
-        >>> di.read_json("data/listings.json").print_()
+        >>> di.read_json("data/listings.json").print()
         """
         print(self.to_string(max_items=max_items))
+
+    print_ = print
 
     def print_memory_use(self):
         """
@@ -712,7 +714,7 @@ class ListOfDicts(list):
         mem.item_size = [f"{x:.0f} B" for x in mem.item_size]
         mem.total_size = [f"{x/1024**2:,.0f} MB" for x in mem.total_size]
         mem.colnames = [x.upper() for x in mem.colnames]
-        mem.print_(max_rows=mem.nrow)
+        mem.print(max_rows=mem.nrow)
 
     def print_na_counts(self):
         """
