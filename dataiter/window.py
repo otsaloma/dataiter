@@ -95,11 +95,14 @@ def cumsum(x):
     """
     def cumsum_groups(x, starts):
         check_kind(x, "cumulative sum", "biufcm")
-        # Upcast as np.cumsum does, as the sum can overflow smaller types.
+        # Upcast as np.cumsum does, as the sum can overflow smaller types,
+        # and like sum, calculate also float32 in float64 for accuracy.
         if x.dtype.kind in "bi":
             x = x.astype(np.int64, copy=False)
         elif x.dtype.kind == "u":
             x = x.astype(np.uint64, copy=False)
+        elif x.dtype.kind == "f":
+            x = x.astype(float, copy=False)
         if x.dtype.kind in "iu":
             # Subtract the total before each group from a cumulative sum of
             # all, which is much faster than accumulate for many small groups.

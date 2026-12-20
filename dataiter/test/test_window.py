@@ -73,6 +73,11 @@ class TestWindow:
         assert cumsum(x).dtype == np.int64
         assert cumsum(x.astype(np.uint8)).dtype == np.uint64
 
+    def test_cumsum_upcast_float32(self):
+        x = Vector(np.full(35_040, 0.1, np.float32))
+        assert cumsum(x).dtype == np.float64
+        assert cumsum(x)[-1] == np.sum(x, dtype=float)
+
     def test_cumsum_grouped_large(self):
         # Cover both looping over groups and scanning.
         for n in [10, 1000]:
