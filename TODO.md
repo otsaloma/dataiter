@@ -15,3 +15,10 @@
   `StringDType` and object, expected after 2.5.4:
   https://github.com/numpy/numpy/pull/32286
   https://github.com/numpy/numpy/pull/31431
+
+- Consider lazy imports (PEP 810, Python 3.15) for PyArrow, about 45 ms
+  of the 100–125 ms `import dataiter`. `__lazy_modules__` works without
+  requiring 3.15, older versions ignore it and import eagerly. Only
+  `pyarrow.dataset` (8 ms) is I/O-only, the core (18 ms) and `compute`
+  (18 ms) are needed by many common operations, so a script would likely
+  load them soon anyway.
