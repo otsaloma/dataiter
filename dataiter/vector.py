@@ -989,6 +989,8 @@ class Vector(np.ndarray):
             not isinstance(object, np.ndarray)):
             # np.array would make a 2D array of equal-length sequences.
             return np.fromiter(object, np.object_, len(object))
+        if dtype is None and isinstance(object, np.ndarray) and object.dtype.kind == "U":
+            return util.strings_from_unicode(object)
         array = np.array(object, dtype)
         if dtype is None:
             if np.issubdtype(array.dtype, np.str_):

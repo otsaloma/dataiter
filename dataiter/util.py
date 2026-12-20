@@ -327,13 +327,15 @@ def is_repetitive(x):
     # Sample evenly spaced blocks of consecutive rows, as single rows with a
     # stride would miss repeats in sorted data with runs shorter than the stride.
     # For small inputs, Arrow's per-call overhead outweighs the gain.
-    if x.dtype.kind not in "biufmMT":
+    if x.dtype.kind not in "biufmMTU":
         raise TypeError(f"Expected string, number or datetime, got {x.dtype}")
     if len(x) < 1000:
         return False
     if len(x) > 100_000:
         starts = np.linspace(0, len(x) - 100, 1000).astype(np.int64)
         x = x[(starts[:, None] + np.arange(100)).ravel()]
+    if x.dtype.kind == "U":
+        x = x.astype(dataiter.dtypes.string)
     return len(unique_codes(x)[0]) < 0.9 * len(x)
 
 def is_scalar(value):
@@ -510,6 +512,19 @@ def strings_from_arrow(column):
             pa.default_memory_pool().release_unused()
             freed = 0
     return strings
+
+def strings_from_unicode(x):
+    # Return a StringDType array from fixed-width Unicode array x.
+    # Conversion allocates each string longer than 15 bytes separately,
+    # which is slow. If values repeat, hash their fixed-width bytes in Arrow
+    # and convert only unique values.
+    if not is_repetitive(x):
+        return x.astype(dataiter.dtypes.string)
+    x = np.ascontiguousarray(x)
+    type = pa.binary(x.itemsize)
+    encoded = pa.FixedSizeBinaryArray.from_buffers(type, len(x), [None, pa.py_buffer(x)]).dictionary_encode()
+    unique = np.frombuffer(encoded.dictionary.buffers()[1], x.dtype, len(encoded.dictionary))
+    return np.take(unique.astype(dataiter.dtypes.string), encoded.indices.to_numpy())
 
 def submit(function, *args, parallel=None):
     # Return a future of function called with args, run in a thread, or the

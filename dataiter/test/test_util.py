@@ -241,6 +241,15 @@ class TestUtil:
         assert len(out) == 120_000
         assert out[:4].tolist() == ["id_0", "id_0", "id_1", "id_1"]
 
+    def test_strings_from_unicode(self):
+        rng = np.random.default_rng(1)
+        low = np.array(["", "a", "ä", "😀", "x" * 20])[rng.integers(0, 5, 200_000)]
+        high = np.array([f"id_{i}" for i in range(200_000)])
+        for x in [low, low[::2], low.astype(">U20"), high]:
+            out = util.strings_from_unicode(x)
+            assert out.dtype == StringDType(na_object="")
+            assert out.tolist() == x.tolist()
+
     def test_take(self):
         rng = np.random.default_rng(1)
         pieces = np.array(["", "a", "ä", "😀", "x" * 20], StringDType(na_object=""))
