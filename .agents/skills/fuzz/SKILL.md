@@ -152,6 +152,7 @@ tabular data and the `DataFrame` class.
 - INSEE fichier des personnes décédées, COG communes, departments, regions, countries and commune changes
 - INSEE SIRENE business register, geo.api.gouv.fr communes, departments and regions
 - Instacart Online Grocery orders, baskets, products, departments
+- Iowa Liquor Sales, Census county population estimates and plotly US counties GeoJSON
 - ISO 639-3 language codes
 - ISO-3166 Countries with Regional Codes
 - ITA web server logs (NASA, ClarkNet, Saskatchewan, Calgary)
