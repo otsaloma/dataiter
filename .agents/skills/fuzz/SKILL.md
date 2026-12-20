@@ -264,6 +264,7 @@ tabular data and the `DataFrame` class.
 - USDA NASS Quick Stats crops, animals and products, economics
 - USGS earthquake catalog and contributors
 - USGS instantaneous values
+- USGS North American Bird Banding Program (NABBP) and lookups
 - USPTO PatentsView patents, applications, CPC, assignees and inventors
 - Voteview congressional roll-call votes, members, roll calls and parties
 - WikiNEuRal
