@@ -15,16 +15,16 @@ DataFrame
      id      hood zipcode guests    sqft price price_per_guest
   int64    string  string  int64 float64 int64         float64
   ───── ───────── ─────── ────── ─────── ───── ───────────────
-0  2060 Manhattan   10040      2     nan   100          50.000
-1  2595 Manhattan   10018      2     nan   225         112.500
-2  3831  Brooklyn   11238      3     500    89          29.667
-3  5099 Manhattan   10016      2     nan   200         100.000
-4  5121  Brooklyn   11216      2     nan    60          30.000
-5  5136  Brooklyn   11232      4     nan   253          63.250
-6  5178 Manhattan   10019      2     nan    79          39.500
-7  5203 Manhattan   10025      1     nan    79          79.000
-8  5238 Manhattan   10002      2     nan   150          75.000
-9  5441 Manhattan   10036      2     nan    99          49.500
+0  2060 Manhattan   10040      2     nan   100         50.0000
+1  2595 Manhattan   10018      2     nan   225        112.5000
+2  3831  Brooklyn   11238      3     500    89         29.6667
+3  5099 Manhattan   10016      2     nan   200        100.0000
+4  5121  Brooklyn   11216      2     nan    60         30.0000
+5  5136  Brooklyn   11232      4     nan   253         63.2500
+6  5178 Manhattan   10019      2     nan    79         39.5000
+7  5203 Manhattan   10025      1     nan    79         79.0000
+8  5238 Manhattan   10002      2     nan   150         75.0000
+9  5441 Manhattan   10036      2     nan    99         49.5000
 .
 >>> data.filter(hood="Manhattan").filter(guests=2).sort(price=1).head()
 .

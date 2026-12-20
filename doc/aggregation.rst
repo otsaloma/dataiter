@@ -25,14 +25,14 @@ functions you can use.
 >>> data = di.read_csv("data/listings.csv")
 >>> data.group_by("hood").aggregate(n=di.count(), price=di.mean("price"))
 .
-           hood     n   price
-         string int64 float64
-  ───────────── ───── ───────
-0         Bronx  1198  90.176
-1      Brooklyn 19931 125.056
-2     Manhattan 21963 218.855
-3        Queens  6068  99.745
-4 Staten Island   370 116.908
+           hood     n    price
+         string int64  float64
+  ───────────── ───── ────────
+0         Bronx  1198  90.1761
+1      Brooklyn 19931 125.0562
+2     Manhattan 21963 218.8552
+3        Queens  6068  99.7451
+4 Staten Island   370 116.9081
 
 Common Aggregation Functions
 ----------------------------
@@ -86,14 +86,14 @@ should be well usable.
 >>> data = di.read_csv("data/listings.csv")
 >>> data.group_by("hood").aggregate(n=lambda x: x.nrow, price=lambda x: x.price.mean())
 .
-           hood     n   price
-         string int64 float64
-  ───────────── ───── ───────
-0         Bronx  1198  90.176
-1      Brooklyn 19931 125.056
-2     Manhattan 21963 218.855
-3        Queens  6068  99.745
-4 Staten Island   370 116.908
+           hood     n    price
+         string int64  float64
+  ───────────── ───── ────────
+0         Bronx  1198  90.1761
+1      Brooklyn 19931 125.0562
+2     Manhattan 21963 218.8552
+3        Queens  6068  99.7451
+4 Staten Island   370 116.9081
 
 Conditional Aggregation
 -----------------------
