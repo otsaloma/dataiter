@@ -21,7 +21,7 @@ def main(force, file):
                 f"Output file {output} exists, "
                 f"use -f/--force to overwrite")
         data = di.read_geojson(input)
-        data = data.unselect("geometry")
+        data = data.to_data_frame(drop_geometry=True)
         data.write_csv(output)
 
 if __name__ == "__main__":
