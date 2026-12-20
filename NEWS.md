@@ -1,60 +1,17 @@
 # PENDING: Dataiter 2.4
 
-- `DataFrame.aggregate`, `count`: Use less memory for many groups and speed up
-- `DataFrame.anti_join`, `full_join`, `inner_join`, `left_join`, `semi_join`: Speed up for large data against small, e.g. by string keys or multiple keys
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
-- `DataFrame.explode`: Speed up and use less memory when splitting strings
-- `DataFrame.from_arrow`, `read_csv`, `read_parquet`: Return memory to the OS when data frames read are freed
-- `DataFrame.from_arrow`, `read_parquet`, `read_parquet_chunked`: Speed up and use less memory casting string columns to numbers, dates and datetimes via `dtypes`
-- `DataFrame.from_arrow`, `read_parquet`: Speed up reading dictionary-encoded strings, e.g. Parquet written from Pandas categoricals
-- `DataFrame.from_arrow`, `read_duckdb`, `read_parquet`: Read intervals as timedelta, counting a month as 30 days, instead of an object column of Pandas `DateOffset`
-- `DataFrame.from_json`, `read_csv`, `read_json`, `read_jsonl`, `read_npz`, `read_parquet`, `read_parquet_chunked`, `GeoJSON.read`, `ListOfDicts.from_json`, `read_csv`, `read_json`, `read_jsonl`: Accept a single column name or glob pattern as `select`
-- `DataFrame.left_join`: Speed up and use less memory when not all rows match
-- `DataFrame.read_csv`: Speed up and use less memory with `na`, especially for wide data
-- `DataFrame.read_csv`: Use less memory reading multiple large files, especially with `select`
-- `DataFrame.read_csv`: Use less memory with float `dtypes`, especially with `select`
-- `DataFrame.read_csv`, `read_duckdb`, `read_parquet`, `read_parquet_chunked`: Reduce peak memory use
-- `DataFrame.read_json`, `read_jsonl`, `GeoJSON.read`, `ListOfDicts.read_csv`, `read_json`, `read_jsonl`: Skip a UTF-8 byte order mark
-- `DataFrame.pivot_longer`: Speed up and use less memory, especially with string identifiers
-- `DataFrame.pivot_wider`: Raise `ValueError` for duplicate column names, e.g. after `rename`, instead of overwriting columns
-- `DataFrame.pivot_wider`: Speed up for large data
-- `DataFrame.print_memory_use`, `Vector.get_memory_use`: Count contents of lists, tuples and dicts in object columns
-- `DataFrame.print_memory_use`: Speed up for large data
-- `DataFrame.read_parquet`: Read partitions in directory names as int64 instead of int32, and dates as dates instead of strings
-- `DataFrame.read_parquet_chunked`: Fix chunks smaller than `chunk_nrow` for files with dictionary columns
-- `DataFrame.rename`, `ListOfDicts.rename`: Show only colliding names in the error for duplicates
-- `DataFrame.replace_na`, `Vector.replace_na`: Speed up and use less memory filling ungrouped with `PREVIOUS` or `NEXT`
+- `DataFrame.pivot_longer`, `pivot_wider`: Speed up
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
-- `DataFrame.select`, `unselect`: Accept functions, e.g. `di.of_type(float)`, to select columns
-- `DataFrame.semi_join`, `anti_join`: Speed up and use less memory, especially when `other` has duplicate keys
-- `DataFrame.to_arrow`, `write_csv`, `write_parquet`: Name the column in errors converting it to Arrow
-- `DataFrame.to_pandas`: Convert dates to `datetime64[ms]` instead of objects of `datetime.date`
-- `dt.day`, `dt.day_of_year`, `dt.floor`, `dt.hour`, `dt.isoweek`, `dt.isoyear`, `dt.microsecond`, `dt.minute`, `dt.month`, `dt.quarter`, `dt.second`, `dt.weekday`, `dt.year`: Speed up
-- `dt.convert_timezone`: Raise `ValueError` instead of `pyarrow.ArrowInvalid` on invalid times and timezones
-- `dt.convert_timezone`: Speed up
-- `dt.from_string`: Return memory to the OS after parsing large data
-- `dt.from_string`: Speed up for mostly unique datetimes in most formats
-- `dt.replace`: Add `errors` argument
-- `GeoJSON`: Keep `metadata`, e.g. `crs`, in data frame operations and copies instead of resetting it
-- `GeoJSON.read`: Speed up and use less memory
-- `max`, `min`: Propagate missing values of strings and bytes with `drop_na=False`
+- `DataFrame.select`, `unselect`: Accept functions, such as `di.of_type(float)`
+- `GeoJSON`: Fix to preserve `metadata` in operations and copies
 - `median`, `quantile`: Add `weights` argument
-- `median`, `quantile`: Speed up grouped, unless groups are small
-- `rank`, `Vector.rank`: Add method "average"
-- `regex.contains`, `regex.extract`, `regex.findall`, `regex.fullmatch`, `regex.match`, `regex.search`, `regex.split`, `regex.sub`, `regex.subn`: Use less memory for large data
+- `rank`, `Vector.rank`: Add method "average" (float)
 - `set_random_seed`: New function
-- `Vector.as_float`: Speed up for strings, also `errors="replace"` with repeating values
-- `Vector.is_in`: Speed up for strings
-- `Vector.str.contains`: Speed up for large data
-- `Vector.str.count`, `Vector.str.endswith`, `Vector.str.startswith`: Speed up for long strings
-- `Vector.str.slice`, `Vector.str.str_len`: Speed up for long strings
-- `Vector.str.replace`: Speed up
-- Fix error printing large timedeltas, e.g. over 106 million days
-- Speed up creating vectors and data frames from Python floats
-- Speed up operations on wide data frames, e.g. joins, `cbind` and grouped aggregation with one helper per column
-
-Dependencies:
-- Require attd ≥ 1.3
+- Better error messages for parsing errors when reading files
+- Return memory to the OS when data frames read are freed
+- Skip a UTF-8 byte order mark when reading files
+- Use less memory when reading files
 
 # 2026-12-06: Dataiter 2.3
 
