@@ -26,6 +26,7 @@ import pytest
 
 from dataiter import DataFrame
 from dataiter import Vector
+from dataiter import dtypes
 from dataiter.aggregate import all
 from dataiter.aggregate import any
 from dataiter.aggregate import count
@@ -68,6 +69,7 @@ S11 = np.timedelta64(11, "s")
 NaN = np.nan
 NaT = np.datetime64("NaT", "D")
 NaTd = np.timedelta64("NaT", "s")
+NaS = dtypes.string.na_object
 
 EMPTY_VECTOR = Vector([], float)
 GROUPS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]
@@ -81,40 +83,40 @@ TEST_MATRIX = [
     (all, [1, 2, 3, 4, 5, 0, 0, 0, 0, 0], [T, T, F, F, F]),
     (all, [0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0, NaN, NaN, NaN], [F, F, T, T, T]),
     (all, [D1, D2, D3, D4, D5, NaT, NaT, NaT, NaT, NaT], [T, T, T, T, T]),
-    (all, ["a", "b", "c", "d", "e", "", "", "", "", ""], [T, T, T, T, T]),
+    (all, ["a", "b", "c", "d", "e", NaS, NaS, NaS, NaS, NaS], [T, T, T, T, T]),
 
     (any, [T, T, T, T, T, F, F, F, F, F], [T, T, T, F, F]),
     (any, [1, 2, 3, 4, 5, 0, 0, 0, 0, 0], [T, T, T, F, F]),
     (any, [0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0, NaN, NaN, NaN], [F, T, T, T, F]),
     (any, [D1, D2, D3, D4, D5, NaT, NaT, NaT, NaT, NaT], [T, T, T, F, F]),
-    (any, ["a", "b", "c", "d", "e", "", "", "", "", ""], [T, T, T, F, F]),
+    (any, ["a", "b", "c", "d", "e", NaS, NaS, NaS, NaS, NaS], [T, T, T, F, F]),
 
     (count, [T, T, T, T, T, F, F, F, F, F], [2, 2, 2, 2, 2]),
     (count, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 2, 2, 2, 2]),
     (count, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, NaN, NaN, NaN], [2, 2, 2, 2, 2]),
     (count, [D1, D2, D3, D4, D5, D6, D7, NaT, NaT, NaT], [2, 2, 2, 2, 2]),
     (count, [S1, S2, S3, S4, S5, S6, S7, NaTd, NaTd, NaTd], [2, 2, 2, 2, 2]),
-    (count, ["a", "b", "c", "d", "e", "f", "g", "", "", ""], [2, 2, 2, 2, 2]),
+    (count, ["a", "b", "c", "d", "e", "f", "g", NaS, NaS, NaS], [2, 2, 2, 2, 2]),
 
     (count_unique, [T, T, T, T, T, F, F, F, F, F], [1, 1, 2, 1, 1]),
     (count_unique, [1, 1, 3, 3, 5, 6, 7, 8, 9, 10], [1, 1, 2, 2, 2]),
     (count_unique, [1.0, 1.0, 3.0, 3.0, 5.0, 6.0, 7.0, NaN, NaN, NaN], [1, 1, 2, 2, 1]),
     (count_unique, [D1, D1, D3, D3, D5, D6, D7, NaT, NaT, NaT], [1, 1, 2, 2, 1]),
-    (count_unique, ["a", "a", "c", "c", "e", "f", "g", "", "", ""], [1, 1, 2, 2, 1]),
+    (count_unique, ["a", "a", "c", "c", "e", "f", "g", NaS, NaS, NaS], [1, 1, 2, 2, 1]),
 
     (first, [T, T, T, T, T, F, F, F, F, F], [T, T, T, F, F]),
     (first, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [1, 3, 5, 7, 9]),
     (first, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, NaN, NaN, NaN], [1.0, 3.0, 5.0, 7.0, NaN]),
     (first, [D1, D2, D3, D4, D5, D6, D7, NaT, NaT, NaT], [D1, D3, D5, D7, NaT]),
     (first, [S1, S2, S3, S4, S5, S6, S7, NaTd, NaTd, NaTd], [S1, S3, S5, S7, NaTd]),
-    (first, ["a", "b", "c", "d", "e", "f", "g", "", "", ""], ["a", "c", "e", "g", ""]),
+    (first, ["a", "b", "c", "d", "e", "f", "g", NaS, NaS, NaS], ["a", "c", "e", "g", NaS]),
 
     (last, [T, T, T, T, T, F, F, F, F, F], [T, T, F, F, F]),
     (last, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 4, 6, 8, 10]),
     (last, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, NaN, NaN, NaN], [2.0, 4.0, 6.0, NaN, NaN]),
     (last, [D1, D2, D3, D4, D5, D6, D7, NaT, NaT, NaT], [D2, D4, D6, NaT, NaT]),
     (last, [S1, S2, S3, S4, S5, S6, S7, NaTd, NaTd, NaTd], [S2, S4, S6, NaTd, NaTd]),
-    (last, ["a", "b", "c", "d", "e", "f", "g", "", "", ""], ["b", "d", "f", "", ""]),
+    (last, ["a", "b", "c", "d", "e", "f", "g", NaS, NaS, NaS], ["b", "d", "f", NaS, NaS]),
 
     (max, [T, T, T, T, T, F, F, F, F, F], [T, T, T, F, F]),
     (max, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 4, 6, 8, 10]),
@@ -145,14 +147,14 @@ TEST_MATRIX = [
     (mode, [1.0, 1.0, 3.0, 3.0, 5.0, 6.0, 7.0, NaN, NaN, NaN], [1.0, 3.0, 5.0, 7.0, NaN]),
     (mode, [D1, D1, D3, D3, D5, D6, D7, NaT, NaT, NaT], [D1, D3, D5, D7, NaT]),
     (mode, [S1, S1, S3, S3, S5, S6, S7, NaTd, NaTd, NaTd], [S1, S3, S5, S7, NaTd]),
-    (mode, ["a", "a", "c", "c", "e", "f", "g", "", "", ""], ["a", "c", "e", "g", ""]),
+    (mode, ["a", "a", "c", "c", "e", "f", "g", NaS, NaS, NaS], ["a", "c", "e", "g", NaS]),
 
     (nth0, [T, T, T, T, T, F, F, F, F, F], [T, T, T, F, F]),
     (nth0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [1, 3, 5, 7, 9]),
     (nth0, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, NaN, NaN, NaN], [1.0, 3.0, 5.0, 7.0, NaN]),
     (nth0, [D1, D2, D3, D4, D5, D6, D7, NaT, NaT, NaT], [D1, D3, D5, D7, NaT]),
     (nth0, [S1, S2, S3, S4, S5, S6, S7, NaTd, NaTd, NaTd], [S1, S3, S5, S7, NaTd]),
-    (nth0, ["a", "b", "c", "d", "e", "f", "g", "", "", ""], ["a", "c", "e", "g", ""]),
+    (nth0, ["a", "b", "c", "d", "e", "f", "g", NaS, NaS, NaS], ["a", "c", "e", "g", NaS]),
 
     (prod, [T, T, T, T, T, F, F, F, F, F], [1, 1, 0, 0, 0]),
     (prod, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 12, 30, 56, 90]),
@@ -265,7 +267,7 @@ class TestAggregate:
         assert count_unique(Vector(np.array([2**63-1, 2**63, 5], np.uint64))) == 3
 
     def test_count_unique_grouped(self):
-        data = DataFrame(g=[2, 1, 2, 1, 2, 1], a=["a", "b", "a", "", "c", "b"], b=[1, 2, 1, 3, 2, 2])
+        data = DataFrame(g=[2, 1, 2, 1, 2, 1], a=["a", "b", "a", NaS, "c", "b"], b=[1, 2, 1, 3, 2, 2])
         stat = data.group_by("g").aggregate(a=count_unique("a"), b=count_unique("a", drop_na=True), c=max("b"), d=count_unique("b"))
         assert stat.a.tolist() == [2, 2]
         assert stat.b.tolist() == [1, 2]
@@ -437,7 +439,7 @@ class TestAggregate:
         assert mode(Vector([b"a", b"b", b"b"])) == b"b"
 
     def test_mode_grouped(self):
-        data = DataFrame(g=[2, 1, 3, 2, 1, 3, 1, 2, 1], a=["c", "", "y", "a", "", "x", "b", "a", "b"])
+        data = DataFrame(g=[2, 1, 3, 2, 1, 3, 1, 2, 1], a=["c", NaS, "y", "a", NaS, "x", "b", "a", "b"])
         stat = data.group_by("g").aggregate(a=mode("a"), b=mode("a", drop_na=False))
         assert stat.a.tolist() == ["b", "a", "y"]
         assert stat.b.tolist() == [None, "a", "y"]
