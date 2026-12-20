@@ -6,7 +6,7 @@ data["x"]
 data.iloc[:,2]
 
 # Row by index
-data.iloc[2,:]
+data.iloc[[2]]
 
 # Column element
-data["x"][2]
+data["x"].iloc[2]
