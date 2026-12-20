@@ -28,8 +28,8 @@ import pyarrow as pa
 import pytest
 import sys
 
+from dataiter import dtypes
 from dataiter import util
-from numpy.dtypes import StringDType
 
 class TestUtil:
 
@@ -45,11 +45,11 @@ class TestUtil:
 
     def test_argsort_strings(self):
         rng = np.random.default_rng(1)
-        pieces = np.array(["", "a", "b", "ab", "\0", "ä", "😀", "x" * 10], StringDType(na_object=""))
-        for x in [np.array([], StringDType(na_object="")),
-                  np.array([""] * 1000, StringDType(na_object="")),
-                  np.array([f"user_{x}" for x in rng.integers(0, 50_000, 100_000)], StringDType(na_object="")),
-                  np.array([f"prefix_common_{x % 100:02d}_{x:08d}" for x in rng.integers(0, 100_000, 200_000)], StringDType(na_object="")),
+        pieces = np.array(["", "a", "b", "ab", "\0", "ä", "😀", "x" * 10], dtypes.string)
+        for x in [np.array([], dtypes.string),
+                  np.array([""] * 1000, dtypes.string),
+                  np.array([f"user_{x}" for x in rng.integers(0, 50_000, 100_000)], dtypes.string),
+                  np.array([f"prefix_common_{x % 100:02d}_{x:08d}" for x in rng.integers(0, 100_000, 200_000)], dtypes.string),
                   pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)] + pieces[rng.integers(0, 8, 100_000)]]:
             assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
             assert np.array_equal(util.argsort_strings(x)[1], np.unique(x, return_inverse=True)[1])
@@ -205,17 +205,17 @@ class TestUtil:
         assert util.sequencify(map(math.sqrt, [1, 4, 9])) == [1, 2, 3]
 
     def test_sorted_changes(self):
-        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], StringDType(na_object=""))
+        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], dtypes.string)
         assert util.sorted_changes(x) is not None
         y = x.copy()
-        y[:10] = ""
+        y[:10] = dtypes.string.na_object
         assert util.sorted_changes(y) is None
         y = x.copy()
         y[[12345, 12346]] = y[[12346, 12345]]
         assert util.sorted_changes(y) is None
 
     def test_sorted_codes(self):
-        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], StringDType(na_object=""))
+        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], dtypes.string)
         expected = np.repeat(np.arange(50_000), 2)
         assert np.array_equal(util.sorted_codes(x), expected)
         x[[12345, 12346]] = x[[12346, 12345]]
@@ -233,9 +233,10 @@ class TestUtil:
     def test_strings_from_arrow(self):
         low = pa.chunked_array([pa.array(["a", "b", None] * 20_000), pa.array([], pa.string()), pa.array(["c", "a", None] * 20_000)])
         out = util.strings_from_arrow(low)
+        na = dtypes.string.na_object
         assert len(out) == 120_000
-        assert out[:6].tolist() == ["a", "b", "", "a", "b", ""]
-        assert out[60_000:60_003].tolist() == ["c", "a", ""]
+        assert out[:6].tolist() == ["a", "b", na, "a", "b", na]
+        assert out[60_000:60_003].tolist() == ["c", "a", na]
         high = pa.chunked_array([pa.array([f"id_{i}" for i in range(60_000) for _ in range(2)])])
         out = util.strings_from_arrow(high)
         assert len(out) == 120_000
@@ -247,18 +248,18 @@ class TestUtil:
         high = np.array([f"id_{i}" for i in range(200_000)])
         for x in [low, low[::2], low.astype(">U20"), high]:
             out = util.strings_from_unicode(x)
-            assert out.dtype == StringDType(na_object="")
+            assert out.dtype == dtypes.string
             assert out.tolist() == x.tolist()
 
     def test_take(self):
         rng = np.random.default_rng(1)
-        pieces = np.array(["", "a", "ä", "😀", "x" * 20], StringDType(na_object=""))
+        pieces = np.array(["", "a", "ä", "😀", "x" * 20], dtypes.string)
         x = pieces[rng.integers(0, 5, 500_000)]
         for indices in [rng.permutation(500_000), rng.integers(0, 500_000, 1_000_000), np.arange(500_000)]:
             assert np.array_equal(util.take(x, indices), np.take(x, indices))
 
     def test_unique_codes(self):
-        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], StringDType(na_object=""))
+        x = np.array([f"id_{x:06d}" for x in range(50_000) for _ in range(2)], dtypes.string)
         unique, first, codes = util.unique_codes(x)
         assert np.array_equal(unique, x[::2])
         assert np.array_equal(first, np.arange(0, 100_000, 2))
