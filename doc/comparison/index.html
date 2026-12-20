@@ -97,9 +97,10 @@
       <pre data-src="blocks/chain-pandas.py"></pre>
       <p class="note"></p>
       <p class="note"></p>
-      <p class="note">Pandas is not really designed for method chaining but it mostly works these
-        days. Note also that the "inplace" arguments that many methods take, which if used are
-        incompatible with method chaining,
+      <p class="note">Pandas was not originally designed for method chaining but it mostly works
+        these days, and since Pandas 3.0, <code>pd.col</code> expressions can be used instead of
+        lambdas to refer to columns mid-chain. Note also that the "inplace" arguments that many
+        methods take, which if used are incompatible with method chaining,
         are <a href="https://github.com/pandas-dev/pandas/issues/16529">apparently</a> not
         useful.</p>
     </div>
