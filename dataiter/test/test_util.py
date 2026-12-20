@@ -66,7 +66,7 @@ class TestUtil:
             assert np.array_equal(first, np.sort(np.unique(x, return_index=True)[1]))
 
     def test_format_floats_1(self):
-        a = [1/1000000000, 1/1000000, 1/1000, np.nan]
+        a = [1/1_000_000_000, 1/1_000_000, 1/1_000, np.nan]
         b = ["1e-09", "1e-06", "1e-03", "nan"]
         assert util.format_floats(a) == b
 
