@@ -74,8 +74,11 @@ NaS = dtypes.string.na_object
 EMPTY_VECTOR = Vector([], float)
 GROUPS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]
 
-nth0 = lambda x: nth(x, 0)
-quantile05 = lambda x: quantile(x, 0.5)
+def nth0(x):
+    return nth(x, 0)
+
+def quantile05(x):
+    return quantile(x, 0.5)
 
 TEST_MATRIX = [
 
@@ -189,20 +192,8 @@ class TestAggregate:
         fast = data.group_by("g").aggregate(a=function("a")).a
         slow = data.group_by("g").aggregate(a=lambda x: function(x.a)).a
         expected = Vector(output)
-        try:
-            assert fast.equal(expected)
-            assert slow.equal(expected)
-        except AssertionError:
-            print("")
-            print("Function:", function.__name__)
-            print(data)
-            print("Expected:")
-            print(expected)
-            print("Got fast:")
-            print(fast)
-            print("Got slow:")
-            print(slow)
-            raise
+        assert fast.equal(expected), f"\n{data}\nExpected:\n{expected}\nGot:\n{fast}"
+        assert slow.equal(expected), f"\n{data}\nExpected:\n{expected}\nGot:\n{slow}"
 
     def test_aggregate_count(self):
         data = DataFrame(g=GROUPS)
