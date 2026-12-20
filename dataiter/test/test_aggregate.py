@@ -184,18 +184,22 @@ class TestAggregate:
     @pytest.mark.parametrize("function,input,output", TEST_MATRIX)
     def test_aggregate(self, function, input, output):
         data = DataFrame(g=GROUPS, a=input)
-        stat = data.group_by("g").aggregate(a=function("a"))
+        fast = data.group_by("g").aggregate(a=function("a")).a
+        slow = data.group_by("g").aggregate(a=lambda x: function(x.a)).a
         expected = Vector(output)
         try:
-            assert stat.a.equal(expected)
+            assert fast.equal(expected)
+            assert slow.equal(expected)
         except AssertionError:
             print("")
             print("Function:", function.__name__)
             print(data)
             print("Expected:")
             print(expected)
-            print("Got:")
-            print(stat.a)
+            print("Got fast:")
+            print(fast)
+            print("Got slow:")
+            print(slow)
             raise
 
     def test_aggregate_count(self):
