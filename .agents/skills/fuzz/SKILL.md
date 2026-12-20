@@ -191,6 +191,7 @@ tabular data and the `DataFrame` class.
 - NOAA NDBC buoy standard meteorological data and station table
 - NOAA Storm Events details, fatalities and locations
 - NPPES NPI registry and registry API
+- NREL ResStock building timeseries, metadata, weather and PUMA GeoJSON
 - NVD CVE JSON feeds
 - NY SPARCS hospital inpatient discharges
 - NYC 311 service requests
