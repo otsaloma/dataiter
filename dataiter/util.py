@@ -181,10 +181,12 @@ def argsort_strings(x):
     return order, codes
 
 def dense_codes(x):
-    # Return dense codes of elements of x, in no particular order, and indices
-    # of first occurrences in ascending order. For mostly unique integers, e.g.
-    # combined codes of multiple columns, sorting is faster than hashing, which
-    # builds a hash table, slow and taking several times the memory of x.
+    # Return dense codes of elements of x and indices of first occurrences in
+    # ascending order. Dense means that the codes are integers from 0 to n-1
+    # without gaps, where n is the number of unique elements. Which element
+    # gets which code is unspecified. For mostly unique integers, e.g. combined
+    # codes of multiple columns, sorting is faster than hashing, which builds a
+    # hash table, slow and taking several times the memory of x.
     if x.dtype.kind not in "iu" or is_repetitive(x):
         unique, first, codes = unique_codes(x)
         return codes, first
