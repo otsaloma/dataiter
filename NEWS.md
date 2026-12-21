@@ -2,9 +2,9 @@
 
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.pivot_longer`, `pivot_wider`: Speed up
+- `DataFrame.print_`, `ListOfDicts.print_`: Rename to `print`
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `DataFrame.select`, `unselect`: Accept functions, such as `di.of_type(float)`
-- `DataFrame.print_`, `ListOfDicts.print_`: Rename to `print`
 - `GeoJSON`: Fix to preserve `metadata` in operations and copies
 - `median`, `quantile`: Add `weights` argument
 - `rank`, `Vector.rank`: Add method "average" (float)
