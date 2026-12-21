@@ -54,10 +54,10 @@ class Sentinel:
 
 def argsort(x, *, descending=False):
     # Return np.argsort(x, stable=True), for large numeric data faster by
-    # sorting slices in parallel threads and then all at once: NumPy's
-    # stable sort detects the sorted slices as runs and only merges them.
-    # 8- and 16-bit integers get a radix sort. Strings get our own radix sort,
-    # which for small data doesn't pay off its overhead, e.g. Arrow conversion.
+    # sorting slices in parallel threads and then all at once: NumPy's stable
+    # sort detects the sorted slices as runs and only merges them. 8- and
+    # 16-bit integers get a radix sort. Strings get our own radix sort, which
+    # for small data doesn't pay off its overhead, e.g. Arrow conversion.
     if x.dtype.kind == "T" and len(x) >= 10_000 and not descending:
         return argsort_strings(x)[0]
     if (len(x) < 50_000 or
@@ -72,8 +72,8 @@ def argsort(x, *, descending=False):
     return indices[np.argsort(x[indices], stable=True, descending=descending)]
 
 def argsort_codes(x):
-    # Return codes of elements of x as ranks of unique elements in sorted
-    # order by sorting all elements. See sorted_codes for a faster choice.
+    # Return codes of elements of x as ranks of unique elements in sorted order
+    # by sorting all elements. See sorted_codes for a faster choice.
     order = argsort(x)
     y = x[order]
     change = np.ones(len(x), bool)
@@ -87,9 +87,9 @@ def argsort_strings(x):
     # faster by an MSD radix sort on the UTF-8 bytes of the strings. NumPy
     # sorts StringDType with a generic comparison sort, unpacking both strings
     # for each of the ~n log n comparisons, slow for many unique strings.
-    # Bytewise UTF-8 order equals code point order, which is NumPy's order,
-    # so the result is identical. Missing values in StringDType(na_object="")
-    # are "" in Arrow.
+    # Bytewise UTF-8 order equals code point order, which is NumPy's order, so
+    # the result is identical. Missing values in StringDType(na_object="") are
+    # "" in Arrow.
     #
     # Each round builds one uint64 key per row from the next k bytes of the
     # string and sorts rows by it with argsort, which is stable and parallel.
@@ -101,8 +101,8 @@ def argsort_strings(x):
     #
     # Getting bytes of strings via np.strings is slow, Arrow's large_string
     # gives them as one contiguous buffer with int64 offsets. Pad the buffer
-    # with zeros so that reading k bytes from the end of the last string
-    # stays in bounds. Copy both out of Arrow so that its memory can be freed.
+    # with zeros so that reading k bytes from the end of the last string stays
+    # in bounds. Copy both out of Arrow so that its memory can be freed.
     with release_arrow_memory():
         array = pa.array(np.asarray(x), pa.large_string())
         offsets = np.frombuffer(array.buffers()[1], np.int64)[:len(x) + 1].copy()
@@ -111,8 +111,8 @@ def argsort_strings(x):
 
     def build_keys(rows, pos, k):
         # Return the k bytes of strings at rows from byte pos on as a
-        # big-endian integer, zeros past the end of the string, followed by
-        # a byte of remaining bytes, capped at k + 1. That last byte sorts a
+        # big-endian integer, zeros past the end of the string, followed by a
+        # byte of remaining bytes, capped at k + 1. That last byte sorts a
         # string ending within the k bytes before longer ones ("ab" before
         # "abc"), distinguishes padding from real NULs ("ab" vs. "ab\0") and
         # tells which strings continue to the next round (value k + 1).
@@ -126,10 +126,10 @@ def argsort_strings(x):
         return (keys << np.uint64(8)) | remaining
 
     def build_keys_parallel(rows, pos, k):
-        # Gathering from data is random memory access, which dominates the
-        # time of a round and parallelizes well, as NumPy releases the GIL.
-        # Chunks of less than ~20,000 rows lose to contention for the GIL,
-        # which build_keys holds between its many NumPy calls.
+        # Gathering from data is random memory access, which dominates the time
+        # of a round and parallelizes well, as NumPy releases the GIL. Chunks
+        # of less than ~20,000 rows lose to contention for the GIL, which
+        # build_keys holds between its many NumPy calls.
         chunks = min(pa.cpu_count(), len(rows) // 20_000)
         if chunks < 2:
             return build_keys(rows, pos, k)
@@ -150,12 +150,12 @@ def argsort_strings(x):
             k = 7
             keys = build_keys_parallel(rows, pos, k)
         else:
-            # Pack the tie class into the high bits so that one sort of one
-            # key orders rows both by class and within. That leaves fewer
-            # bytes for the string, e.g. for 5M rows, at most 2.5M classes
-            # take 22 bits, leaving 42 bits: 4 bytes of the string and the
-            # byte of remaining bytes. Reserve at least one bit for classes,
-            # as shifting a uint64 by 64 bits is undefined.
+            # Pack the tie class into the high bits so that one sort of one key
+            # orders rows both by class and within. That leaves fewer bytes for
+            # the string, e.g. for 5M rows, at most 2.5M classes take 22 bits,
+            # leaving 42 bits: 4 bytes of the string and the byte of remaining
+            # bytes. Reserve at least one bit for classes, as shifting a uint64
+            # by 64 bits is undefined.
             k = (64 - max(int(classes[-1]).bit_length(), 1)) // 8 - 1
             keys = (classes.astype(np.uint64) << np.uint64(8 * (k + 1))) | build_keys_parallel(rows, pos, k)
         # Skip sorting keys already in order, e.g. for a prefix shared within
@@ -209,7 +209,8 @@ def format_duplicate_renames(old, new):
     groups = {}
     for fm, to in zip(old, new):
         groups.setdefault(to, []).append(fm)
-    return "; ".join(f"{', '.join(map(repr, fms))} → {to!r}" for to, fms in groups.items() if len(fms) > 1)
+    return "; ".join(f"{', '.join(map(repr, fms))} → {to!r}"
+                     for to, fms in groups.items() if len(fms) > 1)
 
 def format_floats(seq, ksep=None):
     precision = dataiter.PRINT_FLOAT_PRECISION
@@ -272,9 +273,6 @@ def format_timedeltas(x):
 
 @contextlib.contextmanager
 def gc_paused():
-    # Python's cyclic garbage collector rescans the growing heap while millions
-    # of dicts and lists are created, e.g. parsing JSON, which makes that several
-    # times slower. Such data has no reference cycles for it to collect.
     enabled = gc.isenabled()
     gc.disable()
     try:
@@ -322,11 +320,11 @@ def is_glob(pattern):
     return isinstance(pattern, str) and any(x in pattern for x in "*?[")
 
 def is_repetitive(x):
-    # Return whether values of x repeat enough for hashing to pay off,
-    # judging by a sample, as hashing is slow with many unique values.
-    # Sample evenly spaced blocks of consecutive rows, as single rows with a
-    # stride would miss repeats in sorted data with runs shorter than the stride.
-    # For small inputs, Arrow's per-call overhead outweighs the gain.
+    # Return whether values of x repeat enough for hashing to pay off, judging
+    # by a sample, as hashing is slow with many unique values. Sample evenly
+    # spaced blocks of consecutive rows, as single rows with a stride would
+    # miss repeats in sorted data with runs shorter than the stride. For small
+    # inputs, Arrow's per-call overhead outweighs the gain.
     if x.dtype.kind not in "biufmMTU":
         raise TypeError(f"Expected string, number or datetime, got {x.dtype}")
     if len(x) < 1000:
@@ -358,8 +356,8 @@ def makedirs_for_file(path):
     return Path(path).parent.mkdir(parents=True, exist_ok=True)
 
 def map_slices(function, x, n, *args):
-    # Return results of function called with each of n contiguous slices of
-    # x, a NumPy or Arrow array, and args, run in parallel threads if n > 1.
+    # Return results of function called with each of n contiguous slices of x,
+    # a NumPy or Arrow array, and args, run in parallel threads if n > 1.
     bounds = np.linspace(0, len(x), n + 1).astype(np.int64).tolist()
     futures = [submit(function, x[lo:hi], *args, parallel=n > 1)
                for lo, hi in itertools.pairwise(bounds)]
@@ -396,10 +394,10 @@ def release_arrow_memory():
             pool.release_unused()
 
 def result(value):
-    # Return the result of a future from submit, other values as is.
-    # Run a future not yet started in this thread instead of waiting for it,
-    # like work stealing, so that tasks can submit tasks of their own and wait
-    # for them, without all threads ending up waiting, none left to run them.
+    # Return the result of a future from submit, other values as is. Run a
+    # future not yet started in this thread instead of waiting for it, like
+    # work stealing, so that tasks can submit tasks of their own and wait for
+    # them, without all threads ending up waiting, none left to run them.
     if not isinstance(value, Future):
         return value
     if value.cancel():
@@ -417,15 +415,15 @@ def sequencify(value):
     raise ValueError(f"Unexpected type: {type(value)}")
 
 def sorted_changes(x):
-    # Return whether elements of x differ from the previous one if x is
-    # strings already in ascending order, else None. Data is often sorted by
-    # an identifier, e.g. database dumps, for which this is much faster than
+    # Return whether elements of x differ from the previous one if x is strings
+    # already in ascending order, else None. Data is often sorted by an
+    # identifier, e.g. database dumps, for which this is much faster than
     # hashing or sorting. A sample rules out most unsorted data without
-    # comparing all: adjacent pairs catch data unsorted locally, the order
-    # of the sampled elements data unsorted over long distances, e.g. long
-    # runs clustered by another column, whose few boundaries adjacent pairs
-    # miss. Missing values are left to the general path, so as to not
-    # depend on how they compare.
+    # comparing all: adjacent pairs catch data unsorted locally, the order of
+    # the sampled elements data unsorted over long distances, e.g. long runs
+    # clustered by another column, whose few boundaries adjacent pairs miss.
+    # Missing values are left to the general path, so as to not depend on how
+    # they compare.
     if x.dtype.kind != "T" or len(x) < 10_000: return None
     sample = np.linspace(0, len(x) - 2, 1000).astype(np.int64)
     y = x[sample]
@@ -438,9 +436,9 @@ def sorted_changes(x):
 def sorted_codes(x):
     # Return codes of elements of x as ranks of unique elements in sorted
     # order. Sorting only unique elements is faster than sorting all, unless
-    # most are unique, for which hashing is slow too, sort all instead.
-    # For numbers, that gives NaN and NaT distinct codes, as they don't
-    # compare equal, callers need to handle missing values.
+    # most are unique, for which hashing is slow too, sort all instead. For
+    # numbers, that gives NaN and NaT distinct codes, as they don't compare
+    # equal, callers need to handle missing values.
     if (change := sorted_changes(x)) is not None:
         return np.cumsum(change) - 1
     if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x):
@@ -454,12 +452,11 @@ def sorted_codes(x):
 
 def strings_from_arrow(column):
     # Return a StringDType array from pyarrow.ChunkedArray column of strings,
-    # plain or dictionary-encoded.
-    # Conversion to StringDType goes via Python objects, which is slow and
-    # holds the GIL. For large data, if values repeat, hash in Arrow, which
-    # releases the GIL, and convert only unique values. Judge by a sample of
-    # evenly spaced blocks, as is_repetitive does. For small data, threads
-    # and hashing don't pay off.
+    # plain or dictionary-encoded. Conversion to StringDType goes via Python
+    # objects, which is slow and holds the GIL. For large data, if values
+    # repeat, hash in Arrow, which releases the GIL, and convert only unique
+    # values. Judge by a sample of evenly spaced blocks, as is_repetitive does.
+    # For small data, threads and hashing don't pay off.
     na_object = dataiter.dtypes.string.na_object
 
     def take(dictionary, indices):
@@ -479,9 +476,8 @@ def strings_from_arrow(column):
     if len(column) >= 50_000:
         sample = column
         if len(column) > 100_000:
-            # Take concatenates all chunks first, which overflows
-            # 32-bit string offsets for over 2 GiB of data. Slicing
-            # doesn't copy or concatenate.
+            # Take concatenates all chunks first, which overflows 32-bit string
+            # offsets for over 2 GiB of data. Slicing doesn't copy or concatenate.
             starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
             sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
         if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
@@ -491,11 +487,10 @@ def strings_from_arrow(column):
                 column = sample = None
                 pa.default_memory_pool().release_unused()
             return take(encoded.dictionary, encoded.indices)
-    # Convert in slices, as Python objects of all at once
-    # would take several times the memory of the result.
-    # Small slices keep memory low also for long strings,
-    # e.g. text, and are faster too.
-    # Pop chunks as converted to free their memory along the way.
+    # Convert in slices, as Python objects of all at once would take several
+    # times the memory of the result. Small slices keep memory low also for
+    # long strings, e.g. text, and are faster too. Pop chunks as converted to
+    # free their memory along the way.
     strings = np.empty(len(column), dataiter.dtypes.string)
     chunks, pos, freed = column.chunks, 0, 0
     del column
@@ -514,10 +509,10 @@ def strings_from_arrow(column):
     return strings
 
 def strings_from_unicode(x):
-    # Return a StringDType array from fixed-width Unicode array x.
-    # Conversion allocates each string longer than 15 bytes separately,
-    # which is slow. If values repeat, hash their fixed-width bytes in Arrow
-    # and convert only unique values.
+    # Return a StringDType array from fixed-width Unicode array x. Conversion
+    # allocates each string longer than 15 bytes separately, which is slow. If
+    # values repeat, hash their fixed-width bytes in Arrow and convert only
+    # unique values.
     if not is_repetitive(x):
         return x.astype(dataiter.dtypes.string)
     x = np.ascontiguousarray(x)
@@ -531,13 +526,15 @@ def submit(function, *args, parallel=None):
     # result directly if the largest array in args, e.g. a column or indices,
     # is too small for threads to pay off. NumPy releases the GIL for most
     # operations, partly for strings and not for objects, so this speeds up
-    # especially wide data frames of numbers. For strings, np.take releases
-    # the GIL, but indexing x[indices] doesn't, so use np.take for reordering.
-    # Pass parallel to skip the size check, which is slow for many args.
-    # Wait for the future with result, not Future.result, see result.
-    # See deco.new_from_parallel_generator.
+    # especially wide data frames of numbers. For strings, np.take releases the
+    # GIL, but indexing x[indices] doesn't, so use np.take for reordering. Pass
+    # parallel to skip the size check, which is slow for many args. Wait for
+    # the future with result, not Future.result, see result. See
+    # deco.new_from_parallel_generator.
     if parallel is None:
-        parallel = max((len(x) for x in args if isinstance(x, np.ndarray)), default=0) >= 50_000
+        parallel = max(
+            (len(x) for x in args if isinstance(x, np.ndarray)),
+            default=0) >= 50_000
     if not parallel:
         return function(*args)
     future = get_executor().submit(function, *args)
@@ -545,15 +542,15 @@ def submit(function, *args, parallel=None):
     return future
 
 def take(x, indices):
-    # Return np.take(x, indices), for strings with scattered indices faster
-    # via codes. np.take of strings copies element by element, each waiting
-    # on cache misses for scattered indices, several times slower than in
-    # order. If values repeat, take integer codes instead, whose misses
-    # overlap, and then strings from the few unique values, which stay in
-    # cache. Judge scattering by a sample of adjacent pairs, as e.g. sorting
-    # by time often gives local, but not monotonic, indices, which are fast.
-    # For small data, all fits in cache, and for a few indices, it doesn't
-    # pay off to hash all of x.
+    # Return np.take(x, indices), for strings with scattered indices faster via
+    # codes. np.take of strings copies element by element, each waiting on
+    # cache misses for scattered indices, several times slower than in order.
+    # If values repeat, take integer codes instead, whose misses overlap, and
+    # then strings from the few unique values, which stay in cache. Judge
+    # scattering by a sample of adjacent pairs, as e.g. sorting by time often
+    # gives local, but not monotonic, indices, which are fast. For small data,
+    # all fits in cache, and for a few indices, it doesn't pay off to hash all
+    # of x.
     if (x.dtype.kind != "T" or
         len(x) < 500_000 or
         len(indices) < len(x) // 2):
@@ -566,13 +563,13 @@ def take(x, indices):
     return np.take(unique, codes[indices])
 
 def unique_codes(x):
-    # Return unique elements of x, indices of their first occurrences and
-    # codes of elements as indices to unique, all in order of appearance.
-    # Unlike np.unique, use Arrow's hashing, which avoids slow sorting,
-    # especially for strings. Arrow doesn't treat NaN, NaT and -0.0 as NumPy
-    # does, so hash floats and datetimes as integers, with floats normalized
-    # first, -0.0 to 0.0 and all NaNs to one, as their bits differ.
-    # large_string avoids a chunked array for large data.
+    # Return unique elements of x, indices of their first occurrences and codes
+    # of elements as indices to unique, all in order of appearance. Unlike
+    # np.unique, use Arrow's hashing, which avoids slow sorting, especially for
+    # strings. Arrow doesn't treat NaN, NaT and -0.0 as NumPy does, so hash
+    # floats and datetimes as integers, with floats normalized first, -0.0 to
+    # 0.0 and all NaNs to one, as their bits differ. large_string avoids a
+    # chunked array for large data.
     if (change := sorted_changes(x)) is not None:
         first = np.flatnonzero(change)
         return x[first], first, np.cumsum(change) - 1
