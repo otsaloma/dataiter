@@ -29,9 +29,9 @@ from dataiter.aggregate import composite
 def accumulate(ufunc, x, starts):
     # Return ufunc accumulated within groups. Looping ufunc.accumulate per
     # group is slow for many small groups, for which instead scan combining
-    # elements at doubling distances. Unlike subtracting group offsets from
-    # a cumulative sum of all, this keeps float error relative to values
-    # within group.
+    # elements at doubling distances. Unlike subtracting group offsets from a
+    # cumulative sum of all, this keeps float error relative to values within
+    # group.
     if len(starts) < len(x) / 20:
         out = np.empty_like(x)
         for a, b in zip(starts.tolist(), np.append(starts[1:], len(x)).tolist()):
@@ -95,14 +95,13 @@ def cumsum(x):
     """
     def cumsum_groups(x, starts):
         check_kind(x, "cumulative sum", "biufcm")
-        # Upcast as np.cumsum does, as the sum can overflow smaller types,
-        # and like sum, calculate also float32 in float64 for accuracy.
-        if x.dtype.kind in "bi":
-            x = x.astype(np.int64, copy=False)
-        elif x.dtype.kind == "u":
-            x = x.astype(np.uint64, copy=False)
-        elif x.dtype.kind == "f":
-            x = x.astype(float, copy=False)
+        match x.dtype.kind:
+            # Upcast as np.cumsum does, as the sum can overflow smaller types,
+            # and like sum, calculate also float32 in float64 for accuracy.
+            case "b": x = x.astype(np.int64, copy=False)
+            case "f": x = x.astype(np.float64, copy=False)
+            case "i": x = x.astype(np.int64, copy=False)
+            case "u": x = x.astype(np.uint64, copy=False)
         if x.dtype.kind in "iu":
             # Subtract the total before each group from a cumulative sum of
             # all, which is much faster than accumulate for many small groups.
@@ -116,9 +115,9 @@ def cumsum(x):
     return dispatch(cumsum_groups, x)
 
 def dispatch(function, x):
-    # function takes a vector and starts of its groups and returns a value
-    # per element. Return a group-aware function for use with
-    # DataFrame.modify if x is a column name, else the value for x.
+    # function takes a vector and starts of its groups and returns a value per
+    # element. Return a group-aware function for use with DataFrame.modify if x
+    # is a column name, else the value for x.
     if isinstance(x, str):
         def window(data, starts):
             return function(data[x], starts)
@@ -172,17 +171,24 @@ def rank(x, *, method="min", dir=1):
         # all rows or, for dense, all distinct values of previous groups.
         offsets = np.minimum.reduceat(ranks, starts) - 1 if method == "dense" else starts
         return ranks - np.repeat(offsets, lengths)
+
     def rank_groups(x, starts):
         if len(starts) <= 1 or len(x) < 200_000 or x.is_string() or x.is_object():
             return rank_chunk(x, starts)
         # Ranking chunks of whole groups in parallel is faster than all at once.
         # Strings have too much overhead per chunk.
-        bounds = np.unique(starts[np.searchsorted(starts, np.arange(0, len(x), 40_000), side="right") - 1])
+        bounds = np.unique(starts[np.searchsorted(
+            starts, np.arange(0, len(x), 40_000), side="right"
+        ) - 1])
         bounds = np.append(bounds, len(x))
         cuts = np.searchsorted(starts, bounds)
-        futures = [util.submit(rank_chunk, x[bounds[i]:bounds[i+1]], starts[cuts[i]:cuts[i+1]] - bounds[i], parallel=True)
+        futures = [util.submit(rank_chunk,
+                               x[bounds[i]:bounds[i+1]],
+                               starts[cuts[i]:cuts[i+1]] - bounds[i],
+                               parallel=True)
                    for i in range(len(bounds) - 1)]
         return np.concatenate([util.result(x) for x in futures])
+
     return dispatch(rank_groups, x)
 
 def row_number(start=1):

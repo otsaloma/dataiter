@@ -180,9 +180,9 @@ def datetime_from_float(value, x):
     return np.round(np.asarray(value, float)).astype(x.dtype)
 
 def dispatch(function, x):
-    # function takes a vector and starts of its groups and returns a value
-    # per group. Return a group-aware function for use with
-    # DataFrame.aggregate if x is a column name, else the value for x.
+    # function takes a vector and starts of its groups and returns a value per
+    # group. Return a group-aware function for use with DataFrame.aggregate if
+    # x is a column name, else the value for x.
     if isinstance(x, str):
         def aggregate(data, starts):
             return function(data[x], starts)
@@ -193,9 +193,9 @@ def dispatch(function, x):
 def dispatch_codes(function, x, drop_na):
     # Like dispatch, but function takes value codes of x instead of x, starts
     # of their groups and a function returning elements of x at indices of
-    # codes. For a column, codes are computed in source order and reordered
-    # to group order, which is faster than reordering e.g. strings first.
-    # With drop_na, missing values get code -1, hashing only the rest.
+    # codes. For a column, codes are computed in source order and reordered to
+    # group order, which is faster than reordering e.g. strings first. With
+    # drop_na, missing values get code -1, hashing only the rest.
     def get_codes(x):
         na = x.is_na() if drop_na else None
         if na is None or not na.any():
@@ -203,6 +203,7 @@ def dispatch_codes(function, x, drop_na):
         codes = np.full(len(x), -1, np.int64)
         codes[~na] = value_codes(x[~na])
         return codes
+
     def call(codes, take, starts):
         valid = codes >= 0
         if valid.all():
@@ -210,6 +211,7 @@ def dispatch_codes(function, x, drop_na):
         kept = np.flatnonzero(valid)
         starts = (np.cumsum(valid) - valid)[starts]
         return function(codes[kept], starts, lambda i: take(kept[i]))
+
     if isinstance(x, str):
         def aggregate(data, starts):
             take = functools.partial(data._peek, x)
@@ -306,8 +308,8 @@ def mean(x, *, weights=None, drop_na=True):
     group-wise on column `x`, weighted by column `weights`, if given. If `x` is
     a vector, `weights` should be a vector of the same length.
 
-    With `drop_na`, rows where either `x` or `weights` is missing are
-    dropped. If weights sum to zero, the result is NaN.
+    With `drop_na`, rows where either `x` or `weights` is missing are dropped.
+    If weights sum to zero, the result is NaN.
 
     Equivalent to ``numpy.mean``, or ``numpy.average`` with `weights`, see
     the NumPy documentation for details:
@@ -354,9 +356,9 @@ def median(x, *, weights=None, drop_na=True):
     a vector, `weights` should be a vector of the same length.
 
     Equivalent to ``numpy.median``, see the NumPy documentation for details:
-    https://numpy.org/doc/stable/reference/generated/numpy.median.html
-    With `weights`, equivalent to :func:`quantile` with `q` 0.5, see there
-    for details.
+    https://numpy.org/doc/stable/reference/generated/numpy.median.html With
+    `weights`, equivalent to :func:`quantile` with `q` 0.5, see there for
+    details.
 
     >>> di.median(di.Vector([5, 1, 2]))
     >>> di.median(di.Vector([5, 1, 2]), weights=di.Vector([3, 2, 1]))
@@ -411,8 +413,8 @@ def min_max(x, function, drop_na):
         if not nonempty.any():
             values = y[:0]
         elif y.is_string() or y.is_bytes():
-            # reduceat doesn't support strings or bytes, reduce their sorted codes
-            # and map back to strings via a row index for each code.
+            # reduceat doesn't support strings or bytes, reduce their sorted
+            # codes and map back to strings via a row index for each code.
             codes = util.sorted_codes(y)
             rows = np.empty(codes.max() + 1, int)
             rows[codes] = np.arange(len(y))
@@ -517,12 +519,12 @@ def quantile(x, q, *, weights=None, drop_na=True):
     https://numpy.org/doc/stable/reference/generated/numpy.quantile.html
 
     With `weights`, values are placed at the middle of their share of the
-    cumulative weight and interpolated linearly, a weighted version of
-    NumPy's method "hazen" (R's type 5). With equal weights, the median is
-    the same as unweighted, but other quantiles can differ slightly from
-    the unweighted default method "linear" (R's type 7). With `drop_na`,
-    rows where either `x` or `weights` is missing are dropped. If weights
-    sum to zero, the result is NaN.
+    cumulative weight and interpolated linearly, a weighted version of NumPy's
+    method "hazen" (R's type 5). With equal weights, the median is the same as
+    unweighted, but other quantiles can differ slightly from the unweighted
+    default method "linear" (R's type 7). With `drop_na`, rows where either `x`
+    or `weights` is missing are dropped. If weights sum to zero, the result is
+    NaN.
 
     >>> di.quantile(di.Vector([1, 5, 6]), 0.5)
     >>> di.quantile(di.Vector([1, 5, 6]), 0.5, weights=di.Vector([3, 2, 1]))
