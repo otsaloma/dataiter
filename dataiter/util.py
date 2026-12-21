@@ -65,7 +65,7 @@ def argsort(x, *, descending=False):
         x.dtype.kind not in "iufmM" or
         x.dtype.kind in "iu" and x.dtype.itemsize <= 2):
         return np.argsort(x, stable=True, descending=descending)
-    bounds = np.linspace(0, len(x), pa.cpu_count() + 1).astype(np.int64)
+    bounds = np.linspace(0, len(x), pa.cpu_count() + 1, dtype=int)
     futures = [submit(lambda x: np.argsort(x, stable=True, descending=descending), x[lo:hi], parallel=True)
                for lo, hi in zip(bounds[:-1], bounds[1:])]
     indices = np.concatenate([lo + result(f) for lo, f in zip(bounds, futures)])
@@ -330,7 +330,7 @@ def is_repetitive(x):
     if len(x) < 1000:
         return False
     if len(x) > 100_000:
-        starts = np.linspace(0, len(x) - 100, 1000).astype(np.int64)
+        starts = np.linspace(0, len(x) - 100, 1000, dtype=int)
         x = x[(starts[:, None] + np.arange(100)).ravel()]
     if x.dtype.kind == "U":
         x = x.astype(dataiter.dtypes.string)
@@ -358,7 +358,7 @@ def makedirs_for_file(path):
 def map_slices(function, x, n, *args):
     # Return results of function called with each of n contiguous slices of x,
     # a NumPy or Arrow array, and args, run in parallel threads if n > 1.
-    bounds = np.linspace(0, len(x), n + 1).astype(np.int64).tolist()
+    bounds = np.linspace(0, len(x), n + 1, dtype=int).tolist()
     futures = [submit(function, x[lo:hi], *args, parallel=n > 1)
                for lo, hi in itertools.pairwise(bounds)]
     return [result(f) for f in futures]
@@ -425,7 +425,7 @@ def sorted_changes(x):
     # Missing values are left to the general path, so as to not depend on how
     # they compare.
     if x.dtype.kind != "T" or len(x) < 10_000: return None
-    sample = np.linspace(0, len(x) - 2, 1000).astype(np.int64)
+    sample = np.linspace(0, len(x) - 2, 1000, dtype=int)
     y = x[sample]
     if (x[sample + 1] < y).any() or (y[1:] < y[:-1]).any(): return None
     if (x[1:] < x[:-1]).any() or (x == dataiter.dtypes.string.na_object).any(): return None
@@ -478,7 +478,7 @@ def strings_from_arrow(column):
         if len(column) > 100_000:
             # Take concatenates all chunks first, which overflows 32-bit string
             # offsets for over 2 GiB of data. Slicing doesn't copy or concatenate.
-            starts = np.linspace(0, len(column) - 100, 1000).astype(np.int64)
+            starts = np.linspace(0, len(column) - 100, 1000, dtype=int)
             sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
         if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
             encoded = pc.dictionary_encode(column).combine_chunks()
@@ -555,7 +555,7 @@ def take(x, indices):
         len(x) < 500_000 or
         len(indices) < len(x) // 2):
         return np.take(x, indices)
-    starts = np.linspace(0, len(indices) - 2, 1000).astype(np.int64)
+    starts = np.linspace(0, len(indices) - 2, 1000, dtype=int)
     jumps = np.abs(indices[starts + 1] - indices[starts])
     if np.mean(jumps > 256) <= 0.5 or not is_repetitive(x):
         return np.take(x, indices)

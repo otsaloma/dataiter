@@ -115,7 +115,7 @@ def str_is_long(vector):
     # bytes inline, faster than Arrow including conversions for short ones.
     if not vector.is_string() or len(vector) < 1000:
         return False
-    sample = vector[np.linspace(0, len(vector) - 1, 1000).astype(np.int64)]
+    sample = vector[np.linspace(0, len(vector) - 1, 1000, dtype=int)]
     return np.strings.str_len(sample).mean() >= 16
 
 def str_method(name):
