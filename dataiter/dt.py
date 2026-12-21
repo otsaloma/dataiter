@@ -40,7 +40,7 @@ def _vectorized_datetime(function):
         if util.is_scalar(x):
             return function(Vector([x], np.datetime64), *args, **kwargs)[0]
         if not (isinstance(x, np.ndarray) and np.issubdtype(x.dtype, np.datetime64)):
-            raise TypeError(f"Expected datetime, got {_type_label(x)}")
+            raise TypeError(f"Expected datetime, got {util.format_type(x)}")
         return function(x, *args, **kwargs)
     return wrapper
 
@@ -262,7 +262,7 @@ def from_string(x, format, *, errors="strict"):
         x = Vector([x], str)
         return from_string(x, format, errors=errors)[0]
     if not (isinstance(x, np.ndarray) and isinstance(x.dtype, StringDType)):
-        raise TypeError(f"Expected string, got {_type_label(x)}")
+        raise TypeError(f"Expected string, got {util.format_type(x)}")
     if util.is_repetitive(x):
         # Parsing only unique values, e.g. timestamps shared by many rows,
         # is faster than splitting and parsing dates and times of all rows.
@@ -650,11 +650,8 @@ def total_seconds(x):
         x = Vector([x], np.timedelta64)
         return total_seconds(x)[0]
     if not (isinstance(x, np.ndarray) and np.issubdtype(x.dtype, np.timedelta64)):
-        raise TypeError(f"Expected timedelta, got {_type_label(x)}")
+        raise TypeError(f"Expected timedelta, got {util.format_type(x)}")
     return (x / np.timedelta64(1, "s")).view(Vector)
-
-def _type_label(x):
-    return x.view(Vector).dtype_label if isinstance(x, np.ndarray) else type(x).__name__
 
 def weekday(x):
     """

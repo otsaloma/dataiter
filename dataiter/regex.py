@@ -32,8 +32,7 @@ def _apply(function, string, dtype=object, na_value=None, dedup=True):
     if util.is_scalar(string):
         return function(string)
     if not (isinstance(string, np.ndarray) and isinstance(string.dtype, StringDType)):
-        label = string.view(Vector).dtype_label if isinstance(string, np.ndarray) else type(string).__name__
-        raise TypeError(f"Expected string, got {label}")
+        raise TypeError(f"Expected string, got {util.format_type(string)}")
     def apply(x, na):
         # np.fromiter keeps e.g. lists from findall as elements,
         # where assigning a list could make a multidimensional array.

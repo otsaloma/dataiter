@@ -273,6 +273,9 @@ def format_timedeltas(x):
         return sign + (f"{day_part} {clock}" if days else clock)
     return ["NaT" if n else format(v) for v, n in zip(values, na)]
 
+def format_type(x):
+    return x.view(dataiter.Vector).dtype_label if isinstance(x, np.ndarray) else type(x).__name__
+
 @contextlib.contextmanager
 def gc_paused():
     enabled = gc.isenabled()

@@ -101,7 +101,7 @@ def any(x, *, drop_na=True):
 
 def check_kind(x, name, kinds):
     if x.dtype.kind not in kinds:
-        raise TypeError(f"Can't calculate {name} of {x.dtype}")
+        raise TypeError(f"Can't calculate {name} of {util.format_type(x)}")
 
 # @composite skipped on purpose due to allowing calls with no x given.
 def count(x="", *, drop_na=False):
