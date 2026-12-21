@@ -141,7 +141,7 @@ def count_unique(x, *, drop_na=False):
     >>> di.count_unique(di.Vector([1, 2, 2, 3, 3, 3]))
     >>> di.count_unique("x")
     """
-    def count_unique_groups(codes, starts, take):
+    def count_unique_groups(codes, starts, take, weights):
         m = codes.max(initial=0) + 1
         if len(starts) * (m + 5000) <= 100 * len(codes):
             # Counting codes group by group into a table that fits in cache is
@@ -190,12 +190,13 @@ def dispatch(function, x):
         return aggregate
     return item(function(x, np.array([0]))[0])
 
-def dispatch_codes(function, x, drop_na):
+def dispatch_codes(function, x, drop_na, weights=None):
     # Like dispatch, but function takes value codes of x instead of x, starts
-    # of their groups and a function returning elements of x at indices of
-    # codes. For a column, codes are computed in source order and reordered to
-    # group order, which is faster than reordering e.g. strings first. With
-    # drop_na, missing values get code -1, hashing only the rest.
+    # of their groups, a function returning elements of x at indices of codes
+    # and weights, an array or None. For a column, codes are computed in source
+    # order and reordered to group order, which is faster than reordering e.g.
+    # strings first. With drop_na, missing values get code -1, hashing only the
+    # rest. Rows with code -1 are dropped before calling function.
     def get_codes(x):
         na = x.is_na() if drop_na else None
         if na is None or not na.any():
@@ -204,21 +205,33 @@ def dispatch_codes(function, x, drop_na):
         codes[~na] = value_codes(x[~na])
         return codes
 
-    def call(codes, take, starts):
+    def call(codes, take, starts, weights):
+        if weights is not None:
+            weights = np.asarray(weights.as_float())
+            drop = np.isnan(weights)
+            if not drop_na and drop.any():
+                # Drop whole groups to have their results missing.
+                n = np.diff(starts, append=len(weights))
+                drop = np.repeat(np.logical_or.reduceat(drop, starts), n)
+            codes = np.where(drop | (weights == 0), -1, codes)
         valid = codes >= 0
         if valid.all():
-            return function(codes, starts, take)
+            return function(codes, starts, take, weights)
         kept = np.flatnonzero(valid)
         starts = (np.cumsum(valid) - valid)[starts]
-        return function(codes[kept], starts, lambda i: take(kept[i]))
+        weights = None if weights is None else weights[kept]
+        return function(codes[kept], starts, lambda i: take(kept[i]), weights)
 
     if isinstance(x, str):
         def aggregate(data, starts):
             take = functools.partial(data._peek, x)
-            return call(data._map(x, get_codes), take, starts)
+            w = None if weights is None else data[weights]
+            return call(data._map(x, get_codes), take, starts, w)
         aggregate.group_aware = True
         return aggregate
-    return item(call(get_codes(x), x.__getitem__, np.array([0]))[0])
+    if weights is not None and not isinstance(weights, Vector):
+        raise TypeError("Expected Vector for weights")
+    return item(call(get_codes(x), x.__getitem__, np.array([0]), weights)[0])
 
 def dispatch_weights(function, x, weights):
     # Like dispatch, but function also takes weights, a vector or None.
@@ -321,15 +334,15 @@ def mean(x, *, weights=None, drop_na=True):
     >>> di.mean("x")
     >>> di.mean("x", weights="w")
     """
-    def mean_groups(x, w, starts):
+    def mean_groups(x, weights, starts):
         check_kind(x, "mean", "biufmM")
         y = datetime_as_float(x)
-        if w is None:
+        if weights is None:
             valid = ~y.is_na()
             num, den = y, np.broadcast_to(1.0, len(y))
         else:
-            valid = ~(y.is_na() | w.is_na())
-            num, den = np.multiply(y, w, dtype=float), w
+            valid = ~(y.is_na() | weights.is_na())
+            num, den = np.multiply(y, weights, dtype=float), weights
         if drop_na and not valid.all():
             nvalid_before = np.cumsum(valid) - valid
             num, den, starts = num[valid], den[valid], nvalid_before[starts]
@@ -427,18 +440,25 @@ def min_max(x, function, drop_na):
     return dispatch(min_max_groups, x)
 
 @composite
-def mode(x, *, drop_na=True):
+def mode(x, *, weights=None, drop_na=True):
     """
     Return the most common value in `x`, the first one if tied.
 
     If `x` is a string, return a function usable with
     :meth:`.DataFrame.aggregate` and :meth:`.DataFrame.modify` that operates
-    group-wise on column `x`.
+    group-wise on column `x`, weighted by column `weights`, if given. If `x` is
+    a vector, `weights` should be a vector of the same length.
+
+    With `weights`, return the value with the largest sum of weights. With
+    `drop_na`, rows where either `x` or `weights` is missing are dropped. If
+    all weights are zero, the result is missing.
 
     >>> di.mode(di.Vector([1, 2, 2, 3, 3, 3]))
+    >>> di.mode(di.Vector([1, 2, 2]), weights=di.Vector([3, 1, 1]))
     >>> di.mode("x")
+    >>> di.mode("x", weights="w")
     """
-    def mode_groups(codes, starts, take):
+    def mode_groups(codes, starts, take, weights):
         n = np.diff(starts, append=len(codes))
         found = n > 0
         if found.any():
@@ -448,7 +468,7 @@ def mode(x, *, drop_na=True):
             # Unique pairs of group and value are in order of first appearance
             # and thus by group. Pick the most common pair of each group,
             # breaking ties by first appearance, as statistics.mode does.
-            count = np.bincount(pairs)
+            count = np.bincount(pairs, weights=weights)
             pair_group = keys // m
             pair_starts = group_starts(pair_group)
             most = np.maximum.reduceat(count, pair_starts)
@@ -459,7 +479,7 @@ def mode(x, *, drop_na=True):
         else:
             values = take(np.array([], np.int64))
         return fill_missing(values, found)
-    return dispatch_codes(mode_groups, x, drop_na)
+    return dispatch_codes(mode_groups, x, drop_na, weights)
 
 @composite
 def nth(x, index, *, drop_na=False):

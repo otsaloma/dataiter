@@ -6,7 +6,7 @@
 - `DataFrame.replace_na`, `Vector.replace_na`: Support a vector value
 - `DataFrame.select`, `unselect`: Accept functions, such as `di.of_type(float)`
 - `GeoJSON`: Fix to preserve `metadata` in operations and copies
-- `median`, `quantile`: Add `weights` argument
+- `median`, `mode`, `quantile`: Add `weights` argument
 - `rank`, `Vector.rank`: Add method "average" (float)
 - `set_random_seed`: New function
 - Better error messages for parsing errors when reading files

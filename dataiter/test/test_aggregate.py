@@ -441,6 +441,31 @@ class TestAggregate:
         assert np.isnan(mode(EMPTY_VECTOR))
         assert np.isnan(mode(Vector([NaN, NaN], float), drop_na=False))
 
+    def test_mode_weights(self):
+        assert mode(Vector([1, 2, 2]), weights=Vector([3, 1, 1])) == 1
+        assert mode(Vector([1, 2, 2]), weights=Vector([2, 1, 1])) == 1
+        assert mode(Vector([1, 2, 2]), weights=Vector([0.5, 0.5, 0.5])) == 2
+        assert mode(Vector(["a", "b", "b"]), weights=Vector([3, 1, 1])) == "a"
+
+    def test_mode_weights_not_vector(self):
+        with pytest.raises(TypeError, match="Expected Vector for weights"):
+            mode(Vector([1, 2]), weights=[1, 3])
+
+    def test_mode_weights_grouped(self):
+        data = DataFrame(g=[2, 1, 3, 2, 1, 3, 2, 1, 4],
+                         x=["a", "c", "e", "b", "d", "f", "b", NaS, "g"],
+                         w=[3, 1, NaN, 1, 2, 1, 1, 5, 0])
+
+        stat = data.group_by("g").aggregate(a=mode("x", weights="w"), b=mode("x", weights="w", drop_na=False))
+        assert stat.a.tolist() == ["d", "a", "f", None]
+        assert stat.b.tolist() == [None, "a", None, None]
+
+    def test_mode_weights_nan(self):
+        assert mode(Vector([1, 2, NaN]), weights=Vector([1, NaN, 3])) == 1
+        assert np.isnan(mode(Vector([1, 2]), weights=Vector([1, NaN]), drop_na=False))
+        assert np.isnan(mode(Vector([1, 2]), weights=Vector([0, 0])))
+        assert np.isnan(mode(EMPTY_VECTOR, weights=EMPTY_VECTOR))
+
     def test_nth(self):
         assert nth(Vector([1, 2, 3]), 0) == 1
         assert nth(Vector([NaN, 1, 2]), 0, drop_na=True) == 1
