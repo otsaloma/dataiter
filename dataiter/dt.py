@@ -58,9 +58,9 @@ def convert_timezone(x, current, to, *, errors="strict"):
     occurring twice as clocks are turned back, or nonexistent, skipped as
     clocks are turned forward. `errors` determines how to handle those in
     `current`: ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace
-    them with missing values, ``"earliest"`` or ``"latest"`` to take the
-    first or second occurrence of ambiguous times and, for nonexistent
-    times, the last time before or the first time after the gap.
+    them with missing values, ``"earliest"`` or ``"latest"`` to take the first
+    or second occurrence of ambiguous times and, for nonexistent times, the
+    last time before or the first time after the gap.
 
     >>> x = dt.new(["2024-11-05T23:00:00"])
     >>> dt.convert_timezone(x, "UTC", "America/New_York")
@@ -72,10 +72,8 @@ def convert_timezone(x, current, to, *, errors="strict"):
         x, unit = x.astype("datetime64[s]"), "s"
     def convert_chunk(x, choose):
         y = pa.array(x)
-        if current == "UTC":
-            y = y.cast(pa.timestamp(unit, "UTC"))
-        else:
-            y = pc.assume_timezone(y, current, ambiguous=choose, nonexistent=choose)
+        y = (y.cast(pa.timestamp(unit, "UTC")) if current == "UTC" else
+             pc.assume_timezone(y, current, ambiguous=choose, nonexistent=choose))
         if to == "UTC":
             return y.cast(pa.timestamp(unit)).to_numpy(zero_copy_only=False)
         return pc.local_timestamp(y.cast(pa.timestamp(unit, to))).to_numpy(zero_copy_only=False)
@@ -128,14 +126,14 @@ def floor(x, unit):
 
     `unit` can be "year", "quarter", "month", "week", "day", "hour", "minute"
     or "second", in singular or plural or abbreviated to any unambiguous
-    prefix, e.g. "mo" for month and "min" for minute. Weeks start on
-    Monday, as in ISO 8601. The data type of `x` is retained.
+    prefix, e.g. "mo" for month and "min" for minute. Weeks start on Monday, as
+    in ISO 8601. The data type of `x` is retained.
 
     `unit` can also have a multiple, e.g. "15 minutes" for 15-minute bins.
     Multiples are counted from the start of the next larger unit, e.g. "7
     minutes" gives :00, :07, …, :56 within each hour and "2 months" January,
-    March, etc. Multiples can't exceed the next larger unit, e.g. "90
-    minutes" is not supported. Multiples of weeks are not supported.
+    March, etc. Multiples can't exceed the next larger unit, e.g. "90 minutes"
+    is not supported. Multiples of weeks are not supported.
 
     >>> x = dt.new(["2022-10-15", "2022-11-20"])
     >>> dt.floor(x, "month")
@@ -172,8 +170,8 @@ def floor(x, unit):
     out = x.astype(f"datetime64[{code}]")
     if n > 1:
         # Integer values count from 1970-01-01T00:00:00, the start of all
-        # larger units, so the position within the next larger unit is
-        # a remainder, except for days of the month and years.
+        # larger units, so the position within the next larger unit is a
+        # remainder, except for days of the month and years.
         i = out.astype(np.int64)
         if unit == "year":
             i = i + 1970
@@ -189,14 +187,11 @@ def from_components(year, month=1, day=1, hour=None, minute=None, second=None, m
     """
     Initialize a date or datetime scalar or vector from components.
 
-    Components can be scalars or vectors, e.g. columns of a data frame. If
-    any of `hour`, `minute`, `second` or `microsecond` is given, return
-    datetimes, otherwise dates. Missing values in components give missing
-    values.
-
-    `errors` determines how to handle invalid components, e.g. February 30:
-    ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace them
-    with missing values.
+    Components can be scalars or vectors, e.g. columns of a data frame. If any
+    of `hour`, `minute`, `second` or `microsecond` is given, return datetimes,
+    otherwise dates. Missing values in components give missing values. `errors`
+    determines how to handle invalid components, e.g. February 30: ``"strict"``
+    to raise ``ValueError``, ``"replace"`` to replace them with missing values.
 
     >>> dt.from_components(2022, 10, 15)
     >>> dt.from_components(2022, 10, 15, 12, 30)
@@ -253,12 +248,10 @@ def from_string(x, format, *, errors="strict"):
     `format` uses Python ``strptime`` format codes:
     https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes
 
-    Timestamps with UTC offsets, e.g. parsed with ``%z``, are converted to
-    UTC.
-
+    Timestamps with UTC offsets, e.g. parsed with ``%z``, are converted to UTC.
     `errors` determines how to handle strings that can't be parsed:
-    ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace them
-    with missing values.
+    ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace them with
+    missing values.
 
     >>> x = di.Vector(["15.10.2022", "32.10.2022"])
     >>> dt.from_string(x, "%d.%m.%Y", errors="replace")
@@ -293,18 +286,20 @@ def from_string(x, format, *, errors="strict"):
 
 @deco.release_arrow_memory
 def _from_string_split(x, format):
-    # Split values into hours, minutes, seconds etc. and the rest, which
-    # repeat a lot more than whole values, and parse each separately, needing
-    # far fewer strptime calls. Hours, minutes, seconds, microseconds and UTC
+    # Split values into hours, minutes, seconds etc. and the rest, which repeat
+    # a lot more than whole values, and parse each separately, needing far
+    # fewer strptime calls. Hours, minutes, seconds, microseconds and UTC
     # offsets parsed alone are shifts that can be added to the rest. Like
     # strptime, match whitespace in format to any whitespace, other literals
     # exactly, leave values not matching unparsed.
     out = np.full(len(x), np.datetime64("NaT", "us")).view(Vector)
     pattern, rest, time = "", [], []
-    for i, (directives, space, literal) in enumerate(re.findall(r"((?:%[^%])+)|(\s+)|(%%|.)", format)):
+    matches = re.findall(r"((?:%[^%])+)|(\s+)|(%%|.)", format)
+    for i, (directives, space, literal) in enumerate(matches):
         if directives:
             pattern += f"(?P<g{i}>.+?)"
-            (time if set(directives[1::2]) <= set("HMSfz") else rest).append((f"g{i}", directives))
+            (time if set(directives[1::2]) <= set("HMSfz")
+             else rest).append((f"g{i}", directives))
         else:
             pattern += r"\s+" if space else re.escape(literal.replace("%%", "%"))
     if not time: return out
@@ -314,7 +309,8 @@ def _from_string_split(x, format):
     if not keep.all():
         matched = matched.filter(keep)
     def parse(fields, format):
-        values = fields[0] if len(fields) == 1 else pc.binary_join_element_wise(*fields, pa.scalar("|", pa.large_string()))
+        values = (fields[0] if len(fields) == 1 else
+                  pc.binary_join_element_wise(*fields, pa.scalar("|", pa.large_string())))
         encoded = values.dictionary_encode()
         return _strptime(encoded.dictionary.to_pylist(), format)[encoded.indices.to_numpy()]
     # strptime defaults to 1900-01-01 for missing date fields.
@@ -337,9 +333,9 @@ def isoformat(x):
     """
     Return datetime `x` as a string in ISO 8601 format.
 
-    For dates, return `YYYY-MM-DD`, for datetimes `YYYY-MM-DDTHH:MM:SS`.
-    If any element has fractional seconds, all elements get them with as
-    many digits as needed to show all exactly, e.g. `.500` for milliseconds.
+    For dates, return `YYYY-MM-DD`, for datetimes `YYYY-MM-DDTHH:MM:SS`. If any
+    element has fractional seconds, all elements get them with as many digits
+    as needed to show all exactly, e.g. `.500` for milliseconds.
 
     >>> x = dt.new([dt.today()])
     >>> dt.isoformat(x)
@@ -350,7 +346,8 @@ def isoformat(x):
     unit = "D"
     if np.datetime_data(x.dtype)[0] not in ["Y", "M", "W", "D"]:
         values = x[~na]
-        unit = next(u for u in ["s", "ms", "us", "ns"] if np.all(values.astype(f"datetime64[{u}]") == values))
+        unit = next(u for u in ["s", "ms", "us", "ns"]
+                    if np.all(values.astype(f"datetime64[{u}]") == values))
     if util.is_repetitive(x):
         # Formatting only unique values is faster if values repeat.
         unique, _, codes = util.unique_codes(x)
@@ -369,8 +366,8 @@ def isoweek(x):
     """
     Extract ISO 8601 week from datetime `x`.
 
-    Days around New Year can belong to a week of the previous or the next
-    year, use :func:`isoyear` instead of :func:`year` to pair with the week.
+    Days around New Year can belong to a week of the previous or the next year,
+    use :func:`isoyear` instead of :func:`year` to pair with the week.
 
     >>> x = dt.new(["2022-10-15"])
     >>> dt.isoweek(x)
@@ -470,7 +467,8 @@ def _parse_unit(unit):
 @_vectorized_datetime
 def _pull_int(x, function):
     na = np.isnat(x)
-    if len(x) > 0 and not na.any(): return function(np.asarray(x)).view(Vector)
+    if len(x) > 0 and not na.any():
+        return function(np.asarray(x)).view(Vector)
     out = np.full_like(x, np.nan, float)
     out = out.view(Vector)
     if na.all(): return out
@@ -515,8 +513,8 @@ def replace(x, year=None, month=None, day=None, hour=None, minute=None, second=N
     """
     Return datetime `x` with given components replaced.
 
-    `errors` determines how to handle invalid results, e.g. February 29 in
-    a non-leap year: ``"strict"`` to raise ``ValueError``, ``"replace"`` to
+    `errors` determines how to handle invalid results, e.g. February 29 in a
+    non-leap year: ``"strict"`` to raise ``ValueError``, ``"replace"`` to
     replace them with missing values.
 
     >>> x = dt.new(["2022-10-15"])
@@ -600,8 +598,7 @@ def _ticks(x, code):
     # Return how many units of x make one unit code, zero if not whole.
     unit, count = np.datetime_data(x.dtype)
     fixed = ["D", "h", "m", "s", "ms", "us", "ns"]
-    if unit not in fixed or code not in fixed or count != 1:
-        return 0
+    if unit not in fixed or code not in fixed or count != 1: return 0
     return int(np.timedelta64(1, code) // np.timedelta64(1, unit))
 
 def to_string(x, format):
@@ -642,8 +639,8 @@ def total_seconds(x):
     """
     Return timedelta `x` as a float amount of seconds.
 
-    The result doesn't depend on the unit of `x`. Divide by e.g. 3600 or
-    86400 to get hours or days. Missing values are returned as NaN.
+    The result doesn't depend on the unit of `x`. Divide by e.g. 3600 or 86400
+    to get hours or days. Missing values are returned as NaN.
 
     >>> x = dt.new(["2022-10-15T12:00:00"]) - dt.new(["2022-10-14T00:00:00"])
     >>> dt.total_seconds(x)

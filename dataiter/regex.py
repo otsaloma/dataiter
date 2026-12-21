@@ -69,8 +69,8 @@ def contains(pattern, string, flags=0):
     >>> x = di.Vector(["Toy Story (1995)", "Jumanji (1995)", "No year"])
     >>> regex.contains(r"\(\d{4}\)", x)
     """
-    p = re.compile(pattern, flags)
-    f = lambda x: p.search(x) is not None
+    pattern = re.compile(pattern, flags)
+    f = lambda x: pattern.search(x) is not None
     return _apply(f, string, bool, False)
 
 def extract(pattern, string, group=0, flags=0):
@@ -83,10 +83,10 @@ def extract(pattern, string, group=0, flags=0):
     >>> x = di.Vector(["Toy Story (1995)", "Jumanji (1995)", "No year"])
     >>> regex.extract(r"\((\d{4})\)", x, group=1)
     """
-    p = re.compile(pattern, flags)
+    pattern = re.compile(pattern, flags)
     def f(x):
-        m = p.search(x)
-        value = m.group(group) if m else None
+        match = pattern.search(x)
+        value = match.group(group) if match else None
         return dtypes.string.na_object if value is None else value
     return _apply(f, string, dtypes.string, dtypes.string.na_object)
 
@@ -147,8 +147,8 @@ def split(pattern, string, maxsplit=0, flags=0):
     >>> x = di.Vector(["one two three", "four"])
     >>> regex.split(r" +", x)
     """
-    p = re.compile(pattern, flags)
-    f = lambda x: p.split(x, maxsplit=maxsplit)
+    pattern = re.compile(pattern, flags)
+    f = lambda x: pattern.split(x, maxsplit=maxsplit)
     return _apply(f, string, dedup=False)
 
 def sub(pattern, repl, string, count=0, flags=0):
@@ -160,8 +160,8 @@ def sub(pattern, repl, string, count=0, flags=0):
     >>> x = di.Vector(["great", "fantastic"])
     >>> regex.sub(r"$", r"!", x)
     """
-    p = re.compile(pattern, flags)
-    f = lambda x: p.sub(repl, x, count=count)
+    pattern = re.compile(pattern, flags)
+    f = lambda x: pattern.sub(repl, x, count=count)
     return _apply(f, string, dtypes.string, dtypes.string.na_object)
 
 def subn(pattern, repl, string, count=0, flags=0):
@@ -173,6 +173,6 @@ def subn(pattern, repl, string, count=0, flags=0):
     >>> x = di.Vector(["great", "fantastic"])
     >>> regex.subn(r"$", r"!", x)
     """
-    p = re.compile(pattern, flags)
-    f = lambda x: p.subn(repl, x, count=count)
+    pattern = re.compile(pattern, flags)
+    f = lambda x: pattern.subn(repl, x, count=count)
     return _apply(f, string)
