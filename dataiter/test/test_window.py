@@ -59,6 +59,8 @@ class TestWindow:
         assert cumsum(Vector([1, 2, 3])).tolist() == [1, 3, 6]
         assert cumsum(Vector([True, False, True])).tolist() == [1, 1, 2]
         assert cumsum(Vector([1.0, NaN, 2.0])).equal(Vector([1.0, NaN, NaN]))
+
+    def test_cumsum_type_error(self):
         with pytest.raises(TypeError):
             cumsum(Vector(["a", "b"]))
 
@@ -148,6 +150,8 @@ class TestWindow:
 
     def test_rank(self):
         assert rank(Vector([3, 1, 1, 2])).tolist() == [4, 1, 1, 3]
+
+    def test_rank_value_error(self):
         with pytest.raises(ValueError):
             DataFrame(g=[1, 2], x=[1, 2]).group_by("g").modify(r=rank("x", method="foo"))
 

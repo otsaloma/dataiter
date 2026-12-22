@@ -238,6 +238,8 @@ class TestAggregate:
         assert count(Vector([1, 2])) == 2
         assert count(Vector([1, 2, NaN])) == 3
         assert count(Vector([1, 2, NaN]), drop_na=True) == 2
+
+    def test_count_type_error(self):
         with pytest.raises(TypeError):
             count(DataFrame(x=[1]))
 
@@ -343,7 +345,7 @@ class TestAggregate:
         assert np.isclose(mean(Vector([1, 2, 10]), weights=Vector([3, 2, 1])), 17 / 6)
         assert mean(Vector([D1, D3]), weights=Vector([1, 1])) == D2
 
-    def test_mean_weights_not_vector(self):
+    def test_mean_weights_not_vector_type_error(self):
         with pytest.raises(TypeError, match="Expected Vector for weights"):
             mean(Vector([1, 2]), weights=[1, 3])
 
@@ -447,7 +449,7 @@ class TestAggregate:
         assert mode(Vector([1, 2, 2]), weights=Vector([0.5, 0.5, 0.5])) == 2
         assert mode(Vector(["a", "b", "b"]), weights=Vector([3, 1, 1])) == "a"
 
-    def test_mode_weights_not_vector(self):
+    def test_mode_weights_not_vector_type_error(self):
         with pytest.raises(TypeError, match="Expected Vector for weights"):
             mode(Vector([1, 2]), weights=[1, 3])
 
@@ -485,9 +487,13 @@ class TestAggregate:
 
     @pytest.mark.parametrize("function", [mean, median, prod, std, sum, var, lambda x: quantile(x, 0.5)])
     @pytest.mark.parametrize("x", [["a", "b"], [b"a", b"b"], Vector([1, 2], object)])
-    def test_numeric_non_number(self, function, x):
+    def test_numeric_non_number_type_error(self, function, x):
         with pytest.raises(TypeError, match="Can't calculate"):
             function(Vector(x))
+
+    @pytest.mark.parametrize("function", [mean, median, prod, std, sum, var, lambda x: quantile(x, 0.5)])
+    @pytest.mark.parametrize("x", [["a", "b"], [b"a", b"b"], Vector([1, 2], object)])
+    def test_numeric_non_number_grouped_type_error(self, function, x):
         with pytest.raises(TypeError, match="Can't calculate"):
             DataFrame(g=[1, 1], a=x).group_by("g").aggregate(a=function("a"))
 
@@ -497,9 +503,11 @@ class TestAggregate:
         assert prod(Vector([2, 3])) == 6
         assert prod(Vector([2, 3, NaN])) == 6
 
-    def test_prod_date(self):
+    def test_prod_date_type_error(self):
         with pytest.raises(TypeError):
             prod(Vector([D1, D2]))
+
+    def test_prod_date_grouped_type_error(self):
         with pytest.raises(TypeError):
             DataFrame(g=[1, 1], a=[D1, D2]).group_by("g").aggregate(a=prod("a"))
 
@@ -511,9 +519,12 @@ class TestAggregate:
         assert quantile(Vector([1, 4, 6, NaN, NaN]), 0.5) == 4
 
     @pytest.mark.parametrize("q", [-0.1, 1.1, np.nan, -np.inf, np.inf])
-    def test_quantile_bad_q(self, q):
+    def test_quantile_bad_q_value_error(self, q):
         with pytest.raises(ValueError, match="range"):
             quantile(Vector([10, 20]), q)
+
+    @pytest.mark.parametrize("q", [-0.1, 1.1, np.nan, -np.inf, np.inf])
+    def test_quantile_bad_q_grouped_value_error(self, q):
         data = DataFrame(g=[1, 1, 2, 2], x=[10, 20, 30, 40])
         with pytest.raises(ValueError, match="range"):
             data.group_by("g").aggregate(x=quantile("x", q))
@@ -566,9 +577,11 @@ class TestAggregate:
         assert np.isclose(std(Vector([3, 6, NaN])), 1.5)
         assert std(Vector([3])) == 0
 
-    def test_std_date(self):
+    def test_std_date_type_error(self):
         with pytest.raises(TypeError):
             std(Vector([D1, D2]))
+
+    def test_std_date_grouped_type_error(self):
         with pytest.raises(TypeError):
             DataFrame(g=[1, 1], a=[D1, D2]).group_by("g").aggregate(a=std("a"))
 
@@ -583,9 +596,11 @@ class TestAggregate:
         assert sum(Vector([1, 2])) == 3
         assert sum(Vector([1, 2, NaN])) == 3
 
-    def test_sum_date(self):
+    def test_sum_date_type_error(self):
         with pytest.raises(TypeError):
             sum(Vector([D1, D2]))
+
+    def test_sum_date_grouped_type_error(self):
         with pytest.raises(TypeError):
             DataFrame(g=[1, 1], a=[D1, D2]).group_by("g").aggregate(a=sum("a"))
 
@@ -597,9 +612,11 @@ class TestAggregate:
         assert np.isclose(var(Vector([3, 6, NaN])), 2.25)
         assert var(Vector([3])) == 0
 
-    def test_var_date(self):
+    def test_var_date_type_error(self):
         with pytest.raises(TypeError):
             var(Vector([D1, D2]))
+
+    def test_var_date_grouped_type_error(self):
         with pytest.raises(TypeError):
             DataFrame(g=[1, 1], a=[D1, D2]).group_by("g").aggregate(a=var("a"))
 

@@ -319,8 +319,12 @@ class TestListOfDicts:
     def test_from_json_types_missing(self):
         data = ListOfDicts.from_json('[{"a": "1"}, {"b": "2"}]', types={"b": int})
         assert data == [{"a": "1"}, {"b": 2}]
+
+    def test_from_json_types_missing_key_error(self):
         with pytest.raises(KeyError, match="c"):
             ListOfDicts.from_json('[{"a": "1"}]', types={"c": int})
+
+    def test_from_json_types_missing_select_key_error(self):
         with pytest.raises(KeyError, match="b"):
             ListOfDicts.from_json('[{"a": "1", "b": "2"}]', select=["a"], types={"b": int})
 
@@ -570,7 +574,7 @@ class TestListOfDicts:
         data = ListOfDicts.read_csv(path, colnames=["zip", "n"], types={"n": int})
         assert data == [{"zip": "02134", "n": 1}]
 
-    def test_read_csv_colnames_count(self, tmp_path):
+    def test_read_csv_colnames_count_value_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("1,2,3\n", "utf-8")
         with pytest.raises(ValueError, match="Expected 2 columns, got 3"):
@@ -611,6 +615,10 @@ class TestListOfDicts:
         data = ListOfDicts.read_csv(path, select=["c", "a"])
         assert data == [{"c": "3", "a": "1"}]
         assert list(data[0].keys()) == ["c", "a"]
+
+    def test_read_csv_select_key_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b,c\n1,2,3\n", "utf-8")
         with pytest.raises(KeyError, match="d"):
             ListOfDicts.read_csv(path, select=["a", "d"])
 
@@ -619,6 +627,10 @@ class TestListOfDicts:
         path.write_text("a,price_x,price_y\n1,2,3\n", "utf-8")
         data = ListOfDicts.read_csv(path, select=["price_*", "a"])
         assert list(data[0].keys()) == ["price_x", "price_y", "a"]
+
+    def test_read_csv_select_glob_key_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,price_x,price_y\n1,2,3\n", "utf-8")
         with pytest.raises(KeyError, match="x_"):
             ListOfDicts.read_csv(path, select=["x_*"])
 
@@ -631,7 +643,7 @@ class TestListOfDicts:
         assert isinstance(data[100].hwy, int)
         assert isinstance(data[100].cty, int)
 
-    def test_read_csv_types_missing(self, tmp_path):
+    def test_read_csv_types_missing_key_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("zip,n\n02134,1\n", "utf-8")
         with pytest.raises(KeyError, match="zipcode"):
@@ -653,6 +665,8 @@ class TestListOfDicts:
         data = ListOfDicts.from_json('[{"a": 1, "price_x": 2}, {"price_y": 3}]', select=["price_*", "a"])
         assert data == [{"price_x": 2, "a": 1}, {"price_y": 3}]
         assert list(data[0].keys()) == ["price_x", "a"]
+
+    def test_read_json_select_glob_key_error(self):
         with pytest.raises(KeyError, match="x_"):
             ListOfDicts.from_json('[{"a": 1}]', select=["x_*"])
 
@@ -719,12 +733,15 @@ class TestListOfDicts:
         assert all("date" not in x for x in data)
         assert not orig._obsolete
 
-    def test_rename_duplicate(self):
+    def test_rename_duplicate_value_error(self):
+        data = ListOfDicts([dict(a=1, A=2, b=3)])
+        with pytest.raises(ValueError, match="'a', 'b' → 'a'$"):
+            data.rename(a="b")
+
+    def test_rename_duplicate_function_value_error(self):
         data = ListOfDicts([dict(a=1, A=2, b=3)])
         with pytest.raises(ValueError, match="'a', 'A' → 'a'$"):
             data.rename(str.lower)
-        with pytest.raises(ValueError, match="'a', 'b' → 'a'$"):
-            data.rename(a="b")
 
     def test_rename_function(self):
         orig = ListOfDicts([{" a ": 1, "b": 2}])
@@ -749,7 +766,7 @@ class TestListOfDicts:
         assert data.pluck("a") == [2, 1, 2, 3, None, 3]
         assert data.pluck("g") == [1, 2, 1, 2, 1, 2]
 
-    def test_replace_na_function(self):
+    def test_replace_na_function_type_error(self):
         data = ListOfDicts([{"a": None, "b": 1}])
         with pytest.raises(TypeError):
             data.replace_na(a=lambda x: x.b)

@@ -69,15 +69,17 @@ class TestDT:
         b = dt.convert_timezone(a, "America/New_York", "UTC", errors="replace")
         assert b.tolist() == [None, None, datetime.datetime(2024, 7, 1, 16, 0)]
 
-    def test_convert_timezone_errors_strict(self):
-        for x in ["2024-11-03T01:30:00", "2024-03-10T02:30:00"]:
-            with pytest.raises(ValueError) as error:
-                dt.convert_timezone(dt.new([x]), "America/New_York", "UTC")
-            assert type(error.value) is ValueError
-        for current, to in [("Invalid/Zone", "UTC"), ("UTC", "Invalid/Zone")]:
-            with pytest.raises(ValueError) as error:
-                dt.convert_timezone(dt.new(["2024-07-01T12:00:00"]), current, to)
-            assert type(error.value) is ValueError
+    @pytest.mark.parametrize("x", ["2024-11-03T01:30:00", "2024-03-10T02:30:00"])
+    def test_convert_timezone_errors_strict_value_error(self, x):
+        with pytest.raises(ValueError) as error:
+            dt.convert_timezone(dt.new([x]), "America/New_York", "UTC")
+        assert type(error.value) is ValueError
+
+    @pytest.mark.parametrize("current,to", [("Invalid/Zone", "UTC"), ("UTC", "Invalid/Zone")])
+    def test_convert_timezone_invalid_zone_value_error(self, current, to):
+        with pytest.raises(ValueError) as error:
+            dt.convert_timezone(dt.new(["2024-07-01T12:00:00"]), current, to)
+        assert type(error.value) is ValueError
 
     def test_convert_timezone_scalar(self):
         x = np.datetime64("2024-07-01T12:00:00.123")
@@ -145,8 +147,14 @@ class TestDT:
         assert dt.floor(a, "2 quarters").equal(dt.new(["2022-01-01", "2022-07-01", "1969-07-01", NaT]))
         assert dt.floor(a, "2 months").equal(dt.new(["2022-01-01", "2022-09-01", "1969-11-01", NaT]))
         assert dt.floor(a, "10 days").equal(dt.new(["2022-02-11", "2022-09-21", "1969-12-31", NaT]))
+
+    def test_floor_multiple_date_weeks_value_error(self):
+        a = dt.new(["2022-02-15", "2022-09-30", "1969-12-31", NaT])
         with pytest.raises(ValueError, match="weeks"):
             dt.floor(a, "2 weeks")
+
+    def test_floor_multiple_date_days_value_error(self):
+        a = dt.new(["2022-02-15", "2022-09-30", "1969-12-31", NaT])
         with pytest.raises(ValueError, match="at most 31"):
             dt.floor(a, "45 days")
 
@@ -156,6 +164,9 @@ class TestDT:
         assert dt.floor(a, "15 minutes").equal(dt.new(["2022-10-15T12:30:00", "1969-12-31T23:45:00", NaT]))
         assert dt.floor(a, "7 minutes").equal(dt.new(["2022-10-15T12:28:00", "1969-12-31T23:56:00", NaT]))
         assert dt.floor(a, "10 seconds").equal(dt.new(["2022-10-15T12:34:50", "1969-12-31T23:59:50", NaT]))
+
+    def test_floor_multiple_datetime_value_error(self):
+        a = dt.new(["2022-10-15T12:34:56", "1969-12-31T23:59:59", NaT])
         with pytest.raises(ValueError, match="at most 60"):
             dt.floor(a, "90 minutes")
 
@@ -168,18 +179,19 @@ class TestDT:
         assert dt.floor(a, "y").equal(dt.floor(a, "year"))
         assert dt.floor(a, "mo").equal(dt.floor(a, "month"))
         assert dt.floor(a, "min").equal(dt.floor(a, "minute"))
-        with pytest.raises(ValueError, match="Ambiguous"):
-            dt.floor(a, "m")
-        with pytest.raises(ValueError, match="Bad"):
-            dt.floor(a, "")
-        with pytest.raises(ValueError, match="Bad"):
-            dt.floor(a, "dayss")
         assert dt.floor(a, "15min").equal(dt.floor(a, "15 minutes"))
         assert dt.floor(a, "1 day").equal(dt.floor(a, "day"))
+
+    def test_floor_unit_ambiguous_value_error(self):
+        a = dt.new(["2022-10-15T12:34:56"])
+        with pytest.raises(ValueError, match="Ambiguous"):
+            dt.floor(a, "m")
+
+    @pytest.mark.parametrize("unit", ["", "dayss", "0 days", "15"])
+    def test_floor_unit_bad_value_error(self, unit):
+        a = dt.new(["2022-10-15T12:34:56"])
         with pytest.raises(ValueError, match="Bad"):
-            dt.floor(a, "0 days")
-        with pytest.raises(ValueError, match="Bad"):
-            dt.floor(a, "15")
+            dt.floor(a, unit)
 
     def test_from_components_date(self):
         a = dt.from_components(Vector([2022, 2023, np.nan]), 6, 30)
@@ -198,7 +210,7 @@ class TestDT:
         a = dt.from_components([2023, 2023], 1, 1, [23, 24], errors="replace")
         assert a.equal(dt.new(["2023-01-01T23:00:00", NaT]))
 
-    def test_from_components_errors_strict(self):
+    def test_from_components_errors_strict_value_error(self):
         with pytest.raises(ValueError, match="day=29"):
             dt.from_components([2024, 2023], 2, 29)
 
@@ -262,6 +274,9 @@ class TestDT:
             datetime.datetime(2022, 11, 14, 22, 49, 1),
             None,
         ]
+
+    def test_from_string_datetime_split_fallback_value_error(self):
+        a = Vector(["14.11.2022  22:49:01", "14.11.2022\t22:49:01", "14.11.2022"], str)
         with pytest.raises(ValueError):
             dt.from_string(a, "%d.%m.%Y %H:%M:%S")
 
@@ -296,7 +311,7 @@ class TestDT:
         b = dt.from_string(dt.isoformat(a.concat(a)), "%Y-%m-%d")
         assert b.equal(a.concat(a))
 
-    def test_from_string_errors_strict(self):
+    def test_from_string_errors_strict_value_error(self):
         a = Vector(["14.11.2022", "32.11.2022"], str)
         with pytest.raises(ValueError):
             dt.from_string(a, "%d.%m.%Y")
@@ -411,9 +426,12 @@ class TestDT:
     def test_replace_errors(self):
         a = dt.new(["2024-02-29T12:00:00", "2024-03-01T12:00:00", NaT])
         b = dt.new([NaT, "2023-03-01T12:00:00", NaT])
+        assert dt.replace(a, year=2023, errors="replace").equal(b)
+
+    def test_replace_errors_value_error(self):
+        a = dt.new(["2024-02-29T12:00:00", "2024-03-01T12:00:00", NaT])
         with pytest.raises(ValueError):
             dt.replace(a, year=2023)
-        assert dt.replace(a, year=2023, errors="replace").equal(b)
 
     def test_replace_nanoseconds(self):
         a = Vector(["2022-10-15T12:34:56", NaT], "datetime64[ns]")

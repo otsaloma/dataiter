@@ -81,7 +81,7 @@ class TestDataFrame:
         assert data.b.tolist() == [1, 1, 1]
         assert data.c.tolist() == [1, 1, 1]
 
-    def test___init___broadcast_error(self):
+    def test___init___broadcast_value_error(self):
         with pytest.raises(ValueError, match="'b'.* length 2 to 3 rows"):
             DataFrame(a=[1, 2, 3], b=[1, 2])
 
@@ -143,10 +143,13 @@ class TestDataFrame:
         data["test"] = 1
         assert "test" in data
 
-    def test___setitem___broadcast_error(self):
+    def test___setitem___broadcast_value_error(self):
         data = DataFrame(a=[1, 2, 3])
         with pytest.raises(ValueError, match="'b'.* length 2 to 3 rows"):
             data["b"] = [1, 2]
+
+    def test___setitem___broadcast_modify_value_error(self):
+        data = DataFrame(a=[1, 2, 3])
         with pytest.raises(ValueError, match="'b'.* length 2 to 3 rows"):
             data.modify(b=[1, 2])
 
@@ -245,6 +248,9 @@ class TestDataFrame:
         a = DataFrame(k=[1, 2, 3, np.nan, 2], x=[1, 2, 3, 4, 5])
         b = DataFrame(k=[2, 1, 2, np.nan])
         assert a.anti_join(b, "k").x.tolist() == [3, 4]
+
+    def test_anti_join_incompatible_types_type_error(self):
+        a = DataFrame(k=[1, 2, 3, np.nan, 2], x=[1, 2, 3, 4, 5])
         with pytest.raises(TypeError):
             a.anti_join(DataFrame(k=["1"]), "k")
 
@@ -322,13 +328,17 @@ class TestDataFrame:
         assert added == new
         assert removed.nrow == 0
 
-    def test_compare_not_unique(self):
+    def test_compare_not_unique_new_value_error(self):
         old = DataFrame(a=[1, 2, 3])
         new = DataFrame(a=[1, 1, 2])
         with pytest.raises(ValueError):
             new.compare(old, "a")
+
+    def test_compare_not_unique_old_value_error(self):
+        old = DataFrame(a=[1, 1, 2])
+        new = DataFrame(a=[1, 2, 3])
         with pytest.raises(ValueError):
-            old.compare(new, "a")
+            new.compare(old, "a")
 
     def test_compare_equal(self):
         data = test.data_frame("vehicles.csv")
@@ -587,7 +597,7 @@ class TestDataFrame:
         assert data.f.tolist()[1] is None
         assert data.g.dtype == np.dtype("datetime64[D]")
 
-    def test_from_arrow_dtypes_missing(self):
+    def test_from_arrow_dtypes_missing_key_error(self):
         data = DataFrame(a=[1]).to_arrow()
         with pytest.raises(KeyError, match="b"):
             DataFrame.from_arrow(data, dtypes={"b": str})
@@ -671,10 +681,13 @@ class TestDataFrame:
         table = pa.table({"a": pa.array(["2020-01-01T12:34:56Z", "2020-01-01T12:34:56+02:00", None])})
         assert DataFrame.from_arrow(table, dtypes={"a": "datetime64[s]"}).a.tolist() == [
             datetime.datetime(2020, 1, 1, 12, 34, 56), datetime.datetime(2020, 1, 1, 10, 34, 56), None]
-        for bad in ["nope", "20200101", "0000-01-01"]:
-            with pytest.raises(ValueError) as error:
-                DataFrame.from_arrow(pa.table({"a": pa.array(["2020-01-01", bad])}), dtypes={"a": "datetime64[D]"})
-            assert error.value.__notes__ == ["Column: a"]
+
+    @pytest.mark.parametrize("bad", ["nope", "20200101", "0000-01-01"])
+    def test_from_arrow_datetimes_from_strings_value_error(self, bad):
+        table = pa.table({"a": pa.array(["2020-01-01", bad])})
+        with pytest.raises(ValueError) as error:
+            DataFrame.from_arrow(table, dtypes={"a": "datetime64[D]"})
+        assert error.value.__notes__ == ["Column: a"]
 
     def test_from_arrow_numbers_from_strings(self):
         table = pa.table({"a": pa.array(["1", "", None, "2"])})
@@ -691,6 +704,8 @@ class TestDataFrame:
         assert data.a.tolist() == [1.0, None, None, 2.0, 3.0]
         data = DataFrame.from_arrow(table.slice(3), dtypes={"a": int})
         assert data.a.is_integer()
+
+    def test_from_arrow_numbers_from_strings_value_error(self):
         table = pa.table({"a": pa.array(["1", "", "E2"])})
         with pytest.raises(ValueError, match="'E2'") as error:
             DataFrame.from_arrow(table, dtypes={"a": float})
@@ -757,8 +772,11 @@ class TestDataFrame:
         data = DataFrame.from_arrow(table, timezone="utc")
         assert data.a.tolist() == values
         assert data.b.tolist() == values
+
+    def test_from_arrow_timezone_value_error(self):
+        a = pa.array([datetime.datetime(2025, 1, 1, 10)], pa.timestamp("s", tz="Europe/Helsinki"))
         with pytest.raises(ValueError):
-            DataFrame.from_arrow(table, timezone="local")
+            DataFrame.from_arrow(pa.table({"a": a}), timezone="local")
 
     @pytest.mark.parametrize("tz", ["UTC", "Etc/UTC", "+00:00"])
     def test_from_arrow_timezone_utc(self, tz):
@@ -804,7 +822,7 @@ class TestDataFrame:
         assert data.y.tolist() == ["1", "a"]
         assert data.time.tolist() == [datetime.datetime(2026, 1, 2, 12), None]
 
-    def test_from_pandas_dtypes_missing(self):
+    def test_from_pandas_dtypes_missing_key_error(self):
         data = DataFrame(a=[1]).to_pandas()
         with pytest.raises(KeyError, match="b"):
             DataFrame.from_pandas(data, dtypes={"b": str})
@@ -1010,13 +1028,16 @@ class TestDataFrame:
         b = DataFrame(o=Vector(["a", 1, None], object), k=[1, 1, 1], y=[1, 2, 3])
         assert a.left_join(b, "o", "k").y.tolist() == [2, 1, None]
 
-    def test_left_join_incompatible_types(self):
+    def test_left_join_compatible_types(self):
+        a = DataFrame(k=[1, 2])
+        b = DataFrame(k=[1.0, 2.0], v=[3, 4])
+        assert a.left_join(b, "k").v.tolist() == [3, 4]
+
+    def test_left_join_incompatible_types_type_error(self):
         a = DataFrame(k=[1, 2])
         b = DataFrame(k=["1", "2"], v=[3, 4])
         with pytest.raises(TypeError):
             a.left_join(b, "k")
-        b = DataFrame(k=[1.0, 2.0], v=[3, 4])
-        assert a.left_join(b, "k").v.tolist() == [3, 4]
 
     def test_join_empty_incompatible_types(self):
         a = DataFrame(k=["a", "b"], x=[1, 2])
@@ -1132,6 +1153,9 @@ class TestDataFrame:
         assert data.map_columns("*_x", lambda x: x + 1) == DataFrame(a_x=[2], b_x=[3], c=[3])
         assert data.map_columns("c", lambda x: x + 1) == DataFrame(a_x=[1], b_x=[2], c=[4])
         assert data.map_columns(["a_x", "c"], lambda x: x + 1) == DataFrame(a_x=[2], b_x=[2], c=[4])
+
+    def test_map_columns_colnames_key_error(self):
+        data = DataFrame(a_x=[1], b_x=[2], c=[3])
         with pytest.raises(KeyError):
             data.map_columns("d", lambda x: x + 1)
 
@@ -1264,15 +1288,17 @@ class TestDataFrame:
             if x.startswith("dl_"))
         assert total_downloads == sum(long.downloads)
 
-    def test_pivot_wider_duplicates(self):
+    def test_pivot_wider_duplicates_value_error(self):
         long = DataFrame(id=[1, 1, 2, 2], m=["a", "b", "a", "a"], value=[1, 2, 3, 4])
         with pytest.raises(ValueError, match=r"\{'id': 2, 'm': 'a'\}"):
             long.pivot_wider(ids="id", names="m", values="value")
 
-    def test_pivot_wider_duplicate_names(self):
+    def test_pivot_wider_duplicate_names_rename_value_error(self):
         long = DataFrame(id=[1, 1], m=["A", "a"], value=[1, 2])
         with pytest.raises(ValueError, match="'A', 'a' → 'a'"):
             long.pivot_wider(ids="id", names="m", values="value", rename=str.lower)
+
+    def test_pivot_wider_duplicate_names_ids_value_error(self):
         long = DataFrame(id=[1, 1], m=["id", "a"], value=[1, 2])
         with pytest.raises(ValueError, match="'id', 'id' → 'id'"):
             long.pivot_wider(ids="id", names="m", values="value")
@@ -1291,11 +1317,9 @@ class TestDataFrame:
         wide = long.pivot_wider(ids="id", names="m", values="value", rename=lambda x: "m" + x)
         assert wide.colnames == ["id", "m2", "m10", "m1"]
 
-    def test_pivot_wider_missing_names(self):
-        long = DataFrame(id=[1, 1], m=["a", ""], value=[1, 2])
-        with pytest.raises(ValueError):
-            long.pivot_wider(ids="id", names="m", values="value")
-        long = DataFrame(id=[1, 1], m=[1.0, np.nan], value=[1, 2])
+    @pytest.mark.parametrize("names", [["a", ""], [1.0, np.nan]])
+    def test_pivot_wider_missing_names_value_error(self, names):
+        long = DataFrame(id=[1, 1], m=names, value=[1, 2])
         with pytest.raises(ValueError):
             long.pivot_wider(ids="id", names="m", values="value")
 
@@ -1377,7 +1401,7 @@ class TestDataFrame:
         assert np.all(np.isnan(data.test2[:3]))
         assert np.all(data.test2[-3:] == 2)
 
-    def test_rbind_incompatible(self):
+    def test_rbind_incompatible_type_error(self):
         a = DataFrame(x=[1.5])
         b = DataFrame(x=["a"])
         with pytest.raises(TypeError, match="'x'.*float64, string"):
@@ -1433,10 +1457,18 @@ class TestDataFrame:
         assert data.colnames == ["price_x", "price_y", "a"]
         data = DataFrame.read_csv(path, header=False, select=["[bc]"])
         assert data.colnames == ["b", "c"]
-        with pytest.raises(KeyError, match="d"):
-            DataFrame.read_csv(path, header=False, select=["a", "d"])
+
+    def test_read_csv_select_glob_key_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,price_x,price_y\n1,2,3\n", "utf-8")
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_csv(path, select=["x_*"])
+
+    def test_read_csv_select_no_header_key_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,price_x,price_y\n1,2,3\n", "utf-8")
+        with pytest.raises(KeyError, match="d"):
+            DataFrame.read_csv(path, header=False, select=["a", "d"])
 
     def test_read_csv_directory(self, tmp_path):
         (tmp_path / "1.csv").write_text("a,b\n1,x\n2,y\n", "utf-8")
@@ -1453,20 +1485,26 @@ class TestDataFrame:
         assert data.a.tolist() == [1, 2, 3.5, 4]
         assert data.b.tolist() == ["x", None, None, None]
         assert data.c.tolist() == [None, None, None, "w"]
+
+    def test_read_csv_glob_file_not_found_error(self, tmp_path):
         with pytest.raises(FileNotFoundError, match="No files match"):
             DataFrame.read_csv(tmp_path / "*.tsv")
 
-    def test_read_csv_glob_incompatible(self, tmp_path):
+    def test_read_csv_glob_compatible(self, tmp_path):
         (tmp_path / "1.csv").write_text("a\n2024-01-01\n", "utf-8")
         (tmp_path / "2.csv").write_text("a\n2024-01-01T12:00:00\n", "utf-8")
         data = DataFrame.read_csv(tmp_path / "*.csv")
         assert data.a.is_datetime()
         assert data.a.tolist() == [datetime.datetime(2024, 1, 1), datetime.datetime(2024, 1, 1, 12)]
+
+    def test_read_csv_glob_incompatible_type_error(self, tmp_path):
+        (tmp_path / "1.csv").write_text("a\n2024-01-01\n", "utf-8")
+        (tmp_path / "2.csv").write_text("a\n2024-01-01T12:00:00\n", "utf-8")
         (tmp_path / "3.csv").write_text("a\nx\n", "utf-8")
         with pytest.raises(TypeError, match="Can't combine column 'a'"):
             DataFrame.read_csv(tmp_path / "*.csv")
 
-    def test_read_csv_glob_error(self, tmp_path):
+    def test_read_csv_glob_arrow_invalid(self, tmp_path):
         (tmp_path / "1.csv").write_text("a,b\n1,2\n", "utf-8")
         (tmp_path / "2.csv").write_text("a,b\n1,2,3\n", "utf-8")
         with pytest.raises(pa.ArrowInvalid) as error:
@@ -1495,43 +1533,62 @@ class TestDataFrame:
         data = DataFrame.read_csv(path, header=False, skip=1, dtypes={"a": bool})
         assert data.a.tolist() == [True, False]
 
-    def test_read_csv_dtypes_boolean_error(self, tmp_path):
+    def test_read_csv_dtypes_boolean_value_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("a\nt\nf\n", "utf-8")
         with pytest.raises(ValueError, match="'t'"):
             DataFrame.read_csv(path, dtypes={"a": bool})
 
-    def test_read_csv_dtypes_error(self, tmp_path):
+    def test_read_csv_dtypes_integer_value_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("a,b\n1,2\n3,x\n", "utf-8")
         with pytest.raises(ValueError, match="'x'") as error:
             DataFrame.read_csv(path, dtypes={"a": int, "b": int})
         assert error.value.__notes__ == ["Column: b"]
+
+    def test_read_csv_dtypes_float_value_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\n1,2\n3,x\n", "utf-8")
         with pytest.raises(ValueError, match="'b'.*'x'") as error:
             DataFrame.read_csv(path, dtypes={"a": float, "b": float})
         assert type(error.value) is ValueError
+
+    def test_read_csv_dtypes_select_value_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\n1,2\n3,x\n", "utf-8")
         with pytest.raises(ValueError, match="'b'.*'x'"):
             DataFrame.read_csv(path, select="b", dtypes={"b": float})
+
+    def test_read_csv_dtypes_no_header_value_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,b\n1,2\n3,x\n", "utf-8")
         with pytest.raises(ValueError, match="'b'.*'x'"):
             DataFrame.read_csv(path, header=False, skip=1, dtypes={"b": float})
 
-    def test_read_csv_dtypes_missing(self, tmp_path):
+    def test_read_csv_dtypes_missing_key_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("zip,n\n02134,1\n", "utf-8")
         with pytest.raises(KeyError, match="zipcode"):
             DataFrame.read_csv(path, dtypes={"zipcode": str})
+
+    def test_read_csv_dtypes_missing_select_key_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("zip,n\n02134,1\n", "utf-8")
         with pytest.raises(KeyError, match="zip"):
             DataFrame.read_csv(path, select=["n"], dtypes={"zip": str})
+
+    def test_read_csv_dtypes_missing_no_header_key_error(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("zip,n\n02134,1\n", "utf-8")
         with pytest.raises(KeyError, match="zip"):
             DataFrame.read_csv(path, header=False, dtypes={"zip": str})
 
-    def test_read_csv_dtypes_datetime_not_iso(self, tmp_path):
+    @pytest.mark.parametrize("dtype", ["datetime64[D]", "datetime64[us]"])
+    def test_read_csv_dtypes_datetime_not_iso_value_error(self, tmp_path, dtype):
         path = tmp_path / "test.csv"
         path.write_text("date\n19941222\n\n", "utf-8")
         with pytest.raises(ValueError, match="dt.from_string"):
-            DataFrame.read_csv(path, dtypes={"date": "datetime64[D]"})
-        with pytest.raises(ValueError, match="dt.from_string"):
-            DataFrame.read_csv(path, dtypes={"date": "datetime64[us]"})
+            DataFrame.read_csv(path, dtypes={"date": dtype})
 
     def test_read_csv_fractional_seconds(self, tmp_path):
         path = tmp_path / "test.csv"
@@ -1582,7 +1639,7 @@ class TestDataFrame:
         assert data.zip.tolist() == ["02134"]
         assert data.n.tolist() == [1]
 
-    def test_read_csv_colnames_count(self, tmp_path):
+    def test_read_csv_colnames_count_value_error(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("1,2,3\n", "utf-8")
         with pytest.raises(ValueError, match="Expected 2 columns, got 3"):
@@ -1734,6 +1791,8 @@ NULL,2.5,"test",TRUE,2025-01-01
     def test_read_json_select_glob(self):
         data = DataFrame.from_json('[{"a": 1, "price_x": 2}, {"price_y": 3}]', select=["price_*", "a"])
         assert data.colnames == ["price_x", "price_y", "a"]
+
+    def test_read_json_select_glob_key_error(self):
         with pytest.raises(KeyError, match="x_"):
             DataFrame.from_json('[{"a": 1}]', select=["x_*"])
 
@@ -1761,6 +1820,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.colnames == ["b"]
         data = DataFrame.read_jsonl(path, select=["b*", "a"])
         assert data.colnames == ["b", "a"]
+
+    def test_read_jsonl_select_key_error(self, tmp_path):
+        path = tmp_path / "test.jsonl"
+        path.write_text('{"a": 1, "b": "x"}\n{"a": 2}\n', "utf-8")
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_jsonl(path, select=["x_*"])
 
@@ -1791,6 +1854,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data == orig.select("model", "make")
         data = DataFrame.read_npz(path, select=["c*"])
         assert data.colnames == ["class", "cyl", "cty"]
+
+    def test_read_npz_select_key_error(self, tmp_path):
+        path = str(tmp_path / "test.npz")
+        test.data_frame("vehicles.csv").write_npz(path)
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_npz(path, select=["x_*"])
 
@@ -1806,9 +1873,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         DataFrame(a=[3], b=["z"]).write_parquet(tmp_path / "2.parquet")
         data = DataFrame.read_parquet(tmp_path, select=["a"])
         assert data.sort(a=1) == DataFrame(a=[1, 2, 3])
-        (tmp_path / "empty").mkdir()
+
+    def test_read_parquet_directory_file_not_found_error(self, tmp_path):
         with pytest.raises(FileNotFoundError, match="No files in"):
-            DataFrame.read_parquet(tmp_path / "empty")
+            DataFrame.read_parquet(tmp_path)
 
     def test_read_parquet_glob(self, tmp_path):
         DataFrame(a=[1, 2], b=["x", "y"]).write_parquet(tmp_path / "1.parquet")
@@ -1816,8 +1884,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         DataFrame(a=[4], b=["w"]).write_parquet(tmp_path / "3.parq")
         data = DataFrame.read_parquet(tmp_path / "*.parquet", select=["b"])
         assert data == DataFrame(b=["x", "y", "z"])
+
+    def test_read_parquet_glob_file_not_found_error(self, tmp_path):
         with pytest.raises(FileNotFoundError, match="No files match"):
-            DataFrame.read_parquet(tmp_path / "*.csv")
+            DataFrame.read_parquet(tmp_path / "*.parquet")
 
     def test_read_parquet_glob_characters(self, tmp_path):
         DataFrame(a=[1]).write_parquet(tmp_path / "[1].parquet")
@@ -1888,6 +1958,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.colnames == ["price_x", "price_y", "a"]
         data = DataFrame.read_parquet(path, select="price_*")
         assert data.colnames == ["price_x", "price_y"]
+
+    def test_read_parquet_select_glob_key_error(self, tmp_path):
+        path = str(tmp_path / "test.parquet")
+        DataFrame(a=[1], price_x=[2], price_y=[3]).write_parquet(path)
         with pytest.raises(KeyError, match="x_"):
             DataFrame.read_parquet(path, select=["x_*"])
 
@@ -1924,6 +1998,10 @@ NULL,2.5,"test",TRUE,2025-01-01
         DataFrame(a=[1], price_x=[2], price_y=[3]).write_parquet(path)
         data, = DataFrame.read_parquet_chunked(path, 10, select=["price_*", "a"])
         assert data.colnames == ["price_x", "price_y", "a"]
+
+    def test_read_parquet_chunked_select_glob_key_error(self, tmp_path):
+        path = str(tmp_path / "test.parquet")
+        DataFrame(a=[1], price_x=[2], price_y=[3]).write_parquet(path)
         with pytest.raises(KeyError, match="x_"):
             next(DataFrame.read_parquet_chunked(path, 10, select=["x_*"]))
 
@@ -1949,21 +2027,27 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.ymd.equal(orig.date)
         assert data.downloads.equal(orig.downloads)
 
-    def test_rename_duplicate(self):
+    def test_rename_duplicate_value_error(self):
+        data = DataFrame(a=[1], A=[2], b=[3])
+        with pytest.raises(ValueError, match="'a', 'b' → 'a'$"):
+            data.rename(a="b")
+
+    def test_rename_duplicate_function_value_error(self):
         data = DataFrame(a=[1], A=[2], b=[3])
         with pytest.raises(ValueError, match="'a', 'A' → 'a'$"):
             data.rename(str.lower)
-        with pytest.raises(ValueError, match="'a', 'b' → 'a'$"):
-            data.rename(a="b")
 
     def test_rename_function(self):
         data = DataFrame(**{" a ": [1], "b": [2]})
         assert data.rename(str.strip).colnames == ["a", "b"]
         assert data.rename(str.strip, c="a").colnames == ["c", "b"]
+
+    def test_rename_function_key_error(self):
+        data = DataFrame(**{" a ": [1], "b": [2]})
         with pytest.raises(KeyError):
             data.rename(str.strip, c=" a ")
 
-    def test_rename_missing(self):
+    def test_rename_missing_key_error(self):
         data = test.data_frame("downloads.csv")
         with pytest.raises(KeyError):
             data.rename(ymd="nope")
@@ -1985,7 +2069,7 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.a.tolist() == [2, 1, 2, 3, None, 3]
         assert data.g.tolist() == orig.g.tolist()
 
-    def test_replace_na_function(self):
+    def test_replace_na_function_type_error(self):
         data = DataFrame(a=["", "x"], b=["y", "z"])
         with pytest.raises(TypeError):
             data.replace_na(a=lambda x: x.b)
@@ -2018,6 +2102,9 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.select("x_[2-3]", "id").colnames == ["x_2", "id"]
         assert data.select("y", "*").colnames == ["y", "id", "x_1", "x_2", "x*"]
         assert data.select("x*").colnames == ["x*"]
+
+    def test_select_glob_key_error(self):
+        data = DataFrame(id=[1], x_1=[2], y=[3], x_2=[4])
         with pytest.raises(KeyError):
             data.select("z_*")
 
@@ -2042,6 +2129,9 @@ NULL,2.5,"test",TRUE,2025-01-01
         a = DataFrame(k=["b", "a", "c", "", "b"], x=[1, 2, 3, 4, 5])
         b = DataFrame(k=["a", "b", "a", "", "d", "e"])
         assert a.semi_join(b, "k").x.tolist() == [1, 2, 5]
+
+    def test_semi_join_incompatible_types_type_error(self):
+        a = DataFrame(k=["b", "a", "c", "", "b"], x=[1, 2, 3, 4, 5])
         with pytest.raises(TypeError):
             a.semi_join(DataFrame(k=[1]), "k")
 
@@ -2200,7 +2290,7 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.num_rows == orig.nrow
         assert data.num_columns == orig.ncol
 
-    def test_to_arrow_error_names_column(self):
+    def test_to_arrow_names_column_arrow_invalid(self):
         data = DataFrame(a=[1, 2], b=Vector([1.0, [2.0, 3.0]], object))
         with pytest.raises(pa.ArrowInvalid, match="Column 'b': "):
             data.to_arrow()
@@ -2349,6 +2439,9 @@ NULL,2.5,"test",TRUE,2025-01-01
         data = DataFrame(id=[1], x_1=[2], y=[3], x_2=[4])
         assert data.unselect("x_*").colnames == ["id", "y"]
         assert data.unselect("x_1", "x_*").colnames == ["id", "y"]
+
+    def test_unselect_glob_key_error(self):
+        data = DataFrame(id=[1], x_1=[2], y=[3], x_2=[4])
         with pytest.raises(KeyError):
             data.unselect("z_*")
 
@@ -2358,7 +2451,7 @@ NULL,2.5,"test",TRUE,2025-01-01
         assert data.unselect("id", di.of_type(str)).colnames == ["a", "c"]
         assert data.unselect(lambda x: x.is_bytes()).colnames == ["id", "a", "b", "c"]
 
-    def test_unselect_missing(self):
+    def test_unselect_missing_key_error(self):
         data = test.data_frame("vehicles.csv")
         with pytest.raises(KeyError):
             data.unselect("make", "nope")

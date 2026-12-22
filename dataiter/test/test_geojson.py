@@ -54,6 +54,9 @@ class TestGeoJSON:
         path = test.get_data_path(self.path)
         data = GeoJSON.read(path, select=["geometry", "*_group"])
         assert data.colnames == ["neighbourhood_group", "geometry"]
+
+    def test_read_select_glob_key_error(self):
+        path = test.get_data_path(self.path)
         with pytest.raises(KeyError, match="x_"):
             GeoJSON.read(path, select=["x_*"])
 

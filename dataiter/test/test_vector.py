@@ -267,7 +267,7 @@ class TestVector:
         ["1", None],
         [True, None],
     ])
-    def test_as_boolean_na(self, values):
+    def test_as_boolean_na_value_error(self, values):
         with pytest.raises(ValueError):
             Vector(values).as_boolean()
 
@@ -300,7 +300,7 @@ class TestVector:
         a = Vector(["2020", ""]).as_date()
         assert a.tolist() == [datetime.date(2020, 1, 1), None]
 
-    def test_as_date_digits_only(self):
+    def test_as_date_digits_only_value_error(self):
         with pytest.raises(ValueError):
             Vector(["2020-01-01", "20200101"]).as_date()
 
@@ -311,14 +311,17 @@ class TestVector:
 
     def test_as_datetime_errors(self):
         x = Vector(["2020-01-01T12:00:00", "12:00:00", "20200101", ""])
-        with pytest.raises(ValueError):
-            x.as_datetime()
         a = x.as_datetime(errors="replace")
         assert a.dtype == np.dtype("datetime64[us]")
         assert a.tolist() == [datetime.datetime(2020, 1, 1, 12), None, None, None]
         b = x.as_date(errors="replace")
         assert b.dtype == np.dtype("datetime64[D]")
         assert b.tolist() == [datetime.date(2020, 1, 1), None, None, None]
+
+    def test_as_datetime_errors_value_error(self):
+        x = Vector(["2020-01-01T12:00:00", "12:00:00", "20200101", ""])
+        with pytest.raises(ValueError):
+            x.as_datetime()
 
     @pytest.mark.filterwarnings("error")
     def test_as_datetime_utc(self):
@@ -336,7 +339,7 @@ class TestVector:
         assert b.tolist() == [datetime.date(2020, 1, 1), datetime.date(2019, 12, 31), None]
 
     @pytest.mark.parametrize("precision", ["us", "ns"])
-    def test_as_datetime_digits_only(self, precision):
+    def test_as_datetime_digits_only_value_error(self, precision):
         with pytest.raises(ValueError):
             Vector(["20200101"]).as_datetime(precision)
 
@@ -368,12 +371,15 @@ class TestVector:
 
     def test_as_float_errors(self):
         a = Vector(["1", "", "2.5", "DQ", "-3"])
-        with pytest.raises(ValueError):
-            a.as_float()
         b = a.as_float(errors="replace")
         assert b.equal(Vector([1.0, np.nan, 2.5, np.nan, -3.0]))
         c = Vector([1, None, "x", {}], object)
         assert c.as_float(errors="replace").equal(Vector([1.0, np.nan, np.nan, np.nan]))
+
+    def test_as_float_errors_value_error(self):
+        a = Vector(["1", "", "2.5", "DQ", "-3"])
+        with pytest.raises(ValueError):
+            a.as_float()
 
     def test_as_float_errors_repetitive(self):
         a = Vector(["1", "", "2.5", "DQ", "-3"] * 1000)
@@ -390,7 +396,7 @@ class TestVector:
         [np.datetime64("2020-01-01"), None],
         ["1", None],
     ])
-    def test_as_integer_na(self, values):
+    def test_as_integer_na_value_error(self, values):
         with pytest.raises(ValueError):
             Vector(values).as_integer()
 
@@ -587,7 +593,7 @@ class TestVector:
         expected = np.tile([True, False, True, True, False, True], 40_000)
         assert np.array_equal(large.is_in(["a", "c", "d", ""]), expected)
 
-    def test_is_in_scalar(self):
+    def test_is_in_scalar_type_error(self):
         with pytest.raises(TypeError):
             Vector(["ab", "a"]).is_in("ab")
 
@@ -826,7 +832,7 @@ class TestVector:
         a = Vector([1, 2, 3, None])
         assert a.replace_na(0).tolist() == [1, 2, 3, 0]
 
-    def test_replace_na_function(self):
+    def test_replace_na_function_type_error(self):
         a = Vector([1, None])
         with pytest.raises(TypeError):
             a.replace_na(lambda x: 0)

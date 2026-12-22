@@ -156,6 +156,8 @@ class TestUtil:
                 assert not gc.isenabled()
             assert not gc.isenabled()
         assert gc.isenabled()
+
+    def test_gc_paused_value_error(self):
         with pytest.raises(ValueError), util.gc_paused():
             raise ValueError
         assert gc.isenabled()
@@ -171,6 +173,8 @@ class TestUtil:
     def test_is_repetitive(self):
         assert not util.is_repetitive(np.zeros(500, int))
         assert util.is_repetitive(np.repeat(np.arange(10_000), 20))
+
+    def test_is_repetitive_type_error(self):
         with pytest.raises(TypeError):
             util.is_repetitive(np.array([None] * 2000, object))
 
