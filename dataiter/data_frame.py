@@ -229,11 +229,10 @@ class DataFrame(dict):
                 assert len(column) == stat.nrow
                 stat[colname] = DataFrameColumn.fast(column)
             else:
-                # When using an arbitrary function, we cannot know
-                # what special values to expect and thus we end up
-                # needing to use the slow Vector.__init__.
-                # Create views lazily, as holding hundreds of thousands
-                # of views alive at once makes garbage collection slow.
+                # When using an arbitrary function, we cannot know what special
+                # values to expect and thus we end up needing to use the slow
+                # Vector.__init__. Create views lazily, as holding hundreds of
+                # thousands of views alive at once makes garbage collection slow.
                 stat[colname] = [function(ordered._view_rows(x)) for x in slices]
         del stat._index_
         return stat
@@ -248,8 +247,8 @@ class DataFrame(dict):
         `other`.
 
         Rows with missing values in `by` never match. Note that for strings,
-        missing values are empty strings. If you need those to match, use
-        e.g. :meth:`replace_na` before joining.
+        missing values are empty strings. If you need those to match, use e.g.
+        :meth:`replace_na` before joining.
 
         >>> # All listings that don't have reviews
         >>> listings = di.read_csv("data/listings.csv")
@@ -336,9 +335,9 @@ class DataFrame(dict):
         `compare` returns three data frames: added rows, removed rows and
         changed values. The first two are basically subsets of the rows of
         `self` and `other`, respectively. Changed values are returned as a data
-        frame with one row per differing value (not per differing row),
-        ordered by row and then by column. If no differences are found, the
-        data frames have no rows.
+        frame with one row per differing value (not per differing row), ordered
+        by row and then by column. If no differences are found, the data frames
+        have no rows.
 
         Floats computed in different ways might not match exactly. Consider
         rounding them first, e.g. ``data.map_columns(di.of_type(float), lambda
@@ -422,8 +421,8 @@ class DataFrame(dict):
         """
         Return row counts grouped by `colnames`.
 
-        The count column is always named "n". If `colnames` include "n",
-        that column is renamed by appending underscores, e.g. ``"n_"``.
+        The count column is always named "n". If `colnames` include "n", that
+        column is renamed by appending underscores, e.g. ``"n_"``.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.count("hood")
@@ -840,17 +839,17 @@ class DataFrame(dict):
 
         `full_join` keeps all rows from both data frames, merging matching
         ones. If there are multiple matches, `multiple` determines which to
-        use: ``"first"``, ``"last"`` or ``"all"``. Rows of `other` not used
-        are added after rows of `self`. For rows, for which matches are not
-        found or not used, missing values are added.
+        use: ``"first"``, ``"last"`` or ``"all"``. Rows of `other` not used are
+        added after rows of `self`. For rows, for which matches are not found
+        or not used, missing values are added.
 
         `by` are column names, by which to look for matching rows, or tuples of
         column names if the correspoding column name differs between `self` and
         `other`.
 
         Rows with missing values in `by` never match. Note that for strings,
-        missing values are empty strings. If you need those to match, use
-        e.g. :meth:`replace_na` before joining.
+        missing values are empty strings. If you need those to match, use e.g.
+        :meth:`replace_na` before joining.
 
         Columns other than `by` found in both `self` and `other` keep their
         values from `self` for rows found in `self`. Rename such columns before
@@ -985,12 +984,12 @@ class DataFrame(dict):
         # keys and -1 for rows that can't match, i.e. missing values in by.
         # String columns are encoded as codes and other non-numeric columns
         # together via a dict of tuples, the results of which are combined
-        # arithmetically with numeric and datetime columns. Sparse codes,
-        # e.g. from random IDs or microsecond datetimes, are made dense by
-        # hashing, for which the matching in _get_join_indices is fast.
-        # Encode string columns whole, as boolean indexing to drop missing
-        # values copies, slow for strings, and the codes give missing values.
-        # Columns can be encoded in parallel, see _get_groups.
+        # arithmetically with numeric and datetime columns. Sparse codes, e.g.
+        # from random IDs or microsecond datetimes, are made dense by hashing,
+        # for which the matching in _get_join_indices is fast. Encode string
+        # columns whole, as boolean indexing to drop missing values copies,
+        # slow for strings, and the codes give missing values. Columns can be
+        # encoded in parallel, see _get_groups.
         pairs = [(self[x], other[y]) for x, y in zip(by1, by2)]
         strings = {i: util.submit(self._get_join_codes_strings, a, b)
                    for i, (a, b) in enumerate(pairs)
@@ -1036,14 +1035,14 @@ class DataFrame(dict):
 
     @staticmethod
     def _get_join_codes_hashable(pairs):
-        # Return one code per row for a list of pairs of columns, using
-        # a dict of values or tuples of values for multiple columns,
-        # since np.unique can't sort e.g. mixed types.
-        # The dict is built from the smaller side, since inserting is slower
-        # than looking up. Codes are row indices of first occurrences in the
-        # smaller side. Rows of the larger side not found get a shared code
-        # past those indices, which can't match. Calling dict methods via map
-        # avoids a slow Python-level function call per row.
+        # Return one code per row for a list of pairs of columns, using a dict
+        # of values or tuples of values for multiple columns, since np.unique
+        # can't sort e.g. mixed types. The dict is built from the smaller side,
+        # since inserting is slower than looking up. Codes are row indices of
+        # first occurrences in the smaller side. Rows of the larger side not
+        # found get a shared code past those indices, which can't match.
+        # Calling dict methods via map avoids a slow Python-level function call
+        # per row.
         if len(pairs) == 1:
             a, b = map(np.ndarray.tolist, pairs[0])
         else:
@@ -1061,8 +1060,8 @@ class DataFrame(dict):
     @deco.release_arrow_memory
     def _get_join_codes_lookup(a, b):
         # Return codes for a and b by hashing only the smaller side and looking
-        # up the larger side, rows not found getting -1, which can't match.
-        # For strings, missing values also get -1.
+        # up the larger side, rows not found getting -1, which can't match. For
+        # strings, missing values also get -1.
         swap = len(a) > len(b)
         small, large = (b, a) if swap else (a, b)
         is_string = large.dtype.kind == "T"
@@ -1085,11 +1084,11 @@ class DataFrame(dict):
 
     @staticmethod
     def _get_join_codes_sparse(codes, n):
-        # Return dense codes for sparse integer codes, of which the first n
-        # are of self and the rest of other. If one side is much smaller,
-        # look it up, as hashing the larger side too would build a large hash
-        # table, slow for many unique values. Otherwise encoding both sides
-        # together is faster.
+        # Return dense codes for sparse integer codes, of which the first n are
+        # of self and the rest of other. If one side is much smaller, look it
+        # up, as hashing the larger side too would build a large hash table,
+        # slow for many unique values. Otherwise encoding both sides together
+        # is faster.
         if 50 * min(n, len(codes) - n) > max(n, len(codes) - n):
             return util.dense_codes(codes)[0]
         return np.concatenate(DataFrame._get_join_codes_lookup(codes[:n], codes[n:]))
@@ -1137,8 +1136,8 @@ class DataFrame(dict):
 
     @staticmethod
     def _get_join_lookup(a, b):
-        # If codes are unique in b, return for each code in a its row in b
-        # or -1, via a lookup table, which is much faster than sorting b.
+        # If codes are unique in b, return for each code in a its row in b or
+        # -1, via a lookup table, which is much faster than sorting b.
         # Otherwise return None.
         size = int(max(a.max(initial=-1), b.max(initial=-1))) + 1
         valid = np.flatnonzero(b > -1)
@@ -1171,8 +1170,8 @@ class DataFrame(dict):
         # Return for each code in a the range left:right of equal codes in b,
         # as positions in order, the stable sort order of b. Codes -1 never
         # match: they are left out of order and index the extra last count,
-        # which is zero, giving an empty range. Ranges from counts of codes
-        # are much faster than binary search, which is cache-unfriendly.
+        # which is zero, giving an empty range. Ranges from counts of codes are
+        # much faster than binary search, which is cache-unfriendly.
         size = int(max(a.max(initial=-1), b.max(initial=-1))) + 1
         order = np.flatnonzero(b > -1)
         order = order[util.argsort(b[order])]
@@ -1202,8 +1201,8 @@ class DataFrame(dict):
         """
         Return the first `n` rows.
 
-        If `n` is negative, return all rows except the last ``-n``. If the
-        data frame is grouped, do the same for each group, ordered by group.
+        If `n` is negative, return all rows except the last ``-n``. If the data
+        frame is grouped, do the same for each group, ordered by group.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.head(5)
@@ -1232,11 +1231,12 @@ class DataFrame(dict):
         `other`.
 
         Rows with missing values in `by` never match. Note that for strings,
-        missing values are empty strings. If you need those to match, use
-        e.g. :meth:`replace_na` before joining.
+        missing values are empty strings. If you need those to match, use e.g.
+        :meth:`replace_na` before joining.
 
         Columns other than `by` found in both `self` and `other` keep their
-        values from `self`. Rename such columns before joining if you need both.
+        values from `self`. Rename such columns before joining if you need
+        both.
 
         >>> listings = di.read_csv("data/listings.csv")
         >>> reviews = di.read_csv("data/listings-reviews.csv")
@@ -1259,20 +1259,21 @@ class DataFrame(dict):
         Return data frame with matching rows merged from `self` and `other`.
 
         `left_join` keeps all rows in `self`, merging matching ones. If there
-        are multiple matches, `multiple` determines which to use:
-        ``"first"``, ``"last"`` or ``"all"``. For rows, for which matches are
-        not found, missing values are added.
+        are multiple matches, `multiple` determines which to use: ``"first"``,
+        ``"last"`` or ``"all"``. For rows, for which matches are not found,
+        missing values are added.
 
         `by` are column names, by which to look for matching rows, or tuples of
         column names if the correspoding column name differs between `self` and
         `other`.
 
         Rows with missing values in `by` never match. Note that for strings,
-        missing values are empty strings. If you need those to match, use
-        e.g. :meth:`replace_na` before joining.
+        missing values are empty strings. If you need those to match, use e.g.
+        :meth:`replace_na` before joining.
 
         Columns other than `by` found in both `self` and `other` keep their
-        values from `self`. Rename such columns before joining if you need both.
+        values from `self`. Rename such columns before joining if you need
+        both.
 
         >>> listings = di.read_csv("data/listings.csv")
         >>> reviews = di.read_csv("data/listings-reviews.csv")
@@ -1311,10 +1312,10 @@ class DataFrame(dict):
         """
         Return data frame with `function` applied to columns matching `predicate`.
 
-        `predicate` is either a function that receives a column as argument
-        and returns ``True`` or ``False``, a column name or glob pattern, a
-        list of such, or ``None`` to match all columns. :func:`dataiter.of_type`
-        is a shorthand for a `predicate` that checks the data type. `function`
+        `predicate` is either a function that receives a column as argument and
+        returns ``True`` or ``False``, a column name or glob pattern, a list of
+        such, or ``None`` to match all columns. :func:`dataiter.of_type` is a
+        shorthand for a `predicate` that checks the data type. `function`
         receives a column and `args` and `kwargs` as arguments and should
         return the new column.
 
@@ -1627,9 +1628,10 @@ class DataFrame(dict):
         """
         Print data frame to ``sys.stdout``.
 
-        This method does the same as calling Python's builtin ``print`` function,
-        but since it's a method, you can use it at the end of a method chain
-        instead of wrapping a ``print`` call around the whole chain.
+        This method does the same as calling Python's builtin ``print``
+        function, but since it's a method, you can use it at the end of a
+        method chain instead of wrapping a ``print`` call around the whole
+        chain.
 
         >>> di.read_csv("data/listings.csv").print()
         """
@@ -1692,9 +1694,9 @@ class DataFrame(dict):
         """
         Return data frame with rows from `others` added.
 
-        Float columns with only missing values, such as :meth:`read_csv`
-        gives for blank columns, are treated like missing columns, i.e.
-        they take the data type of the column in other data frames.
+        Float columns with only missing values, such as :meth:`read_csv` gives
+        for blank columns, are treated like missing columns, i.e. they take the
+        data type of the column in other data frames.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.rbind(data)
@@ -1749,22 +1751,22 @@ class DataFrame(dict):
         `quote` is the character used to quote values, ``None`` to disable
         quoting. `skip` is the amount of lines to skip at the start of the
         file, before the header row, e.g. comments or metadata. `header` is
-        whether the first row contains column names. `colnames` is an
-        optional list of column names to use instead of those in the header
-        row or, if there's no header row, instead of the default "a", "b",
-        "c", etc. `na` is an optional string or list of strings to read as
-        missing values, in addition to the defaults: blanks in all columns and
-        common markers such as "NA" and "NULL" in non-string columns.
-        `select` is an optional column or glob pattern, or a list of such, to
-        limit to, as in :meth:`.DataFrame.select`, and `dtypes` an optional
-        dict mapping column names to NumPy datatypes, both using `colnames`
-        if given. Columns with no values are read as float, use `dtypes` to
-        specify. Date and datetime `dtypes` expect ISO 8601 text, for other
-        formats, read as string and use :func:`.dt.from_string`. Timestamps
-        with UTC offsets, e.g. "2025-01-01T12:00:00+02:00", are converted to
-        UTC. Boolean `dtypes` expect "true" and "false", in lower, title or
-        upper case, or "1" and "0", for other values, read as string and
-        compare, e.g. ``data.x == "t"``.
+        whether the first row contains column names. `colnames` is an optional
+        list of column names to use instead of those in the header row or, if
+        there's no header row, instead of the default "a", "b", "c", etc. `na`
+        is an optional string or list of strings to read as missing values, in
+        addition to the defaults: blanks in all columns and common markers such
+        as "NA" and "NULL" in non-string columns. `select` is an optional
+        column or glob pattern, or a list of such, to limit to, as in
+        :meth:`.DataFrame.select`, and `dtypes` an optional dict mapping column
+        names to NumPy datatypes, both using `colnames` if given. Columns with
+        no values are read as float, use `dtypes` to specify. Date and datetime
+        `dtypes` expect ISO 8601 text, for other formats, read as string and
+        use :func:`.dt.from_string`. Timestamps with UTC offsets, e.g.
+        "2025-01-01T12:00:00+02:00", are converted to UTC. Boolean `dtypes`
+        expect "true" and "false", in lower, title or upper case, or "1" and
+        "0", for other values, read as string and compare, e.g. ``data.x ==
+        "t"``.
         """
         na = [na] if isinstance(na, str) else list(na)
         if Path(path).is_dir():
@@ -1917,9 +1919,9 @@ class DataFrame(dict):
         del table
         for name, column in list(columns.items()):
             if pa.types.is_timestamp(column.type) and column.type.tz is not None:
-                # DuckDB labels these with its TimeZone setting, by default
-                # the system time zone, which from_arrow would convert to.
-                # Values are UTC, relabeling doesn't change them.
+                # DuckDB labels these with its TimeZone setting, by default the
+                # system time zone, which from_arrow would convert to. Values
+                # are UTC, relabeling doesn't change them.
                 columns[name] = column.cast(pa.timestamp(column.type.unit, "UTC"))
         return cls._from_arrow_columns(columns)
 
@@ -1981,11 +1983,11 @@ class DataFrame(dict):
         Partitions in directory names, e.g. ``date=2024-01-01``, are read as
         columns of integers, dates or strings. `select` is an optional column
         or glob pattern, or a list of such, to limit to, as in
-        :meth:`.DataFrame.select`.
-        `dtypes` is an optional dict mapping column names to NumPy datatypes.
-        `timezone` determines how to handle timestamps with a timezone, which
-        NumPy datetimes can't hold: ``"keep"`` to keep them in the timezone
-        they're stored in, ``"utc"`` to convert them to UTC.
+        :meth:`.DataFrame.select`. `dtypes` is an optional dict mapping column
+        names to NumPy datatypes. `timezone` determines how to handle
+        timestamps with a timezone, which NumPy datetimes can't hold:
+        ``"keep"`` to keep them in the timezone they're stored in, ``"utc"`` to
+        convert them to UTC.
         """
         paths = cls._expand_paths(path)
         # Arrow reads partitions from the full path of files, but for a directory
@@ -2027,8 +2029,8 @@ class DataFrame(dict):
 
         The last data frame can have fewer rows. Use this to process data too
         large to fit in memory, e.g. by reducing each chunk and combining the
-        result with that of previous chunks. A sensible `chunk_nrow` is
-        usually around 1–10M depending on your data and system. Unlike
+        result with that of previous chunks. A sensible `chunk_nrow` is usually
+        around 1–10M depending on your data and system. Unlike
         :meth:`read_parquet`, `path` must be a single file; to process multiple
         files, loop over them. See :meth:`read_parquet` for an explanation of
         the other arguments.
@@ -2086,9 +2088,9 @@ class DataFrame(dict):
         """
         Return data frame with columns renamed.
 
-        `function` is an optional function to apply to all column names,
-        e.g. ``str.lower``. `to_from_pairs` are applied after `function`,
-        referring to columns by their new names.
+        `function` is an optional function to apply to all column names, e.g.
+        ``str.lower``. `to_from_pairs` are applied after `function`, referring
+        to columns by their new names.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.rename(listing_id="id")
@@ -2156,11 +2158,11 @@ class DataFrame(dict):
         """
         Return data frame, keeping only `colnames`.
 
-        `colnames` can include glob patterns, e.g. ``"price_*"``, and
-        functions that receive a column as argument and return ``True`` or
-        ``False``, e.g. :func:`dataiter.of_type`, both of which give matching
-        columns in data frame order. Columns are included only once, which
-        allows reordering, e.g. ``select("id", "*")`` moves "id" first.
+        `colnames` can include glob patterns, e.g. ``"price_*"``, and functions
+        that receive a column as argument and return ``True`` or ``False``,
+        e.g. :func:`dataiter.of_type`, both of which give matching columns in
+        data frame order. Columns are included only once, which allows
+        reordering, e.g. ``select("id", "*")`` moves "id" first.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.select("id", "hood", "zipcode")
@@ -2180,8 +2182,8 @@ class DataFrame(dict):
         `other`.
 
         Rows with missing values in `by` never match. Note that for strings,
-        missing values are empty strings. If you need those to match, use
-        e.g. :meth:`replace_na` before joining.
+        missing values are empty strings. If you need those to match, use e.g.
+        :meth:`replace_na` before joining.
 
         >>> # All listings that have reviews
         >>> listings = di.read_csv("data/listings.csv")
@@ -2514,9 +2516,9 @@ class DataFrame(dict):
         """
         Return data frame, dropping `colnames`.
 
-        `colnames` can include glob patterns, e.g. ``"price_*"``, and
-        functions that receive a column as argument and return ``True`` or
-        ``False``, e.g. :func:`dataiter.of_type`.
+        `colnames` can include glob patterns, e.g. ``"price_*"``, and functions
+        that receive a column as argument and return ``True`` or ``False``,
+        e.g. :func:`dataiter.of_type`.
 
         >>> data = di.read_csv("data/listings.csv")
         >>> data.unselect("guests", "sqft", "price")
@@ -2551,8 +2553,8 @@ class DataFrame(dict):
         Write data frame to CSV file `path`.
 
         Will automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip.
         """
         data = self.copy()
         for colname, column in data.items():
@@ -2591,9 +2593,9 @@ class DataFrame(dict):
         Write data frame to JSON file `path`.
 
         Will automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
-        `kwargs` are passed to ``json.JSONEncoder``.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip. `kwargs`
+        are passed to ``json.JSONEncoder``.
         """
         return self._to_list_of_plain_dicts().write_json(path, encoding=encoding, **kwargs)
 
@@ -2603,9 +2605,9 @@ class DataFrame(dict):
 
         JSON Lines, also known as NDJSON, has one object per line. Will
         automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
-        `kwargs` are passed to ``json.JSONEncoder``.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip. `kwargs`
+        are passed to ``json.JSONEncoder``.
         """
         return self._to_list_of_plain_dicts().write_jsonl(path, encoding=encoding, **kwargs)
 
@@ -2647,8 +2649,8 @@ class DataFrame(dict):
         Write data frame to Pickle file `path`.
 
         Will automatically compress if `path` ends in ``.bz2|.gz|.xz|.zst``.
-        Zstandard (``.zst``, requires Python 3.14) is recommended as it's
-        much faster than the others with a compression ratio close to gzip.
+        Zstandard (``.zst``, requires Python 3.14) is recommended as it's much
+        faster than the others with a compression ratio close to gzip.
 
         String columns are pickled, which is slow for large data. Parquet is
         also lossless for common data types and much faster with string data,
@@ -2661,11 +2663,11 @@ class DataFrame(dict):
 
 class LazyDataFrame(DataFrame):
 
-    # Data frame of rows of a source data frame, with columns taken from
-    # the source only upon first access, so that functions given to grouped
-    # operations pay only for the columns they use. Columns not yet taken
-    # are None in the underlying dict, which keeps keys complete.
-    # Instantiate via LazyDataFrame.from_rows.
+    # Data frame of rows of a source data frame, with columns taken from the
+    # source only upon first access, so that functions given to grouped
+    # operations pay only for the columns they use. Columns not yet taken are
+    # None in the underlying dict, which keeps keys complete. Instantiate via
+    # LazyDataFrame.from_rows.
 
     ATTRIBUTES = DataFrame.ATTRIBUTES + ["_nrow", "_rows", "_source"]
 
@@ -2678,9 +2680,9 @@ class LazyDataFrame(DataFrame):
         return column
 
     def __iter__(self):
-        # Overriding makes CPython's dict(self), {**self}, dict.update(x, self),
-        # dict.copy(self) etc. go via keys and __getitem__ instead of reading
-        # the underlying values directly.
+        # Overriding makes CPython's dict(self), {**self}, dict.update(x,
+        # self), dict.copy(self) etc. go via keys and __getitem__ instead of
+        # reading the underlying values directly.
         return super().__iter__()
 
     @classmethod
@@ -2739,12 +2741,12 @@ class LazyDataFrame(DataFrame):
 
     def _map(self, key, function):
         # Return function applied to column key, in rows of self, computed
-        # without materializing the column: function receives the source
-        # column in source order and its result, one element per row, is
-        # then taken in rows of self. This pays off when the result is
-        # cheaper to reorder than the column, e.g. integer codes of strings.
-        # Use only with functions whose result doesn't depend on row order,
-        # or only in ways the caller ignores, e.g. labels of value codes.
+        # without materializing the column: function receives the source column
+        # in source order and its result, one element per row, is then taken in
+        # rows of self. This pays off when the result is cheaper to reorder
+        # than the column, e.g. integer codes of strings. Use only with
+        # functions whose result doesn't depend on row order, or only in ways
+        # the caller ignores, e.g. labels of value codes.
         column = dict.__getitem__(self, key)
         if column is not None or isinstance(self._source, LazyDataFrame):
             return function(self[key])
