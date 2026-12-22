@@ -1837,23 +1837,21 @@ class DataFrame(dict):
                 raise error from None
 
         def extract_columns(table):
-            for name in table.column_names:
+            columns = dict(zip(table.column_names, table.columns))
+            for name, column in list(columns.items()):
                 # Non-ISO dates, e.g. YYYYMMDD, are parsed as numbers,
                 # which NumPy would cast to datetimes as offsets from epoch.
                 if (name in dtypes and
                     Vector.fast([], dtypes[name]).is_datetime() and
-                    (pa.types.is_integer(table[name].type) or pa.types.is_floating(table[name].type))):
+                    (pa.types.is_integer(column.type) or pa.types.is_floating(column.type))):
                     raise ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}, expected ISO 8601 text, "
                                      "read as string and use dt.from_string with a format, e.g. '%Y%m%d'")
-            columns = dict(zip(table.column_names, table.columns))
-            if na:
-                for name, column in list(columns.items()):
-                    if pa.types.is_string(column.type):
-                        # pyarrow's strings_can_be_null would apply also the default
-                        # null_values to strings, so handle our na values separately.
-                        missing = pc.is_in(column, pa.array(na, column.type))
-                        if pc.any(missing).as_py():
-                            columns[name] = pc.if_else(missing, pa.scalar(None, column.type), column)
+                if na and pa.types.is_string(column.type):
+                    # pyarrow's strings_can_be_null would apply also the default
+                    # null_values to strings, so handle our na values separately.
+                    missing = pc.is_in(column, pa.array(na, column.type))
+                    if pc.any(missing).as_py():
+                        columns[name] = pc.if_else(missing, pa.scalar(None, column.type), column)
             return columns
 
         # Combine files in Arrow to convert to NumPy only once,
