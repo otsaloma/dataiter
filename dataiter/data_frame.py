@@ -646,6 +646,25 @@ class DataFrame(dict):
             chunks = [chunk.to_numpy() for chunk in column.chunks]
             return np.concatenate(chunks, out=np.empty(len(column), dtype), casting="unsafe") if chunks else np.empty(0, dtype)
 
+        def intervals_from_arrow(column):
+            # NumPy has no interval type and Arrow can't cast intervals to
+            # anything, use timedelta instead of an object column of Pandas
+            # DateOffset, counting a month as 30 days, as DuckDB does.
+            values = (np.iinfo(np.int64).min if x is None else
+                      (x.months * 30 + x.days) * 86_400_000_000 + x.nanoseconds // 1000
+                      for x in column.to_pylist())
+            return np.fromiter(values, np.int64, len(column)).view("timedelta64[us]").view(DataFrameColumn)
+
+        def times_to_strings(column):
+            digits = {"s": 0, "ms": 3, "us": 6, "ns": 9}[column.type.unit]
+            column = column.cast(pa.string())
+            # Drop fractional seconds if all are zero. Keep seconds
+            # always, so that the format doesn't depend on the data.
+            suffix = "." + "0" * digits
+            if digits > 0 and pc.all(pc.ends_with(column, suffix)).as_py():
+                column = pc.utf8_slice_codeunits(column, 0, -len(suffix))
+            return column
+
         def blank_to_null(column):
             blank = pc.equal(column, "")
             return pc.if_else(blank, pa.scalar(None, column.type), column) if pc.any(blank).as_py() else column
@@ -661,13 +680,7 @@ class DataFrame(dict):
             if pa.types.is_time(column.type):
                 # NumPy has no time of day type, use strings instead
                 # of an object column of datetime.time.
-                digits = {"s": 0, "ms": 3, "us": 6, "ns": 9}[column.type.unit]
-                column = column.cast(pa.string())
-                # Drop fractional seconds if all are zero. Keep seconds
-                # always, so that the format doesn't depend on the data.
-                suffix = "." + "0" * digits
-                if digits > 0 and pc.all(pc.ends_with(column, suffix)).as_py():
-                    column = pc.utf8_slice_codeunits(column, 0, -len(suffix))
+                column = times_to_strings(column)
             if (req_dtype is None and
                 (pa.types.is_null(column.type) or
                  pa.types.is_decimal(column.type))):
@@ -693,14 +706,7 @@ class DataFrame(dict):
                 column = column.to_pylist()
                 return DataFrameColumn.fast(np.fromiter(column, object, len(column)), object)
             if req_dtype is None and column.type == pa.month_day_nano_interval():
-                # NumPy has no interval type and Arrow can't cast intervals to
-                # anything, use timedelta instead of an object column of Pandas
-                # DateOffset, counting a month as 30 days, as DuckDB does.
-                values = (np.iinfo(np.int64).min if x is None else
-                          (x.months * 30 + x.days) * 86_400_000_000 + x.nanoseconds // 1000
-                          for x in column.to_pylist())
-                column = np.fromiter(values, np.int64, len(column)).view("timedelta64[us]")
-                return DataFrameColumn.fast(column, column.dtype)
+                return intervals_from_arrow(column)
             if is_string and (req_dtype is None or Vector.fast([], req_dtype).is_string()):
                 # Pass in a list popped by the worker so the future doesn't
                 # hold the Arrow column alive while NumPy allocates strings.
