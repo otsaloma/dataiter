@@ -45,7 +45,10 @@ Besides reading and writing files, PyArrow can be used under the hood in
 implementations of operations and in reusable helper functions, e.g. for
 fast hashing or sorting. It must never show in any API, public or
 undocumented, such as `util`: function arguments and return values are
-always Dataiter or NumPy data structures, never PyArrow ones.
+always Dataiter or NumPy data structures, never PyArrow ones. The one
+exception is the internal `arrow` module, which holds conversions from
+PyArrow to NumPy. Reading and writing files belongs in the `DataFrame`
+methods, not there.
 
 ## Validation, Testing
 

@@ -24,6 +24,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
 
+from dataiter import arrow
 from dataiter import deco
 from dataiter import util
 from dataiter import Vector
@@ -111,7 +112,7 @@ def replace(string, old, new, *args, **kwargs):
         return np.strings.replace(string, old, new, *args, **kwargs).view(Vector)
     # np.strings.replace is slow, Arrow is not, even with converting back.
     y = _arrow_substring(pc.replace_substring, string, old, new)
-    return util.strings_from_arrow(y).view(Vector)
+    return arrow.strings_from_arrow(y).view(Vector)
 
 def rpartition(string, sep):
     return _partition(np.strings.rpartition, string, sep)
@@ -127,7 +128,7 @@ def slice(string, *args):
     y = pc.utf8_slice_codeunits(pa.array(string), start or 0, stop)
     if isinstance(y, pa.Array):
         y = pa.chunked_array([y])
-    return util.strings_from_arrow(y).view(Vector)
+    return arrow.strings_from_arrow(y).view(Vector)
 
 @deco.release_arrow_memory
 def startswith(string, prefix, *args, **kwargs):

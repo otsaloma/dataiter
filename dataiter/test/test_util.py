@@ -24,7 +24,6 @@ import datetime
 import gc
 import math
 import numpy as np
-import pyarrow as pa
 import pytest
 import sys
 
@@ -233,18 +232,6 @@ class TestUtil:
                   rng.normal(size=unique)[rng.integers(0, unique, 100_000)],
                   np.datetime64("2026-01-01", "us") + rng.integers(0, 10**12, unique)[rng.integers(0, unique, 100_000)]]:
             assert np.array_equal(util.sorted_codes(x), np.unique(x, return_inverse=True)[1])
-
-    def test_strings_from_arrow(self):
-        low = pa.chunked_array([pa.array(["a", "b", None] * 20_000), pa.array([], pa.string()), pa.array(["c", "a", None] * 20_000)])
-        out = util.strings_from_arrow(low)
-        na = dtypes.string.na_object
-        assert len(out) == 120_000
-        assert out[:6].tolist() == ["a", "b", na, "a", "b", na]
-        assert out[60_000:60_003].tolist() == ["c", "a", na]
-        high = pa.chunked_array([pa.array([f"id_{i}" for i in range(60_000) for _ in range(2)])])
-        out = util.strings_from_arrow(high)
-        assert len(out) == 120_000
-        assert out[:4].tolist() == ["id_0", "id_0", "id_1", "id_1"]
 
     def test_strings_from_unicode(self):
         rng = np.random.default_rng(1)

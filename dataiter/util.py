@@ -36,7 +36,6 @@ import math
 import numpy as np
 import os
 import pyarrow as pa
-import pyarrow.compute as pc
 import shutil
 import string
 import sys
@@ -456,64 +455,6 @@ def sorted_codes(x):
     rank = np.empty(len(unique), np.int64)
     rank[argsort(unique)] = np.arange(len(unique))
     return rank[codes]
-
-def strings_from_arrow(column):
-    # Return a StringDType array from pyarrow.ChunkedArray column of strings,
-    # plain or dictionary-encoded. Conversion to StringDType goes via Python
-    # objects, which is slow and holds the GIL. For large data, if values
-    # repeat, hash in Arrow, which releases the GIL, and convert only unique
-    # values. Judge by a sample of evenly spaced blocks, as is_repetitive does.
-    # For small data, threads and hashing don't pay off.
-    na_object = dataiter.dtypes.string.na_object
-
-    def take(dictionary, indices):
-        # Point nulls to an appended missing value instead of
-        # filling them first, which would copy all strings.
-        unique = dictionary.to_numpy(zero_copy_only=False).astype(dataiter.dtypes.string)
-        unique = np.append(unique, na_object)
-        return np.take(unique, indices.fill_null(len(unique) - 1).to_numpy())
-
-    if pa.types.is_dictionary(column.type):
-        # Already encoded, e.g. Parquet written from Pandas categoricals.
-        # Indices can be as small as int8, cast to fit the appended index.
-        column = column.unify_dictionaries()
-        dictionary = column.chunk(0).dictionary if column.num_chunks else pa.array([], column.type.value_type)
-        indices = pa.chunked_array([x.indices for x in column.chunks], column.type.index_type)
-        return take(dictionary, indices.cast(pa.int32()) if indices.type.bit_width < 32 else indices)
-    if len(column) >= 50_000:
-        sample = column
-        if len(column) > 100_000:
-            # Take concatenates all chunks first, which overflows 32-bit string
-            # offsets for over 2 GiB of data. Slicing doesn't copy or concatenate.
-            starts = np.linspace(0, len(column) - 100, 1000, dtype=int)
-            sample = pa.chunked_array([chunk for start in starts for chunk in column.slice(start, 100).chunks])
-        if pc.count_distinct(sample).as_py() < 0.5 * len(sample):
-            encoded = pc.dictionary_encode(column).combine_chunks()
-            if column.nbytes > 100_000_000:
-                # Free the Arrow strings before NumPy allocates the output.
-                column = sample = None
-                pa.default_memory_pool().release_unused()
-            return take(encoded.dictionary, encoded.indices)
-    # Convert in slices, as Python objects of all at once would take several
-    # times the memory of the result. Small slices keep memory low also for
-    # long strings, e.g. text, and are faster too. Pop chunks as converted to
-    # free their memory along the way.
-    strings = np.empty(len(column), dataiter.dtypes.string)
-    chunks, pos, freed = column.chunks, 0, 0
-    del column
-    while chunks:
-        chunk = chunks.pop(0)
-        freed += chunk.nbytes
-        for start in range(0, len(chunk), 20_000):
-            piece = chunk.slice(start, 20_000).fill_null(na_object)
-            strings[pos:pos + len(piece)] = piece.to_numpy(zero_copy_only=False)
-            pos += len(piece)
-        if freed > 100_000_000:
-            # Without nulls, fill_null returns the slice, sharing the chunk.
-            chunk = piece = None
-            pa.default_memory_pool().release_unused()
-            freed = 0
-    return strings
 
 def strings_from_unicode(x):
     # Return a StringDType array from fixed-width Unicode array x. Conversion
