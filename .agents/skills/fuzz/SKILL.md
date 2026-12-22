@@ -239,6 +239,7 @@ tabular data and the `DataFrame` class.
 - Stanford Open Policing traffic stops
 - Statistics Canada labour force, wages, CPI and population tables and cube metadata
 - StatsBomb open data
+- Steam game recommendations, games, games metadata and users
 - Tatoeba sentences, links, tags, audio and user reviews
 - TPC-H
 - Tranco top-1M domain ranking
@@ -275,6 +276,7 @@ tabular data and the `DataFrame` class.
 - World Bank country population
 - World Bank World Development Indicators, countries and series
 - Yandex Yambda music events, likes and artist and album mappings
+- YOOCHOOSE (RecSys Challenge 2015) clicks and buys
 
 When done, add the datasets you used to the above list in this file
 (`.agents/skills/fuzz/SKILL.md`).
