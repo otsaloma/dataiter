@@ -287,7 +287,9 @@ def gc_paused():
             gc.enable()
 
 def generate_colnames(n):
-    return list(itertools.islice(yield_colnames(), n))
+    # Like Excel: a, b, c, ..., aa, bb, cc, ...
+    letters = string.ascii_lowercase
+    return [letters[i % 26] * (i // 26 + 1) for i in range(n)]
 
 @functools.cache
 def get_executor():
@@ -630,9 +632,3 @@ def xopen(path, mode="r", **kwargs):
             raise ModuleNotFoundError("Zstandard compression requires Python 3.14 or later") from None
         return zstd.open(path, mode, **kwargs)
     return open(path, mode, **kwargs)
-
-def yield_colnames():
-    # Like Excel: a, b, c, ..., aa, bb, cc, ...
-    for batch in range(1, 1000):
-        for letter in string.ascii_lowercase:
-            yield letter * batch

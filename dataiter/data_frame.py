@@ -1809,17 +1809,15 @@ class DataFrame(dict):
 
         def read_colnames(path):
             # Parse only the first block.
-            names = parse(csv.open_csv, path).schema.names
-            return names if header or colnames else util.generate_colnames(len(names))
+            return parse(csv.open_csv, path).schema.names
 
+        if not header and not colnames:
+            # Use our generated names instead of Arrow's f0, f1, ...
+            colnames = util.generate_colnames(len(read_colnames(paths[0])))
+            read_options.column_names = colnames
+            read_options.autogenerate_column_names = False
         if select:
             select = util.glob_all(select, colnames or read_colnames(paths[0]))
-        if not header and not colnames and (select or column_types):
-            # Translate our generated column names to pyarrow's f0, f1, ...
-            names = list(util.yield_colnames())
-            to_arrow = {x: f"f{names.index(x)}" for x in [*select, *column_types] if x in names}
-            select = [to_arrow.get(x, x) for x in select]
-            column_types = {to_arrow.get(k, k): v for k, v in column_types.items()}
         convert_options = csv.ConvertOptions(include_columns=select,
                                              column_types=column_types,
                                              null_values=csv.ConvertOptions().null_values + na)
@@ -1839,11 +1837,6 @@ class DataFrame(dict):
                 raise error from None
 
         def extract_columns(table):
-            if not header and not colnames:
-                # Translate pyarrow's f0, f1, ... back to our generated column names.
-                indices = [int(x[1:]) for x in table.column_names]
-                names = util.generate_colnames(max(indices, default=-1) + 1)
-                table = table.rename_columns([names[i] for i in indices])
             for name in table.column_names:
                 # Non-ISO dates, e.g. YYYYMMDD, are parsed as numbers,
                 # which NumPy would cast to datetimes as offsets from epoch.
