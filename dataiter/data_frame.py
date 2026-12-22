@@ -372,7 +372,7 @@ class DataFrame(dict):
                 xs, ys = util.take(xs, z._i_), util.take(ys, z._j_)
                 return np.flatnonzero((xs != ys) & ~(xs.is_na() & ys.is_na()))
             present = util.take(xs, z._i_) if xs is not None else util.take(ys, z._j_)
-            return np.flatnonzero(~present.is_na())
+            return np.flatnonzero(present.is_not_na())
 
         futures = {x: util.submit(find, self.get(x), other.get(x)) for x in colnames}
         rows, columns, xvalues, yvalues = [], [], [], []

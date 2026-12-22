@@ -841,7 +841,7 @@ class TestDataFrame:
         data = orig.full_join(holidays, "date")
         assert data.nrow == 930
         assert data.ncol == 4
-        assert sum(~data.holiday.is_na()) == 60
+        assert sum(data.holiday.is_not_na()) == 60
         assert sum(data.downloads.is_na()) == 25
         assert np.nansum(data.downloads) == 541335745
 
@@ -919,7 +919,7 @@ class TestDataFrame:
         data = orig.left_join(holidays, "date")
         assert data.nrow == orig.nrow
         assert data.ncol == orig.ncol + 1
-        assert np.sum(~data.holiday.is_na()) == 35
+        assert np.sum(data.holiday.is_not_na()) == 35
         assert np.sum(data.downloads) == 541335745
 
     def test_left_join_all_found(self):
@@ -959,7 +959,7 @@ class TestDataFrame:
         data = orig.left_join(holidays, ("date", "holiday_date"))
         assert data.nrow == orig.nrow
         assert data.ncol == orig.ncol + 1
-        assert np.sum(~data.holiday.is_na()) == 35
+        assert np.sum(data.holiday.is_not_na()) == 35
         assert np.sum(data.downloads) == 541335745
 
     def test_left_join_by_columns(self):

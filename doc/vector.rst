@@ -28,6 +28,7 @@ dataiter.Vector
 :meth:`~dataiter.Vector.is_in`
 :meth:`~dataiter.Vector.is_integer`
 :meth:`~dataiter.Vector.is_na`
+:meth:`~dataiter.Vector.is_not_na`
 :meth:`~dataiter.Vector.is_number`
 :meth:`~dataiter.Vector.is_object`
 :meth:`~dataiter.Vector.is_string`

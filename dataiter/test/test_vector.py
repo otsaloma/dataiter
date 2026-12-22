@@ -642,6 +642,10 @@ class TestVector:
         a = Vector([DATETIME, DATETIME, NaT]) - Vector([DATETIME])
         assert a.is_na().tolist() == [False, False, True]
 
+    def test_is_not_na(self):
+        a = Vector([1, 2, None])
+        assert a.is_not_na().tolist() == [True, True, False]
+
     def test_is_number(self):
         assert not Vector([b"1"]).is_number()
         assert not Vector([True]).is_number()

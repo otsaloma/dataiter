@@ -530,7 +530,7 @@ class Vector(np.ndarray):
         >>> vector = di.Vector([1, 2, 3, None])
         >>> vector.drop_na()
         """
-        return self[~self.is_na()]
+        return self[self.is_not_na()]
 
     @property
     def dt(self) -> DtProxy:
@@ -719,6 +719,16 @@ class Vector(np.ndarray):
             return np.zeros(len(self), bool).view(self.__class__)
         # Can't use np.isin here since elements can be arrays.
         return self.fast([x is None for x in self], bool)
+
+    def is_not_na(self):
+        """
+        Return a boolean vector indicating non-missing data elements.
+
+        >>> vector = di.Vector([1, 2, 3, None])
+        >>> vector
+        >>> vector.is_not_na()
+        """
+        return ~self.is_na()
 
     def is_number(self):
         """
@@ -1278,7 +1288,7 @@ class Vector(np.ndarray):
             units = ["s", "ms", "us", "ns"]
             unit = np.datetime_data(self.dtype)[0]
             if unit in units:
-                values = self[~self.is_na()]
+                values = self[self.is_not_na()]
                 unit = next(x for x in units if np.all(values.astype(f"datetime64[{x}]") == values))
                 strings = np.datetime_as_string(self, unit=unit).tolist()
             else:

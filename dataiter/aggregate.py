@@ -275,7 +275,7 @@ def handle_na_groups(x, starts, drop_na):
     # Return x and starts of its groups, dropping missing values if drop_na.
     # Groups can be left empty, i.e. their start is the next group's start.
     if not drop_na: return x, starts
-    valid = ~x.is_na()
+    valid = x.is_not_na()
     if valid.all(): return x, starts
     nvalid_before = np.cumsum(valid) - valid
     return x[valid], nvalid_before[starts]
@@ -338,10 +338,10 @@ def mean(x, *, weights=None, drop_na=True):
         check_kind(x, "mean", "biufmM")
         y = datetime_as_float(x)
         if weights is None:
-            valid = ~y.is_na()
+            valid = y.is_not_na()
             num, den = y, np.broadcast_to(1.0, len(y))
         else:
-            valid = ~(y.is_na() | weights.is_na())
+            valid = y.is_not_na() & weights.is_not_na()
             num, den = np.multiply(y, weights, dtype=float), weights
         if drop_na and not valid.all():
             nvalid_before = np.cumsum(valid) - valid

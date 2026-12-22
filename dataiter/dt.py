@@ -279,7 +279,7 @@ def from_string(x, format, *, errors="strict"):
             # Raise strptime's error for the first invalid value.
             datetime.datetime.strptime(unique[np.isnat(parsed)][0], format)
         out[todo] = parsed[codes]
-    valid = ~out.is_na()
+    valid = out.is_not_na()
     if valid.any() and (out[valid] == out[valid].as_date()).all():
         out = out.as_date()
     return out

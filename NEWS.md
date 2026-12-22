@@ -9,6 +9,7 @@
 - `median`, `mode`, `quantile`: Add `weights` argument
 - `rank`, `Vector.rank`: Add method "average" (float)
 - `set_random_seed`: New function
+- `Vector.is_not_na`: New method, the inverse of `is_na`
 - Better error messages for parsing errors when reading files
 - Return memory to the OS when data frames read are freed
 - Skip a UTF-8 byte order mark when reading files
