@@ -1792,14 +1792,15 @@ class DataFrame(dict):
                                        skip_rows_after_names=int(header and bool(colnames)))
 
         parse_options = csv.ParseOptions(delimiter=sep, quote_char=quote or False, newlines_in_values=True)
+
+        def read_colnames(path, read_options):
+            # Parse only the first block.
+            with util.xopen(path, "rb") as f:
+                names = csv.open_csv(f, read_options=read_options, parse_options=parse_options).schema.names
+            return names if header or colnames else util.generate_colnames(len(names))
+
         if select:
-            names = colnames
-            if not names:
-                # Get column names to match select against by parsing only the first block.
-                with util.xopen(paths[0], "rb") as f:
-                    names = csv.open_csv(f, read_options=read_options, parse_options=parse_options).schema.names
-                names = names if header else util.generate_colnames(len(names))
-            select = util.glob_all(select, names)
+            select = util.glob_all(select, colnames or read_colnames(paths[0], read_options))
         if not header and not colnames and (select or column_types):
             # Translate our generated column names to pyarrow's f0, f1, ...
             names = list(util.yield_colnames())
@@ -1831,10 +1832,7 @@ class DataFrame(dict):
                     (match := re.match(r"In CSV column #(\d+): CSV conversion error to \w+: (.*)", str(error)))):
                     # Arrow names columns of column_types it fails to parse by
                     # their index in the file, regardless of include_columns.
-                    with util.xopen(path, "rb") as f:
-                        names = csv.open_csv(f, read_options=read_options, parse_options=parse_options).schema.names
-                    names = names if header or colnames else util.generate_colnames(len(names))
-                    name = names[int(match[1])]
+                    name = read_colnames(path, read_options)[int(match[1])]
                     error = ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}: {match[2]}")
                 if len(paths) > 1:
                     error.add_note(f"File: {path}")
@@ -1857,7 +1855,7 @@ class DataFrame(dict):
             columns = dict(zip(table.column_names, table.columns))
             if na:
                 for name, column in list(columns.items()):
-                    if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
+                    if pa.types.is_string(column.type):
                         # pyarrow's strings_can_be_null would apply also the default
                         # null_values to strings, so handle our na values separately.
                         missing = pc.is_in(column, pa.array(na, column.type))
