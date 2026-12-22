@@ -627,13 +627,12 @@ class DataFrame(dict):
             # Parquet readers before NumPy allocates the output columns.
             pa.default_memory_pool().release_unused()
 
-        def numbers_from_arrow(column):
+        def numbers_from_arrow(column, dtype):
             # to_numpy would concatenate chunks into memory allocated by Arrow,
             # which Arrow's pool keeps for reuse after the data frame is freed.
             # Concatenate zero-copy views of chunks with NumPy instead. Avoid
             # non-zero-copy conversions of chunks, which release and wait for
             # the GIL each, slow while strings are converted in parallel.
-            dtype = column.slice(0, 0).to_numpy().dtype
             if dtype.kind in "iu" and column.null_count > 0:
                 dtype = np.dtype(float)
             if pa.types.is_boolean(column.type):
@@ -744,35 +743,31 @@ class DataFrame(dict):
                         return parse_strings_numpy(column, req_dtype)
                     column = parsed
             na = column.is_null(nan_is_null=True).to_numpy()
-            if is_binary and req_dtype is None:
-                # Vector.fast assumes object if any element is missing i.e. None.
-                column = column.fill_null(b"")
-            if column.slice(0, 0).to_numpy().dtype.kind in "biufmM":
-                column = numbers_from_arrow(column)
+            np_dtype = column.slice(0, 0).to_numpy().dtype
+            if np_dtype.kind in "biufmM":
+                column = numbers_from_arrow(column, np_dtype).view(DataFrameColumn)
+                if ((req_dtype is None or req_dtype in
+                     [np.dtype("datetime64"), np.dtype("timedelta64")]) and
+                    column.dtype.kind in "mM" and
+                    np.datetime_data(column.dtype)[0] == "ns"):
+                    # Python's datetime and timedelta don't support nanoseconds,
+                    # breaking conversions to object, e.g. in dt and tolist.
+                    # Keep nanoseconds only if explicitly requested.
+                    column = column.astype(column.dtype.name.replace("ns", "us"))
+                if req_dtype is not None and req_dtype != column.dtype:
+                    with np.errstate(invalid="ignore"):
+                        # Casting NaN to int warns, but missing values are set below.
+                        column = DataFrameColumn.fast(column, req_dtype)
             else:
+                if is_binary and req_dtype is None:
+                    # Vector.fast assumes object if any element is missing i.e. None.
+                    column = column.fill_null(b"")
                 column = column.to_numpy()
-            if ((req_dtype is None or req_dtype in
-                 [np.dtype("datetime64"), np.dtype("timedelta64")]) and
-                column.dtype.kind in "mM" and
-                np.datetime_data(column.dtype)[0] == "ns"):
-                # Python's datetime and timedelta don't support nanoseconds,
-                # breaking conversions to object, e.g. in dt and tolist.
-                # Keep nanoseconds only if explicitly requested.
-                column = column.astype(column.dtype.name.replace("ns", "us"))
-            if (np.issubdtype(column.dtype, np.object_) and
-                (req_dtype is None or req_dtype != np.dtype(object))):
-                # Likely to be strings, but not necessarily.
-                # Force type-guessing in Vector.fast.
-                column = column.tolist()
-            if (isinstance(column, np.ndarray) and
-                column.dtype.kind in "biufmM" and
-                (req_dtype is None or req_dtype == column.dtype)):
-                # Already a new array, filled above, don't copy again.
-                column = column.view(DataFrameColumn)
-            else:
-                with np.errstate(invalid="ignore"):
-                    # Casting NaN to int warns, but missing values are set below.
-                    column = DataFrameColumn.fast(column, req_dtype)
+                if req_dtype is None or req_dtype != np.dtype(object):
+                    # Likely to be strings, but not necessarily.
+                    # Force type-guessing in Vector.fast.
+                    column = column.tolist()
+                column = DataFrameColumn.fast(column, req_dtype)
             return set_missing(column, na)
 
         freed = 0
