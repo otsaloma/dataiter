@@ -70,6 +70,7 @@ from dataiter.geojson import GeoJSON
 from dataiter.list_of_dicts import ListOfDicts
 from dataiter import dt
 from dataiter import regex
+from dataiter import strings
 
 from dataiter.aggregate import all
 from dataiter.aggregate import any

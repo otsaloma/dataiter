@@ -56,6 +56,13 @@ def dt_method(name):
 def not_implemented(*args, **kwargs):
     raise NotImplementedError
 
+def np_str_method(name):
+    function = getattr(np.strings, name, not_implemented)
+    def method(self, *args, **kwargs):
+        return function(self._vector, *args, **kwargs).view(Vector)
+    method.__name__ = name
+    return method
+
 def of_type(*types):
     """
     Return a function that checks if a vector's data type is one of `types`.
@@ -98,49 +105,12 @@ def re_method(name):
     method.__name__ = name
     return method
 
-def str_arrow_substring(function, vector, *args):
-    # Arrow's substring kernels are single-threaded, run them on slices in
-    # parallel and return a chunked array of the results.
-    array = pa.array(vector)
-    chunks = pa.cpu_count() if len(array) >= 10_000 else 1
-    results = util.map_slices(function, array, chunks, *args)
-    # pa.array can give chunked arrays, which pa.chunked_array doesn't
-    # take as arrays, but iterates element by element, very slow.
-    chunks = [x for y in results for x in (y.chunks if isinstance(y, pa.ChunkedArray) else [y])]
-    return pa.chunked_array(chunks, results[0].type)
-
-def str_is_long(vector):
-    # Return whether strings are long enough on average for Arrow to be faster
-    # than NumPy, whose time grows with length, but which stores up to 15
-    # bytes inline, faster than Arrow including conversions for short ones.
-    if not vector.is_string() or len(vector) < 1000:
-        return False
-    sample = vector[np.linspace(0, len(vector) - 1, 1000, dtype=int)]
-    return np.strings.str_len(sample).mean() >= 16
-
 def str_method(name):
-    function = getattr(np.strings, name, not_implemented)
+    # dataiter.strings imports Vector, look up the function only when called.
     def method(self, *args, **kwargs):
-        return function(self._vector, *args, **kwargs).view(Vector)
+        return getattr(dataiter.strings, name)(self._vector, *args, **kwargs)
     method.__name__ = name
     return method
-
-def str_partition(vector, function, sep):
-    # np.strings.partition has no loop for StringDType
-    # with a str separator, it needs to be StringDType too.
-    sep = np.asarray(sep, vector.dtype)
-    return tuple(x.view(Vector) for x in function(vector, sep))
-
-def str_slice(vector, *args):
-    # np.strings.slice raises for missing values, i.e. empty strings
-    # with our na_object, so slice only the others.
-    na = vector.is_na()
-    if not na.any():
-        return np.strings.slice(vector, *args)
-    out = np.array(vector, copy=True)
-    args = [np.asarray(x)[~na] if np.ndim(x) > 0 else x for x in args]
-    out[~na] = np.strings.slice(out[~na], *args)
-    return out
 
 class DtProxy:
     def __init__(self, vector):
@@ -187,126 +157,53 @@ class StrProxy:
         self._vector = vector
 
     # https://numpy.org/doc/stable/reference/routines.strings.html
-    add = str_method("add")
-    capitalize = str_method("capitalize")
-    center = str_method("center")
-    decode = str_method("decode")
-    encode = str_method("encode")
-    equal = str_method("equal")
-    expandtabs = str_method("expandtabs")
-    find = str_method("find")
-    greater = str_method("greater")
-    greater_equal = str_method("greater_equal")
-    index = str_method("index")
-    isalnum = str_method("isalnum")
-    isalpha = str_method("isalpha")
-    isdecimal = str_method("isdecimal")
-    isdigit = str_method("isdigit")
-    islower = str_method("islower")
-    isnumeric = str_method("isnumeric")
-    isspace = str_method("isspace")
-    istitle = str_method("istitle")
-    isupper = str_method("isupper")
-    less = str_method("less")
-    less_equal = str_method("less_equal")
-    ljust = str_method("ljust")
-    lower = str_method("lower")
-    lstrip = str_method("lstrip")
-    mod = str_method("mod")
-    multiply = str_method("multiply")
-    not_equal = str_method("not_equal")
-    rfind = str_method("rfind")
-    rindex = str_method("rindex")
-    rjust = str_method("rjust")
-    rstrip = str_method("rstrip")
-    strip = str_method("strip")
-    swapcase = str_method("swapcase")
-    title = str_method("title")
-    translate = str_method("translate")
-    upper = str_method("upper")
-    zfill = str_method("zfill")
-
-    @deco.release_arrow_memory
-    def contains(self, x):
-        if not self._vector.is_string() or not isinstance(x, str):
-            return self.find(x) > -1
-        # np.strings.find is slow for long strings, as it counts characters
-        # to return an index. Arrow matches bytes, with the same results,
-        # as missing values are converted to empty strings, not nulls.
-        return (str_arrow_substring(pc.match_substring, self._vector, x)
-                .to_numpy()
-                .view(Vector))
-
-    @deco.release_arrow_memory
-    def count(self, sub, *args, **kwargs):
-        if (not isinstance(sub, str) or
-            # Arrow counts an empty sub per byte, not per character.
-            not sub or args or kwargs or
-            not str_is_long(self._vector)):
-            return np.strings.count(self._vector, sub, *args, **kwargs).view(Vector)
-        # np.strings.count is slow for long strings, Arrow is not.
-        return (str_arrow_substring(pc.count_substring, self._vector, sub)
-                .to_numpy()
-                .astype(np.int64)
-                .view(Vector))
-
-    @deco.release_arrow_memory
-    def endswith(self, suffix, *args, **kwargs):
-        if not self._vector.is_string() or not isinstance(suffix, str) or args or kwargs:
-            return np.strings.endswith(self._vector, suffix, *args, **kwargs).view(Vector)
-        # np.strings.endswith is slow for long strings, Arrow is not.
-        return (pc.ends_with(pa.array(self._vector), suffix)
-                .to_numpy(zero_copy_only=False)
-                .view(Vector))
-
-    def partition(self, sep):
-        return str_partition(self._vector, np.strings.partition, sep)
-
-    def rpartition(self, sep):
-        return str_partition(self._vector, np.strings.rpartition, sep)
-
-    @deco.release_arrow_memory
-    def replace(self, old, new, *args, **kwargs):
-        if (not self._vector.is_string() or
-            not isinstance(old, str) or
-            not isinstance(new, str) or
-            # Arrow hangs for an empty old.
-            not old or args or kwargs):
-            return np.strings.replace(self._vector, old, new, *args, **kwargs).view(Vector)
-        # np.strings.replace is slow, Arrow is not, even with converting back.
-        y = str_arrow_substring(pc.replace_substring, self._vector, old, new)
-        return util.strings_from_arrow(y).view(Vector)
-
-    @deco.release_arrow_memory
-    def slice(self, *args):
-        if (len(args) not in [1, 2] or
-            not all(x is None or isinstance(x, int) for x in args) or
-            not str_is_long(self._vector)):
-            return str_slice(self._vector, *args).view(Vector)
-        # Like Python's slice, a single argument is the stop.
-        start, stop = (None, *args) if len(args) == 1 else args
-        y = pc.utf8_slice_codeunits(pa.array(self._vector), start or 0, stop)
-        if isinstance(y, pa.Array):
-            y = pa.chunked_array([y])
-        return util.strings_from_arrow(y).view(Vector)
-
-    @deco.release_arrow_memory
-    def startswith(self, prefix, *args, **kwargs):
-        if not self._vector.is_string() or not isinstance(prefix, str) or args or kwargs:
-            return np.strings.startswith(self._vector, prefix, *args, **kwargs).view(Vector)
-        # np.strings.startswith is slow for long strings, Arrow is not.
-        return (pc.starts_with(pa.array(self._vector), prefix)
-                .to_numpy(zero_copy_only=False)
-                .view(Vector))
-
-    @deco.release_arrow_memory
-    def str_len(self):
-        if not str_is_long(self._vector):
-            return np.strings.str_len(self._vector).view(Vector)
-        return (pc.utf8_length(pa.array(self._vector))
-                .to_numpy(zero_copy_only=False)
-                .astype(np.int64)
-                .view(Vector))
+    add = np_str_method("add")
+    capitalize = np_str_method("capitalize")
+    center = np_str_method("center")
+    contains = str_method("contains")
+    count = str_method("count")
+    decode = np_str_method("decode")
+    encode = np_str_method("encode")
+    endswith = str_method("endswith")
+    equal = np_str_method("equal")
+    expandtabs = np_str_method("expandtabs")
+    find = np_str_method("find")
+    greater = np_str_method("greater")
+    greater_equal = np_str_method("greater_equal")
+    index = np_str_method("index")
+    isalnum = np_str_method("isalnum")
+    isalpha = np_str_method("isalpha")
+    isdecimal = np_str_method("isdecimal")
+    isdigit = np_str_method("isdigit")
+    islower = np_str_method("islower")
+    isnumeric = np_str_method("isnumeric")
+    isspace = np_str_method("isspace")
+    istitle = np_str_method("istitle")
+    isupper = np_str_method("isupper")
+    less = np_str_method("less")
+    less_equal = np_str_method("less_equal")
+    ljust = np_str_method("ljust")
+    lower = np_str_method("lower")
+    lstrip = np_str_method("lstrip")
+    mod = np_str_method("mod")
+    multiply = np_str_method("multiply")
+    not_equal = np_str_method("not_equal")
+    partition = str_method("partition")
+    replace = str_method("replace")
+    rfind = np_str_method("rfind")
+    rindex = np_str_method("rindex")
+    rjust = np_str_method("rjust")
+    rpartition = str_method("rpartition")
+    rstrip = np_str_method("rstrip")
+    slice = str_method("slice")
+    startswith = str_method("startswith")
+    str_len = str_method("str_len")
+    strip = np_str_method("strip")
+    swapcase = np_str_method("swapcase")
+    title = np_str_method("title")
+    translate = np_str_method("translate")
+    upper = np_str_method("upper")
+    zfill = np_str_method("zfill")
 
 class Vector(np.ndarray):
 
