@@ -1611,6 +1611,12 @@ class TestDataFrame:
         assert data.nrow == 500_001
         assert data.b.str.str_len().max() == 2_000_000
 
+    def test_read_csv_long_row_select(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text(f"a,b\n1,{'x' * 2_000_000}\n", "utf-8")
+        data = DataFrame.read_csv(path, select="a")
+        assert data == DataFrame(a=[1])
+
     def test_read_csv_time(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("time\n16:06\n08:00:00\n", "utf-8")

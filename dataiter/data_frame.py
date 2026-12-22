@@ -1793,14 +1793,27 @@ class DataFrame(dict):
 
         parse_options = csv.ParseOptions(delimiter=sep, quote_char=quote or False, newlines_in_values=True)
 
-        def read_colnames(path, read_options):
+        def parse(function, path, **kwargs):
+            # Rows longer than block_size, by default 1 MB, fail to parse.
+            # Retry with larger blocks, keeping the default, which gives
+            # more parallelism, for normal files.
+            options = copy.copy(read_options)
+            while True:
+                try:
+                    with util.xopen(path, "rb") as f:
+                        return function(f, read_options=options, parse_options=parse_options, **kwargs)
+                except pa.ArrowInvalid as error:
+                    if "straddling object" not in str(error) or options.block_size >= 1024**3:
+                        raise
+                    options.block_size *= 4
+
+        def read_colnames(path):
             # Parse only the first block.
-            with util.xopen(path, "rb") as f:
-                names = csv.open_csv(f, read_options=read_options, parse_options=parse_options).schema.names
+            names = parse(csv.open_csv, path).schema.names
             return names if header or colnames else util.generate_colnames(len(names))
 
         if select:
-            select = util.glob_all(select, colnames or read_colnames(paths[0], read_options))
+            select = util.glob_all(select, colnames or read_colnames(paths[0]))
         if not header and not colnames and (select or column_types):
             # Translate our generated column names to pyarrow's f0, f1, ...
             names = list(util.yield_colnames())
@@ -1811,28 +1824,15 @@ class DataFrame(dict):
                                              column_types=column_types,
                                              null_values=csv.ConvertOptions().null_values + na)
 
-        def read(path, read_options=read_options):
+        def read(path):
             try:
-                with util.xopen(path, "rb") as f:
-                    return csv.read_csv(f,
-                                        read_options=read_options,
-                                        parse_options=parse_options,
-                                        convert_options=convert_options)
+                return parse(csv.read_csv, path, convert_options=convert_options)
             except Exception as error:
-                if (isinstance(error, pa.ArrowInvalid) and
-                    "straddling object" in str(error) and
-                    read_options.block_size < 1024**3):
-                    # Rows longer than block_size, by default 1 MB, fail to parse.
-                    # Retry with larger blocks, keeping the default, which gives
-                    # more parallelism, for normal files.
-                    larger = copy.copy(read_options)
-                    larger.block_size *= 4
-                    return read(path, larger)
                 if (isinstance(error, pa.ArrowInvalid) and
                     (match := re.match(r"In CSV column #(\d+): CSV conversion error to \w+: (.*)", str(error)))):
                     # Arrow names columns of column_types it fails to parse by
                     # their index in the file, regardless of include_columns.
-                    name = read_colnames(path, read_options)[int(match[1])]
+                    name = read_colnames(path)[int(match[1])]
                     error = ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}: {match[2]}")
                 if len(paths) > 1:
                     error.add_note(f"File: {path}")
