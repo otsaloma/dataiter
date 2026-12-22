@@ -436,9 +436,9 @@ class Vector(np.ndarray):
         Return vector converted to date data type.
 
         Strings should be in ISO 8601 format, e.g. "2020-01-01". For other
-        formats, use :func:`.dt.from_string`. Timestamps with UTC offsets,
-        e.g. "2025-01-01T12:00:00+02:00", are converted to UTC before taking
-        the date. `errors` determines how to handle strings that can't be
+        formats, use :func:`.dt.from_string`. Timestamps with UTC offsets, e.g.
+        "2025-01-01T12:00:00+02:00", are converted to UTC before taking the
+        date. `errors` determines how to handle strings that can't be
         converted: ``"strict"`` to raise ``ValueError``, ``"replace"`` to
         replace them with missing values.
 
@@ -453,8 +453,8 @@ class Vector(np.ndarray):
         """
         Return vector converted to datetime data type.
 
-        Strings should be in ISO 8601 format, e.g. "2020-01-01T12:00:00".
-        For other formats, use :func:`.dt.from_string`. Timestamps with UTC
+        Strings should be in ISO 8601 format, e.g. "2020-01-01T12:00:00". For
+        other formats, use :func:`.dt.from_string`. Timestamps with UTC
         offsets, e.g. "2025-01-01T12:00:00+02:00", are converted to UTC.
         `errors` determines how to handle strings that can't be converted:
         ``"strict"`` to raise ``ValueError``, ``"replace"`` to replace them
@@ -462,8 +462,7 @@ class Vector(np.ndarray):
 
         `precision` is the unit of the result, e.g. ``"s"``, ``"ms"`` or
         ``"us"``. Numbers are taken as time since the Unix epoch, 1970-01-01
-        UTC, in units of `precision`, e.g. use ``"ms"`` for Unix
-        milliseconds.
+        UTC, in units of `precision`, e.g. use ``"ms"`` for Unix milliseconds.
 
         >>> vector = di.Vector(["2020-01-01T12:00:00"])
         >>> vector.as_datetime()
@@ -507,8 +506,8 @@ class Vector(np.ndarray):
         """
         Return vector converted to float data type.
 
-        `errors` determines how to handle values that can't be converted,
-        such as non-numeric strings: ``"strict"`` to raise ``ValueError``,
+        `errors` determines how to handle values that can't be converted, such
+        as non-numeric strings: ``"strict"`` to raise ``ValueError``,
         ``"replace"`` to replace them with missing values.
 
         >>> vector = di.Vector([1, 2, 3])
@@ -932,8 +931,8 @@ class Vector(np.ndarray):
 
         Dataiter is built on top of NumPy. NumPy doesn't support a proper
         missing value ("NA"), only data type specific values: ``np.nan`` and
-        ``NaT`` for datetimes and timedeltas. Dataiter recommends the
-        following values be used and internally supports them to an extent.
+        ``NaT`` for datetimes and timedeltas. Dataiter recommends the following
+        values be used and internally supports them to an extent.
 
         ========= ==============================
         bytes     ``b""``
