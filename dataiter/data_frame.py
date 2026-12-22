@@ -2576,17 +2576,14 @@ class DataFrame(dict):
                                                          quoting_style="needed"))
             return buffer.getvalue()
         starts = range(0, max(table.num_rows, 1), chunk_size)
+        # Arrow's WriteOptions doesn't include encoding, it always writes UTF-8.
+        is_utf8 = codecs.lookup(encoding) == codecs.lookup("utf-8")
+        encoder = codecs.getincrementalencoder(encoding)()
         util.makedirs_for_file(path)
         with util.xopen(path, "wb") as f:
             for batch in itertools.batched(starts, pa.cpu_count()):
                 for chunk in util.get_executor().map(write_chunk, batch):
-                    f.write(chunk)
-
-        # XXX: Arrow's WriteOptions doesn't include encoding.
-        # If user requested something else than UTF-8, we need to rewrite!
-        if codecs.lookup(encoding) != codecs.lookup("utf-8"):
-            with util.xopen(path, "rt", encoding="utf-8") as f: text = f.read()
-            with util.xopen(path, "wt", encoding=encoding) as f: f.write(text)
+                    f.write(chunk if is_utf8 else encoder.encode(str(chunk, "utf-8")))
 
     def write_json(self, path, *, encoding="utf-8", **kwargs):
         """

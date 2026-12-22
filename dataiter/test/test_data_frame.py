@@ -2493,6 +2493,14 @@ NULL,2.5,"test",TRUE,2025-01-01
         orig.write_csv(path)
         assert path.read_text("utf-8") == '"a"\n'
 
+    @pytest.mark.parametrize("encoding", ["latin-1", "utf-16"])
+    def test_write_csv_encoding(self, tmp_path, encoding):
+        orig = DataFrame(a=["x\r\ny", "ä"] * 25_000)
+        path = tmp_path / "test.csv"
+        orig.write_csv(path, encoding=encoding)
+        text = '"a"\n' + '"x\r\ny"\n"ä"\n' * 25_000
+        assert path.read_bytes() == text.encode(encoding)
+
     def test_write_csv_path(self, tmp_path):
         orig = test.data_frame("vehicles.csv")
         path = tmp_path / "test.csv"
