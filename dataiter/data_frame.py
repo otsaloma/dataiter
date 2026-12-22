@@ -646,7 +646,13 @@ class DataFrame(dict):
             chunks = [chunk.to_numpy() for chunk in column.chunks]
             return np.concatenate(chunks, out=np.empty(len(column), dtype), casting="unsafe") if chunks else np.empty(0, dtype)
 
+        def blank_to_null(column):
+            blank = pc.equal(column, "")
+            return pc.if_else(blank, pa.scalar(None, column.type), column) if pc.any(blank).as_py() else column
+
         def column_from_arrow(column, req_dtype):
+            if req_dtype is not None:
+                req_dtype = np.dtype(Vector._map_input_dtype(req_dtype))
             if (timezone == "keep" and
                 pa.types.is_timestamp(column.type) and
                 # Values are stored in UTC, skip the slow no-op conversion.
@@ -669,9 +675,9 @@ class DataFrame(dict):
                 # decimal type, use float instead of an object column of None
                 # or slow decimal.Decimal, as for numbers.
                 column = column.cast(pa.float64())
-            if ((pa.types.is_binary(column.type) or
-                 pa.types.is_large_binary(column.type)) and
-                req_dtype is not None and np.dtype(req_dtype).kind in "iuf"):
+            is_binary = (pa.types.is_binary(column.type) or
+                         pa.types.is_large_binary(column.type))
+            if is_binary and req_dtype is not None and req_dtype.kind in "iuf":
                 # Parse numbers stored as binary, as written by e.g. ClickHouse,
                 # as strings to treat blanks as missing.
                 column = column.cast(pa.large_string())
@@ -701,27 +707,22 @@ class DataFrame(dict):
                 box = [column]
                 return util.submit(lambda: util.strings_from_arrow(box.pop()).view(DataFrameColumn), parallel=len(column) >= 50_000)
             if (is_string and
-                req_dtype is not None and
-                np.dtype(req_dtype).kind == "M" and
-                (unit := np.datetime_data(np.dtype(req_dtype))[0]) != "generic"):
+                req_dtype.kind == "M" and
+                (unit := np.datetime_data(req_dtype)[0]) != "generic"):
                 arrow_type = pa.date32() if unit == "D" else pa.timestamp(unit) if unit in ["s", "ms", "us", "ns"] else None
                 with contextlib.suppress(pa.ArrowInvalid):
                     if arrow_type is not None:
-                        empty = pc.equal(column, "")
-                        casted = pc.if_else(empty, pa.scalar(None, column.type), column) if pc.any(empty).as_py() else column
-                        casted = casted.cast(arrow_type)
+                        casted = blank_to_null(column).cast(arrow_type)
                         if (unit == "ns" or
                             not pc.any(pc.less(casted, pa.scalar("0001-01-01").cast(arrow_type))).as_py()):
                             column, is_string = casted, False
                 if is_string:
                     strings = util.strings_from_arrow(column).view(DataFrameColumn)
-                    return strings._as_datetime64(np.dtype(req_dtype), "date" if unit == "D" else "datetime", "strict")
-            if is_string and np.dtype(req_dtype).kind in "iuf":
+                    return strings._as_datetime64(req_dtype, "date" if unit == "D" else "datetime", "strict")
+            if is_string and req_dtype.kind in "iuf":
                 with contextlib.suppress(pa.ArrowInvalid):
-                    empty = pc.equal(column, "")
-                    casted = pc.if_else(empty, pa.scalar(None, column.type), column) if pc.any(empty).as_py() else column
-                    column, is_string = casted.cast(pa.from_numpy_dtype(np.dtype(req_dtype))), False
-            if is_string and np.dtype(req_dtype).kind in "iuf":
+                    column, is_string = blank_to_null(column).cast(pa.from_numpy_dtype(req_dtype)), False
+            if is_string and req_dtype.kind in "iuf":
                 # Parse numbers with NumPy, which names bad values in errors,
                 # treating blanks as missing, as Vector.as_float does.
                 # Arrow's parsing is stricter, e.g. rejecting " 1" and "+1".
@@ -730,16 +731,14 @@ class DataFrame(dict):
                 column = DataFrameColumn.fast(np.where(na, "0", strings), req_dtype)
             else:
                 na = column.is_null(nan_is_null=True).to_numpy()
-                if (req_dtype is None and
-                    (pa.types.is_binary(column.type) or
-                     pa.types.is_large_binary(column.type))):
+                if is_binary and req_dtype is None:
                     # Vector.fast assumes object if any element is missing i.e. None.
                     column = column.fill_null(b"")
                 if column.slice(0, 0).to_numpy().dtype.kind in "biufmM":
                     column = numbers_from_arrow(column)
                 else:
                     column = column.to_numpy()
-                if ((req_dtype is None or np.dtype(req_dtype) in
+                if ((req_dtype is None or req_dtype in
                      [np.dtype("datetime64"), np.dtype("timedelta64")]) and
                     column.dtype.kind in "mM" and
                     np.datetime_data(column.dtype)[0] == "ns"):
@@ -748,14 +747,13 @@ class DataFrame(dict):
                     # Keep nanoseconds only if explicitly requested.
                     column = column.astype(column.dtype.name.replace("ns", "us"))
                 if (np.issubdtype(column.dtype, np.object_) and
-                    (req_dtype is None or np.dtype(req_dtype) != np.dtype(object))):
+                    (req_dtype is None or req_dtype != np.dtype(object))):
                     # Likely to be strings, but not necessarily.
                     # Force type-guessing in Vector.fast.
                     column = column.tolist()
                 if (isinstance(column, np.ndarray) and
                     column.dtype.kind in "biufmM" and
-                    column.flags.writeable and
-                    (req_dtype is None or np.dtype(req_dtype) == column.dtype)):
+                    (req_dtype is None or req_dtype == column.dtype)):
                     # Already a new array, filled above, don't copy again.
                     column = column.view(DataFrameColumn)
                 else:
