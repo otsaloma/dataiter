@@ -491,13 +491,10 @@ class Vector(np.ndarray):
                 unit = np.datetime_data(dtype)[0]
                 first, last = np.datetime64("0001"), np.datetime64("9999")
                 def parse(value):
-                    try:
+                    with contextlib.suppress(ValueError):
                         # Reject digits-only strings as in _check_string_years.
                         if first <= np.datetime64(value, "Y") <= last:
                             return np.datetime64(value, unit)
-                    except ValueError:
-                        pass
-                    return None
                 unique, _, codes = util.unique_codes(x)
                 return Vector.fast([parse(y) for y in unique], dtype)[codes].view(self.__class__)
 
