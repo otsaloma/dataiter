@@ -665,9 +665,36 @@ class DataFrame(dict):
                 column = pc.utf8_slice_codeunits(column, 0, -len(suffix))
             return column
 
-        def blank_to_null(column):
-            blank = pc.equal(column, "")
-            return pc.if_else(blank, pa.scalar(None, column.type), column) if pc.any(blank).as_py() else column
+        def parse_strings_arrow(column, dtype):
+            # Return column parsed, with blanks as nulls, or None if Arrow can't.
+            with contextlib.suppress(pa.ArrowInvalid, pa.ArrowNotImplementedError):
+                blank = pc.equal(column, "")
+                if pc.any(blank).as_py():
+                    column = pc.if_else(blank, pa.scalar(None, column.type), column)
+                column = column.cast(pa.from_numpy_dtype(dtype))
+                # Leave years before 1 for NumPy parsing to raise an error.
+                if (dtype.kind != "M" or
+                    np.datetime_data(dtype)[0] == "ns" or
+                    not pc.any(pc.less(column, pa.scalar("0001-01-01").cast(column.type))).as_py()):
+                    return column
+
+        def parse_strings_numpy(column, dtype):
+            # Slower than Arrow, but accepts more, e.g. " 1" and "+1",
+            # and names bad values in errors.
+            strings = util.strings_from_arrow(column).view(DataFrameColumn)
+            if dtype.kind == "M":
+                type = "date" if np.datetime_data(dtype)[0] == "D" else "datetime"
+                return strings._as_datetime64(dtype, type, "strict")
+            na = strings.is_na()
+            return set_missing(DataFrameColumn.fast(np.where(na, "0", strings), dtype), na)
+
+        def set_missing(column, na):
+            if na.any():
+                if column.dtype != column.na_dtype:
+                    # Upcast integer to float if needed.
+                    column = column.astype(column.na_dtype)
+                column[na] = column.na_value
+            return column
 
         def column_from_arrow(column, req_dtype):
             if req_dtype is not None:
@@ -694,9 +721,6 @@ class DataFrame(dict):
                 # Parse numbers stored as binary, as written by e.g. ClickHouse,
                 # as strings to treat blanks as missing.
                 column = column.cast(pa.large_string())
-            value_type = column.type.value_type if pa.types.is_dictionary(column.type) else column.type
-            is_string = (pa.types.is_string(value_type) or
-                         pa.types.is_large_string(value_type))
             if (req_dtype is None and
                 (pa.types.is_list(column.type) or
                  pa.types.is_large_list(column.type) or
@@ -707,71 +731,49 @@ class DataFrame(dict):
                 return DataFrameColumn.fast(np.fromiter(column, object, len(column)), object)
             if req_dtype is None and column.type == pa.month_day_nano_interval():
                 return intervals_from_arrow(column)
-            if is_string and (req_dtype is None or Vector.fast([], req_dtype).is_string()):
-                # Pass in a list popped by the worker so the future doesn't
-                # hold the Arrow column alive while NumPy allocates strings.
-                box = [column]
-                return util.submit(lambda: util.strings_from_arrow(box.pop()).view(DataFrameColumn), parallel=len(column) >= 50_000)
-            if (is_string and
-                req_dtype.kind == "M" and
-                (unit := np.datetime_data(req_dtype)[0]) != "generic"):
-                arrow_type = pa.date32() if unit == "D" else pa.timestamp(unit) if unit in ["s", "ms", "us", "ns"] else None
-                with contextlib.suppress(pa.ArrowInvalid):
-                    if arrow_type is not None:
-                        casted = blank_to_null(column).cast(arrow_type)
-                        if (unit == "ns" or
-                            not pc.any(pc.less(casted, pa.scalar("0001-01-01").cast(arrow_type))).as_py()):
-                            column, is_string = casted, False
-                if is_string:
-                    strings = util.strings_from_arrow(column).view(DataFrameColumn)
-                    return strings._as_datetime64(req_dtype, "date" if unit == "D" else "datetime", "strict")
-            if is_string and req_dtype.kind in "iuf":
-                with contextlib.suppress(pa.ArrowInvalid):
-                    column, is_string = blank_to_null(column).cast(pa.from_numpy_dtype(req_dtype)), False
-            if is_string and req_dtype.kind in "iuf":
-                # Parse numbers with NumPy, which names bad values in errors,
-                # treating blanks as missing, as Vector.as_float does.
-                # Arrow's parsing is stricter, e.g. rejecting " 1" and "+1".
-                strings = util.strings_from_arrow(column)
-                na = strings == dataiter.dtypes.string.na_object
-                column = DataFrameColumn.fast(np.where(na, "0", strings), req_dtype)
+            value_type = column.type.value_type if pa.types.is_dictionary(column.type) else column.type
+            if pa.types.is_string(value_type) or pa.types.is_large_string(value_type):
+                if req_dtype is None or Vector.fast([], req_dtype).is_string():
+                    # Pass in a list popped by the worker so the future doesn't
+                    # hold the Arrow column alive while NumPy allocates strings.
+                    box = [column]
+                    return util.submit(lambda: util.strings_from_arrow(box.pop()).view(DataFrameColumn), parallel=len(column) >= 50_000)
+                if req_dtype.kind in "iufM" and req_dtype != np.dtype("datetime64"):
+                    parsed = parse_strings_arrow(column, req_dtype)
+                    if parsed is None:
+                        return parse_strings_numpy(column, req_dtype)
+                    column = parsed
+            na = column.is_null(nan_is_null=True).to_numpy()
+            if is_binary and req_dtype is None:
+                # Vector.fast assumes object if any element is missing i.e. None.
+                column = column.fill_null(b"")
+            if column.slice(0, 0).to_numpy().dtype.kind in "biufmM":
+                column = numbers_from_arrow(column)
             else:
-                na = column.is_null(nan_is_null=True).to_numpy()
-                if is_binary and req_dtype is None:
-                    # Vector.fast assumes object if any element is missing i.e. None.
-                    column = column.fill_null(b"")
-                if column.slice(0, 0).to_numpy().dtype.kind in "biufmM":
-                    column = numbers_from_arrow(column)
-                else:
-                    column = column.to_numpy()
-                if ((req_dtype is None or req_dtype in
-                     [np.dtype("datetime64"), np.dtype("timedelta64")]) and
-                    column.dtype.kind in "mM" and
-                    np.datetime_data(column.dtype)[0] == "ns"):
-                    # Python's datetime and timedelta don't support nanoseconds,
-                    # breaking conversions to object, e.g. in dt and tolist.
-                    # Keep nanoseconds only if explicitly requested.
-                    column = column.astype(column.dtype.name.replace("ns", "us"))
-                if (np.issubdtype(column.dtype, np.object_) and
-                    (req_dtype is None or req_dtype != np.dtype(object))):
-                    # Likely to be strings, but not necessarily.
-                    # Force type-guessing in Vector.fast.
-                    column = column.tolist()
-                if (isinstance(column, np.ndarray) and
-                    column.dtype.kind in "biufmM" and
-                    (req_dtype is None or req_dtype == column.dtype)):
-                    # Already a new array, filled above, don't copy again.
-                    column = column.view(DataFrameColumn)
-                else:
-                    with np.errstate(invalid="ignore"):
-                        # Casting NaN to int warns, but missing values are set below.
-                        column = DataFrameColumn.fast(column, req_dtype)
-            if na.any():
-                if column.dtype != column.na_dtype:
-                    # Upcast integer to float if needed.
-                    column = column.astype(column.na_dtype)
-                column[na] = column.na_value
-            return column
+                column = column.to_numpy()
+            if ((req_dtype is None or req_dtype in
+                 [np.dtype("datetime64"), np.dtype("timedelta64")]) and
+                column.dtype.kind in "mM" and
+                np.datetime_data(column.dtype)[0] == "ns"):
+                # Python's datetime and timedelta don't support nanoseconds,
+                # breaking conversions to object, e.g. in dt and tolist.
+                # Keep nanoseconds only if explicitly requested.
+                column = column.astype(column.dtype.name.replace("ns", "us"))
+            if (np.issubdtype(column.dtype, np.object_) and
+                (req_dtype is None or req_dtype != np.dtype(object))):
+                # Likely to be strings, but not necessarily.
+                # Force type-guessing in Vector.fast.
+                column = column.tolist()
+            if (isinstance(column, np.ndarray) and
+                column.dtype.kind in "biufmM" and
+                (req_dtype is None or req_dtype == column.dtype)):
+                # Already a new array, filled above, don't copy again.
+                column = column.view(DataFrameColumn)
+            else:
+                with np.errstate(invalid="ignore"):
+                    # Casting NaN to int warns, but missing values are set below.
+                    column = DataFrameColumn.fast(column, req_dtype)
+            return set_missing(column, na)
 
         freed = 0
         for name in list(columns):
