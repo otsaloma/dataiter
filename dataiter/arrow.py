@@ -64,6 +64,10 @@ def column_from_arrow(column, req_dtype, timezone):
         # use lists instead, as DataFrame(...) does.
         column = column.to_pylist()
         return dataiter.DataFrameColumn.fast(np.fromiter(column, object, len(column)), object)
+    if req_dtype is None and pa.types.is_map(column.type):
+        # Much faster than to_pylist(maps_as_pydicts=...).
+        values = [None if x is None else dict(x) for x in column.to_numpy()]
+        return dataiter.DataFrameColumn.fast(np.fromiter(values, object, len(values)), object)
     if req_dtype is None and column.type == pa.month_day_nano_interval():
         return intervals_from_arrow(column)
     value_type = column.type.value_type if pa.types.is_dictionary(column.type) else column.type

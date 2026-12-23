@@ -659,6 +659,15 @@ class TestDataFrame:
         data = DataFrame.from_arrow(pa.table({"a": array}))
         assert data.a.tolist() == [[1, 2], [3, 4]]
 
+    def test_from_arrow_map(self):
+        type = pa.map_(pa.string(), pa.int64())
+        a = pa.array([[("x", 1), ("y", 2)], None, []], type)
+        b = pa.array([[("x", 1)], [("y", 2)], [("z", 3)]], type)
+        data = DataFrame.from_arrow(pa.table({"a": a, "b": b}))
+        assert data.a.is_object()
+        assert data.a.tolist() == [{"x": 1, "y": 2}, None, {}]
+        assert data.b.tolist() == [{"x": 1}, {"y": 2}, {"z": 3}]
+
     def test_from_arrow_nanoseconds(self):
         time = pa.array([1767332184539000000, None], pa.timestamp("ns"))
         table = pa.table({"time": time, "duration": pa.compute.subtract(time, time[0])})
