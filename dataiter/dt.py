@@ -303,7 +303,9 @@ def _from_string_split(x, format):
         else:
             pattern += r"\s+" if space else re.escape(literal.replace("%%", "%"))
     if not time: return out
-    matched = pc.extract_regex(pa.array(np.asarray(x), pa.large_string()), f"^{pattern}$")
+    chunks = pa.cpu_count() if len(x) >= 10_000 else 1
+    matched = util.map_slices(pc.extract_regex, pa.array(np.asarray(x), pa.large_string()), chunks, f"^{pattern}$")
+    matched = pa.concat_arrays(matched)
     keep = matched.is_valid().to_numpy(zero_copy_only=False)
     if not keep.any(): return out
     if not keep.all():
