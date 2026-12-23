@@ -883,7 +883,7 @@ class DataFrame(dict):
             numeric.append(np.concatenate(self._get_join_codes_hashable(hashable)))
         codes = self._get_codes(numeric, ordered=False)
         n = self.nrow - a_na.sum()
-        if codes.max(initial=0) > 2 * len(codes):
+        if codes.max(initial=0) > 5 * len(codes):
             codes = self._get_join_codes_sparse(codes, n)
         a_codes = np.full(self.nrow, -1)
         b_codes = np.full(other.nrow, -1)
