@@ -330,6 +330,12 @@ class TestVector:
         b = Vector(["2020-01-01T12:00:00Z"]).as_date()
         assert b.tolist() == [datetime.date(2020, 1, 1)]
 
+    @pytest.mark.parametrize("precision", ["h", "m"])
+    def test_as_datetime_utc_coarse_precision(self, precision):
+        x = Vector(["2020-01-01T12:00:00Z", ""]).as_datetime(precision=precision)
+        assert x.dtype == np.dtype(f"datetime64[{precision}]")
+        assert x.tolist() == [datetime.datetime(2020, 1, 1, 12), None]
+
     @pytest.mark.filterwarnings("error")
     def test_as_datetime_utc_offset(self):
         x = Vector(["2020-01-01T12:00:00+02:00", "2020-01-01 00:30:00+02:00", "???"])

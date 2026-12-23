@@ -380,7 +380,8 @@ class Vector(np.ndarray):
         if re.search(r"Z$|:[\d.]+[+-][\d:]+$", first):
             # NumPy warns for each UTC offset or "Z" suffix, which is slow.
             with contextlib.suppress(pa.ArrowInvalid):
-                unit = np.datetime_data(dtype)[0].replace("D", "us")
+                unit = np.datetime_data(dtype)[0]
+                unit = unit if unit in ["s", "ms", "us", "ns"] else "us"
                 values = pa.array(np.asarray(x), pa.large_string(), mask=np.asarray(x.is_na()))
                 values = values.cast(pa.timestamp(unit, "UTC")).to_numpy(zero_copy_only=False)
                 return Vector.fast(values, dtype).view(self.__class__)
