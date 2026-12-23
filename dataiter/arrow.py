@@ -34,6 +34,12 @@ def column_from_arrow(column, req_dtype, timezone):
     # pyarrow.ChunkedArray column. See DataFrame.from_arrow for timezone.
     if req_dtype is not None:
         req_dtype = np.dtype(Vector._map_input_dtype(req_dtype))
+    if (pa.types.is_dictionary(column.type) and
+        not pa.types.is_string(column.type.value_type) and
+        not pa.types.is_large_string(column.type.value_type)):
+        # Decode e.g. Pandas categoricals of datetimes. Only
+        # strings are faster to convert from a dictionary.
+        column = column.cast(column.type.value_type)
     if (timezone == "keep" and
         pa.types.is_timestamp(column.type) and
         # Values are stored in UTC, skip the slow no-op conversion.

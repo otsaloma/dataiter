@@ -628,6 +628,19 @@ class TestDataFrame:
         data = DataFrame.from_arrow(pa.table({"x": c}))
         assert data.x.tolist() == values
 
+    @pytest.mark.parametrize("values", [
+        [True, None, False],
+        [1, None, 2],
+        [datetime.date(2020, 1, 1), None],
+        [datetime.datetime(2020, 1, 1, 12), None],
+        [datetime.time(12, 30), None],
+        [datetime.timedelta(days=1), None],
+    ])
+    def test_from_arrow_dictionary_not_string(self, values):
+        a = pa.array(values)
+        data = DataFrame.from_arrow(pa.table({"a": a.dictionary_encode()}))
+        assert data == DataFrame.from_arrow(pa.table({"a": a}))
+
     def test_from_arrow_duplicate_names(self):
         table = pa.table([pa.array([1]), pa.array([2])], names=["a", "a"])
         data = DataFrame.from_arrow(table)
