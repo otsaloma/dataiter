@@ -351,9 +351,9 @@ def isoformat(x):
     if util.is_repetitive(x):
         # Formatting only unique values is faster if values repeat.
         unique, _, codes = util.unique_codes(x)
-        out = Vector.fast(np.datetime_as_string(unique, unit=unit), dtypes.string)[codes]
+        out = Vector.fast(unique.astype(f"datetime64[{unit}]"), dtypes.string)[codes]
     else:
-        out = Vector.fast(np.datetime_as_string(x, unit=unit), dtypes.string)
+        out = Vector.fast(x.astype(f"datetime64[{unit}]"), dtypes.string)
     out[na] = dtypes.string.na_object
     return out
 
