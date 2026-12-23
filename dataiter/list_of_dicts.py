@@ -761,7 +761,7 @@ class ListOfDicts(list):
             rows = csv.reader(f, dialect="unix", delimiter=sep, quotechar=quote or None, quoting=quoting)
             first = next(rows, None)
             if first is None: return cls([])
-            names = first if header else util.generate_colnames(len(first))
+            names = util.make_unique(first) if header else util.generate_colnames(len(first))
             if not header:
                 rows = itertools.chain([first], rows)
             if colnames:

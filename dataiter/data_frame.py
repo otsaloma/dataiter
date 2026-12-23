@@ -1681,7 +1681,8 @@ class DataFrame(dict):
 
         def read(path):
             try:
-                return parse(csv.read_csv, path, convert_options=convert_options)
+                table = parse(csv.read_csv, path, convert_options=convert_options)
+                return table.rename_columns(util.make_unique(table.column_names))
             except Exception as error:
                 if (isinstance(error, pa.ArrowInvalid) and
                     (match := re.match(r"In CSV column #(\d+): CSV conversion error to \w+: (.*)", str(error)))):

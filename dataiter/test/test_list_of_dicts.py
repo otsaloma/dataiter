@@ -586,6 +586,12 @@ class TestListOfDicts:
         data = ListOfDicts.read_csv(path, header=False, colnames=["zip", "n"])
         assert data == [{"zip": "02134", "n": "1"}]
 
+    def test_read_csv_duplicate_names(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,a,b,,\n1,2,3,,\n", "utf-8")
+        data = ListOfDicts.read_csv(path)
+        assert data == ListOfDicts([{"a": "1", "a_1": "2", "b": "3", "": "", "_1": ""}])
+
     def test_read_csv_na(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("a,b\n1,x\n\\N,\\N\n", "utf-8")

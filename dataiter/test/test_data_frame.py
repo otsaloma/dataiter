@@ -1611,6 +1611,15 @@ class TestDataFrame:
         assert data.time.dtype == np.dtype("datetime64[us]")
         assert data.time.dt.hour().tolist() == [5]
 
+    def test_read_csv_duplicate_names(self, tmp_path):
+        path = tmp_path / "test.csv"
+        path.write_text("a,a,b,,\n1,2,3,,\n", "utf-8")
+        data = DataFrame.read_csv(path)
+        assert data.colnames == ["a", "a_1", "b", "", "_1"]
+        assert data.a.tolist() == [1]
+        assert data.a_1.tolist() == [2]
+        assert data.b.tolist() == [3]
+
     def test_read_csv_empty_column(self, tmp_path):
         path = tmp_path / "test.csv"
         path.write_text("a,b\n1,\n2,\n", "utf-8")
