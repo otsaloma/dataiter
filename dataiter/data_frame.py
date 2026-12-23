@@ -607,7 +607,7 @@ class DataFrame(dict):
         NumPy datetimes can't hold: ``"keep"`` to keep them in the timezone
         they're stored in, ``"utc"`` to convert them to UTC.
         """
-        columns = dict(zip(data.column_names, data.columns))
+        columns = dict(zip(util.make_unique(data.column_names), data.columns))
         return cls._from_arrow_columns(columns, dtypes=dtypes, timezone=timezone)
 
     @classmethod
@@ -1762,7 +1762,7 @@ class DataFrame(dict):
         """
         import duckdb
         table = duckdb.sql(query, params=params).to_arrow_table()
-        columns = dict(zip(table.column_names, table.columns))
+        columns = dict(zip(util.make_unique(table.column_names), table.columns))
         del table
         for name, column in list(columns.items()):
             if pa.types.is_timestamp(column.type) and column.type.tz is not None:

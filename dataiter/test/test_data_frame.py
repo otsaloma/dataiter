@@ -628,6 +628,11 @@ class TestDataFrame:
         data = DataFrame.from_arrow(pa.table({"x": c}))
         assert data.x.tolist() == values
 
+    def test_from_arrow_duplicate_names(self):
+        table = pa.table([pa.array([1]), pa.array([2])], names=["a", "a"])
+        data = DataFrame.from_arrow(table)
+        assert data == DataFrame(a=[1], a_1=[2])
+
     def test_from_arrow_interval(self):
         values = [(1, 2, 3000), None, (0, -1, 0)]
         table = pa.table({"a": pa.array(values, pa.month_day_nano_interval())})
@@ -1771,6 +1776,19 @@ NULL,2.5,"test",TRUE,2025-01-01
         orig.write_parquet(path)
         data = DataFrame.read_duckdb(f"SELECT * FROM '{path}' WHERE year = 2000 ORDER BY id")
         assert data == orig.filter(year=2000).sort(id=1)
+
+    def test_read_duckdb_duplicate_names(self):
+        data = DataFrame.read_duckdb("""
+            SELECT *
+            FROM (VALUES (1, 'a'), (2, 'b')) AS x(id, name)
+            LEFT JOIN (VALUES (1, 'c')) AS y(id, name) ON x.id = y.id
+            ORDER BY x.id
+        """)
+        assert data.colnames == ["id", "name", "id_1", "name_1"]
+        assert data.id.tolist() == [1, 2]
+        assert data.name.tolist() == ["a", "b"]
+        assert data.id_1.tolist() == [1, None]
+        assert data.name_1.tolist() == ["c", None]
 
     def test_read_duckdb_interval(self):
         data = DataFrame.read_duckdb("SELECT TIMESTAMP '2024-01-02 12:00:00' - TIMESTAMP '2024-01-01' AS x")

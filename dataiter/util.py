@@ -363,6 +363,17 @@ def is_scalar(value):
 def length(value):
     return 1 if is_scalar(value) else len(value)
 
+def make_unique(names):
+    # Return names with duplicates renamed, e.g. "a", "a" → "a", "a_1".
+    unique = {}
+    for name in names:
+        new, n = name, 0
+        while new in unique:
+            n += 1
+            new = f"{name}_{n}"
+        unique[new] = None
+    return list(unique)
+
 def makedirs_for_file(path):
     return Path(path).parent.mkdir(parents=True, exist_ok=True)
 

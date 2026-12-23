@@ -201,6 +201,13 @@ class TestUtil:
         assert util.length([1]) == 1
         assert util.length([1, 2]) == 2
 
+    def test_make_unique(self):
+        assert util.make_unique([]) == []
+        assert util.make_unique(["a", "b"]) == ["a", "b"]
+        assert util.make_unique(["a", "b", "a", "a"]) == ["a", "b", "a_1", "a_2"]
+        assert util.make_unique(["a", "a", "a_1"]) == ["a", "a_1", "a_1_1"]
+        assert util.make_unique(["a_1", "a", "a"]) == ["a_1", "a", "a_2"]
+
     def test_quote(self):
         assert util.quote("hello") == '"hello"'
         assert util.quote('"hello"') == '"\\"hello\\""'
