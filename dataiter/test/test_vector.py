@@ -338,6 +338,21 @@ class TestVector:
         b = x.as_date(errors="replace")
         assert b.tolist() == [datetime.date(2020, 1, 1), datetime.date(2019, 12, 31), None]
 
+    @pytest.mark.filterwarnings("error")
+    def test_as_datetime_utc_offset_missing(self):
+        x = Vector(["", "2020-01-01T12:00:00.5+02:00", "2020-01-01 00:30:00-0530", "2020-01-01T12:00:00Z"])
+        a = x.as_datetime()
+        assert a.dtype == np.dtype("datetime64[us]")
+        assert a.tolist() == [None, datetime.datetime(2020, 1, 1, 10, 0, 0, 500000), datetime.datetime(2020, 1, 1, 6), datetime.datetime(2020, 1, 1, 12)]
+        b = x.as_date()
+        assert b.dtype == np.dtype("datetime64[D]")
+        assert b.tolist() == [None, datetime.date(2020, 1, 1), datetime.date(2020, 1, 1), datetime.date(2020, 1, 1)]
+
+    @pytest.mark.filterwarnings("error")
+    def test_as_datetime_utc_offset_mixed(self):
+        x = Vector(["2020-01-01T12:00:00+02:00", "2020-01-01T12:00:00"])
+        assert x.as_datetime().tolist() == [datetime.datetime(2020, 1, 1, 10), datetime.datetime(2020, 1, 1, 12)]
+
     @pytest.mark.parametrize("precision", ["us", "ns"])
     def test_as_datetime_digits_only_value_error(self, precision):
         with pytest.raises(ValueError):

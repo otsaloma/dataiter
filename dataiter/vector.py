@@ -30,6 +30,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
 import random
+import re
 import sys
 import warnings
 import wcwidth
@@ -370,12 +371,20 @@ class Vector(np.ndarray):
         """
         return self._as_datetime64(np.dtype(f"datetime64[{precision}]"), "datetime", errors)
 
+    @deco.release_arrow_memory
     def _as_datetime64(self, dtype, type, errors):
         if errors not in ["strict", "replace"]:
             raise ValueError(f"Bad {errors=}")
-        # NumPy parses a "Z" suffix (UTC) to the same value as without
-        # it, but warns and is slow, so drop it.
-        x = self.str.rstrip("Z") if self.is_string() else self
+        x = self
+        first = next((y for y in x if y != x.na_value), "") if x.is_string() else ""
+        if re.search(r"Z$|:[\d.]+[+-][\d:]+$", first):
+            # NumPy warns for each UTC offset or "Z" suffix, which is slow.
+            with contextlib.suppress(pa.ArrowInvalid):
+                unit = np.datetime_data(dtype)[0].replace("D", "us")
+                values = pa.array(np.asarray(x), pa.large_string(), mask=np.asarray(x.is_na()))
+                values = values.cast(pa.timestamp(unit, "UTC")).to_numpy(zero_copy_only=False)
+                return Vector.fast(values, dtype).view(self.__class__)
+            x = x.str.rstrip("Z")
         with warnings.catch_warnings():
             # NumPy converts UTC offsets, e.g. "+02:00", to UTC, but warns.
             message = "no explicit representation of timezones"
