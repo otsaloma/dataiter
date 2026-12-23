@@ -1650,7 +1650,7 @@ class DataFrame(dict):
 
         parse_options = csv.ParseOptions(delimiter=sep, quote_char=quote or False, newlines_in_values=True)
 
-        def parse(function, path, **kwargs):
+        def parse(function, path, read_options=read_options, **kwargs):
             # Rows longer than block_size, by default 1 MB, fail to parse.
             # Retry with larger blocks, keeping the default, which gives
             # more parallelism, for normal files.
@@ -1673,22 +1673,29 @@ class DataFrame(dict):
             colnames = util.generate_colnames(len(read_colnames(paths[0])))
             read_options.column_names = colnames
             read_options.autogenerate_column_names = False
+        names = colnames or read_colnames(paths[0])
+        has_duplicates = len(set(names)) < len(names)
         if select:
-            select = util.glob_all(select, colnames or read_colnames(paths[0]))
+            select = util.glob_all(select, util.make_unique(names))
         convert_options = csv.ConvertOptions(include_columns=select,
                                              column_types=column_types,
                                              null_values=csv.ConvertOptions().null_values + na)
 
         def read(path):
             try:
-                table = parse(csv.read_csv, path, convert_options=convert_options)
+                options = copy.copy(read_options)
+                if has_duplicates and not colnames:
+                    # Rename before parsing for select and dtypes to apply.
+                    options.column_names = util.make_unique(read_colnames(path))
+                    options.skip_rows_after_names = 1
+                table = parse(csv.read_csv, path, read_options=options, convert_options=convert_options)
                 return table.rename_columns(util.make_unique(table.column_names))
             except Exception as error:
                 if (isinstance(error, pa.ArrowInvalid) and
                     (match := re.match(r"In CSV column #(\d+): CSV conversion error to \w+: (.*)", str(error)))):
                     # Arrow names columns of column_types it fails to parse by
                     # their index in the file, regardless of include_columns.
-                    name = read_colnames(path)[int(match[1])]
+                    name = util.make_unique(read_colnames(path))[int(match[1])]
                     error = ValueError(f"Can't convert {name!r} to {np.dtype(dtypes[name])}: {match[2]}")
                 if len(paths) > 1:
                     error.add_note(f"File: {path}")
