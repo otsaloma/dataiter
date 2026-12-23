@@ -136,16 +136,19 @@ tabular data and the `DataFrame` class.
 - German states GeoJSON
 - GHCN-Daily weather, stations and inventory
 - GH Archive GitHub events
+- GitHub repositories metadata
 - GLEIF LEI golden copy, relationship records and ISIN mapping
 - Goodreads (UCSD Book Graph) fantasy interactions, books, authors, works and genres
 - Google Books Ngram 1-grams and total counts
 - Google Local (UCSD) reviews and business metadata
+- GTEx gene expression by tissue, sample attributes and subject phenotypes
 - Hacker News items
 - Helsinki city bikes, HSL city bike stations
 - Hugging Face Hub model and dataset cards with metadata
 - HuggingFace FineWeb sample
 - IANA root zone database
 - IBGE municipalities, municipal mesh GeoJSON and SIDRA aggregates
+- iCite metadata and references
 - IMDb non-commercial datasets
 - iNaturalist open data observations, taxa and observers
 - Inside Airbnb listings, calendar and reviews
@@ -201,7 +204,9 @@ tabular data and the `DataFrame` class.
 - NYC motor vehicle collisions
 - NYC taxi
 - NYISO real-time generator LBMP and generator list
+- OMIE day-ahead electricity bidding curves and marginal prices
 - Ookla open data fixed broadband performance tiles
+- open-apply-jobs job postings
 - OpenCelliD cell towers and mobile network operators
 - OpenAlex works, institutions, sources and topics
 - OpenAQ air quality measurements archive
@@ -217,6 +222,7 @@ tabular data and the `DataFrame` class.
 - OSV vulnerabilities
 - OurAirports airports and countries
 - Overture Maps places
+- PlaneQuery ADS-B flights
 - Polymarket historical data quotes, trades, markets, market outcomes, events and resolutions
 - PUDL EPA CEMS emissions, EIA plants, generators, EPA–EIA crosswalk
 - PyPI file downloads and package JSON API metadata
@@ -226,6 +232,7 @@ tabular data and the `DataFrame` class.
 - RelBench Event Recommendation
 - RelBench H&M fashion retail
 - Retrosheet plays, game info, batting, pitching, fielding and biographical files
+- RFSD Russian Financial Statements Database
 - Rijden de Treinen train services, stations and disruptions
 - RTE France éCO2mix national electricity generation and consumption
 - SBA PPP loans, Census county population estimates and NAICS 2017 codes
@@ -237,10 +244,13 @@ tabular data and the `DataFrame` class.
 - SSA baby names
 - Stack Overflow data dump
 - Stanford Open Policing traffic stops
+- Statcast baseball pitches
 - Statistics Canada labour force, wages, CPI and population tables and cube metadata
 - StatsBomb open data
 - Steam game recommendations, games, games metadata and users
+- Taobao ad display/click (TaobaoAd_x1)
 - Tatoeba sentences, links, tags, audio and user reviews
+- TikTok-10M videos
 - TPC-H
 - Tranco top-1M domain ranking
 - Tulu 3 SFT mixture
