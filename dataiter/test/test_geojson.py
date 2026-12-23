@@ -92,6 +92,11 @@ class TestGeoJSON:
         assert data.head(0).to_string()
         assert data.head(5).to_string()
 
+    def test_to_string_missing_geometry(self):
+        data = test.geojson(self.path)
+        data.geometry[0] = None
+        assert data.head(5).to_string()
+
     def test_to_string_no_geometry(self):
         data = test.geojson(self.path)
         del data.geometry
