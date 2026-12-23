@@ -78,8 +78,11 @@ def column_from_arrow(column, req_dtype, timezone):
             if parsed is None:
                 return parse_strings_numpy(column, req_dtype)
             column = parsed
-    na = column.is_null(nan_is_null=True).to_numpy()
     np_dtype = column.slice(0, 0).to_numpy().dtype
+    if req_dtype is None and np_dtype.kind in "iuf":
+        box = [column]
+        return util.submit(lambda: numbers_from_arrow(box.pop(), np_dtype).view(dataiter.DataFrameColumn), parallel=len(column) >= 50_000)
+    na = column.is_null(nan_is_null=True).to_numpy()
     if np_dtype.kind in "biufmM":
         column = numbers_from_arrow(column, np_dtype).view(dataiter.DataFrameColumn)
         if ((req_dtype is None or req_dtype in
@@ -123,13 +126,14 @@ def numbers_from_arrow(column, dtype):
     # the GIL each, slow while strings are converted in parallel.
     if dtype.kind in "iu" and column.null_count > 0:
         dtype = np.dtype(float)
+        column = column.cast(pa.float64(), safe=False)
     if pa.types.is_boolean(column.type):
         column = column.cast(pa.uint8())
     if dtype.kind in "mM":
         column = column.cast(pa.int64() if column.type.bit_width == 64 else pa.int32())
     if column.null_count > 0:
-        # Missing values are set by the caller.
-        column = column.fill_null(0)
+        # Missing values other than NaN are set by the caller.
+        column = column.fill_null(np.nan if dtype.kind == "f" else 0)
     chunks = [chunk.to_numpy() for chunk in column.chunks]
     return np.concatenate(chunks, out=np.empty(len(column), dtype), casting="unsafe") if chunks else np.empty(0, dtype)
 

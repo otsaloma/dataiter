@@ -20,12 +20,25 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+import numpy as np
 import pyarrow as pa
 
 from dataiter import arrow
 from dataiter import dtypes
 
 class TestArrow:
+
+    def test_numbers_from_arrow(self):
+        x = pa.chunked_array([pa.array([1, None, 3]), pa.array([], pa.int64()), pa.array([4])])
+        out = arrow.numbers_from_arrow(x, np.dtype(int))
+        assert out.dtype == np.dtype(float)
+        np.testing.assert_array_equal(out, [1, np.nan, 3, 4])
+        out = arrow.numbers_from_arrow(x.drop_null(), np.dtype(int))
+        assert out.dtype == np.dtype(int)
+        assert out.tolist() == [1, 3, 4]
+        x = pa.chunked_array([pa.array([1.5, None, np.nan])])
+        out = arrow.numbers_from_arrow(x, np.dtype(float))
+        np.testing.assert_array_equal(out, [1.5, np.nan, np.nan])
 
     def test_strings_from_arrow(self):
         low = pa.chunked_array([pa.array(["a", "b", None] * 20_000), pa.array([], pa.string()), pa.array(["c", "a", None] * 20_000)])
