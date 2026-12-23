@@ -109,6 +109,7 @@ tabular data and the `DataFrame` class.
 - Cricsheet ball-by-ball CSV and match JSON
 - Criteo display advertising challenge (Criteo_x1) and Criteo attribution dataset
 - DBpedia entities OpenAI embeddings
+- Deutsche Bahn train stops
 - Digitraffic rail train dumps, stations and delay cause codes
 - Digitraffic TMS (LAM) raw vehicle data and stations
 - DVF geolocated French real estate transactions
@@ -128,6 +129,7 @@ tabular data and the `DataFrame` class.
 - FEC campaign finance contributions, committees and candidates
 - FEMA NFIP claims and policies
 - FMCSA inspections, violations, units, crashes and company census
+- football-data.co.uk match results
 - Foursquare Open Source Places (two snapshots)
 - France departments GeoJSON
 - GBIF species occurrences, datasets and country codes
@@ -165,6 +167,7 @@ tabular data and the `DataFrame` class.
 - Last.fm 1K users listening histories and user profiles
 - Lichess puzzle database
 - Lichess standard rated games and chess openings
+- Loghub HDFS and BGL logs with anomaly labels
 - London smart meter (LCL) half-hourly readings
 - Low Carbon London smart meter readings and tariffs
 - M5 Walmart sales, calendar and sell prices
@@ -185,6 +188,7 @@ tabular data and the `DataFrame` class.
 - NASA FIRMS active fire detections
 - Natural Earth 110m countries GeoJSON
 - NCBI ClinVar variant summaries
+- NCBI Gene gene info, GO annotations, orthologs, PubMed links and taxonomy
 - Netflix Prize ratings, titles, probe and qualifying sets
 - nflverse NFL play-by-play, games, players, rosters and participation
 - NHSBSA English Prescribing Data, BNF code information, dispensing practices
@@ -197,6 +201,7 @@ tabular data and the `DataFrame` class.
 - NPPES NPI registry and registry API
 - NREL ResStock building timeseries, metadata, weather and PUMA GeoJSON
 - NVD CVE JSON feeds
+- NWS active weather alerts
 - NY SPARCS hospital inpatient discharges
 - NYC 311 service requests
 - NYC Citywide Payroll
@@ -221,6 +226,7 @@ tabular data and the `DataFrame` class.
 - opentransportdata.swiss Ist-Daten and service points
 - OSV vulnerabilities
 - OurAirports airports and countries
+- Overture Maps infrastructure
 - Overture Maps places
 - PlaneQuery ADS-B flights
 - Polymarket historical data quotes, trades, markets, market outcomes, events and resolutions
@@ -241,6 +247,7 @@ tabular data and the `DataFrame` class.
 - SEC Form 13F data sets
 - sensor.community (Luftdaten) sensor readings
 - SF Fire Department calls for service and fire incidents
+- SF street trees
 - SSA baby names
 - Stack Overflow data dump
 - Stanford Open Policing traffic stops
@@ -286,6 +293,7 @@ tabular data and the `DataFrame` class.
 - World Bank country population
 - World Bank World Development Indicators, countries and series
 - Yandex Yambda music events, likes and artist and album mappings
+- Zillow Home Value Index by ZIP code
 - YOOCHOOSE (RecSys Challenge 2015) clicks and buys
 
 When done, add the datasets you used to the above list in this file
