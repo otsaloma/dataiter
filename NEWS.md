@@ -1,4 +1,4 @@
-# PENDING: Dataiter 2.4
+# 2026-12-23: Dataiter 2.4
 
 - `DataFrame.compare`: Speed up, remove `max_changed` argument
 - `DataFrame.pivot_longer`, `pivot_wider`: Speed up
