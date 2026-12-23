@@ -386,6 +386,10 @@ class TestAggregate:
         assert np.isnan(median(EMPTY_VECTOR))
         assert np.isnan(median(Vector([1, 4, NaN]), drop_na=False))
 
+    @pytest.mark.parametrize("x", [[np.inf], [np.inf, np.inf], [1, np.inf, np.inf]])
+    def test_median_weights_inf(self, x):
+        assert median(Vector(x), weights=Vector([1] * len(x))) == np.inf
+
     def test_median_weights(self):
         assert median(Vector([1, 2, 3, 4]), weights=Vector([1, 1, 1, 1])) == 2.5
         assert median(Vector([1, 2, 3, 10]), weights=Vector([1, 1, 1, 5])) == 6.5

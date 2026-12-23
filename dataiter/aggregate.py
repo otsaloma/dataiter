@@ -745,7 +745,8 @@ def weighted_quantile_groups(x, w, starts, q, name, drop_na):
         hi = np.minimum(hi, b)
         with np.errstate(divide="ignore", invalid="ignore"):
             gamma = np.where(hi > lo, (target - position[lo]) / (position[hi] - position[lo]), 0)
-        out[n > 0] = y[lo] + gamma * (y[hi] - y[lo])
+            # Infinities can't be interpolated, not even between equal ones.
+            out[n > 0] = np.where(y[lo] == y[hi], y[lo], y[lo] + gamma * (y[hi] - y[lo]))
     if na_groups is not None:
         out[na_groups] = np.nan
     return datetime_from_float(out, x)
