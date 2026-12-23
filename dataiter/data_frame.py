@@ -623,14 +623,14 @@ class DataFrame(dict):
         for name in dtypes:
             if name not in columns:
                 raise KeyError(name)
-        if sum(x.nbytes for x in columns.values()) > 100_000_000:
+        if sum(x.get_total_buffer_size() for x in columns.values()) > 100_000_000:
             # Release scratch buffers left in Arrow's pool by e.g. CSV or
             # Parquet readers before NumPy allocates the output columns.
             pa.default_memory_pool().release_unused()
         freed = 0
         for name in list(columns):
             column = columns.pop(name)
-            freed += column.nbytes
+            freed += column.get_total_buffer_size()
             try:
                 column = arrow.column_from_arrow(column, dtypes.get(name), timezone)
             except Exception as error:
