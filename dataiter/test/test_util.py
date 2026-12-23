@@ -53,6 +53,12 @@ class TestUtil:
             assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
             assert np.array_equal(util.argsort_strings(x)[1], np.unique(x, return_inverse=True)[1])
 
+    def test_argsort_strings_long(self):
+        rng = np.random.default_rng(1)
+        x = np.array(["x" * 600 + str(x) for x in rng.integers(0, 10_000, 20_000)], dtypes.string)
+        assert np.array_equal(util.argsort(x), np.argsort(x, stable=True))
+        assert np.array_equal(util.sorted_codes(x), np.unique(x, return_inverse=True)[1])
+
     def test_dense_codes(self):
         rng = np.random.default_rng(1)
         for x in [rng.integers(0, 2**40, 100_000),

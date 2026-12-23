@@ -57,7 +57,7 @@ def argsort(x, *, descending=False):
     # sort detects the sorted slices as runs and only merges them. 8- and
     # 16-bit integers get a radix sort. Strings get our own radix sort, which
     # for small data doesn't pay off its overhead, e.g. Arrow conversion.
-    if x.dtype.kind == "T" and len(x) >= 10_000 and not descending:
+    if x.dtype.kind == "T" and len(x) >= 10_000 and not descending and not is_long(x):
         return argsort_strings(x)[0]
     if (len(x) < 50_000 or
         pa.cpu_count() == 1 or
@@ -325,6 +325,11 @@ def glob_all(patterns, names):
 def is_glob(pattern):
     return isinstance(pattern, str) and any(x in pattern for x in "*?[")
 
+def is_long(x):
+    # Return True if strings in x are too long for argsort_strings to pay off,
+    # as it goes through duplicates to the end, a few bytes at a time.
+    return np.strings.str_len(x[::len(x) // 1000]).mean() > 500
+
 def is_repetitive(x):
     # Return whether values of x repeat enough for hashing to pay off, judging
     # by a sample, as hashing is slow with many unique values. Sample evenly
@@ -447,7 +452,7 @@ def sorted_codes(x):
     # equal, callers need to handle missing values.
     if (change := sorted_changes(x)) is not None:
         return np.cumsum(change) - 1
-    if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x):
+    if x.dtype.kind == "T" and len(x) >= 10_000 and not is_repetitive(x) and not is_long(x):
         return argsort_strings(x)[1]
     if x.dtype.kind in "iufmM" and not is_repetitive(x):
         return argsort_codes(x)
