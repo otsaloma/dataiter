@@ -78,65 +78,61 @@ Install uv from https://docs.astral.sh/uv/ and then run
 
 ## Speed Comparison
 
-End-to-end analyses of real-world data, each a chain of 8–10 typical
-steps (reading, cleaning, joining, aggregating, pivoting etc.), written
+End-to-end analyses of real-world data, each a chain of 10 typical steps
+(reading, cleaning, joining, aggregating, pivoting etc.), written
 idiomatically in Dataiter, Pandas and Polars (eager API), producing the
 same results. Total time in seconds, best of three runs. Done on
-2026-12-06 with Dataiter 2.3, Pandas 3.0.6, Polars 2.2.0, NumPy 2.5.4,
-PyArrow 26.0.0 and Python 3.14.10 on an AMD Ryzen 7 8700G (8 cores, 16
+2026-12-23 with Dataiter 2.4, Pandas 3.0.6, Polars 2.2.0, NumPy 2.5.4,
+PyArrow 26.0.0 and Python 3.14.11 on an AMD Ryzen 7 8700G (8 cores, 16
 threads) with 32 GB of RAM, using the [speed-comparison
 skill](.agents/skills/speed-comparison/SKILL.md).
 
 | Dataset                    | Rows  | Shape                    | Dataiter | Pandas | Polars |
 | :------------------------- | ----: | :----------------------- | -------: | -----: | -----: |
-| OurAirports                |  0.2M | 6 CSV files, joins       |      0.3 |    0.3 |    0.1 |
-| Chicago crimes 2019–2024   |  1.4M | 6 CSV files, strings     |      1.8 |    4.3 |    0.6 |
-| Binance 1-minute klines    |  3.9M | 2,700 small CSV files    |      4.1 |    7.2 |    1.3 |
-| Stack Overflow 2023        |   13M | Parquet, binary strings  |      4.5 |    6.9 |    1.4 |
-| PUDL EIA generators        |  6.3M | Parquet, 14/114 columns  |      5.3 |    4.4 |    0.8 |
-| ACS PUMS California 2023   |  0.6M | CSV, 287 + 241 columns   |      5.9 |    8.4 |    4.5 |
-| UK Land Registry 2019–2024 |  6.1M | 6 CSV files, strings     |      7.4 |   18.7 |    8.1 |
-| OpenPowerlifting           |  4.1M | CSV, 42 columns          |      8.3 |   15.8 |    2.3 |
-| NOAA Storm Events          |  2.1M | 154 gzipped CSV files    |      9.4 |   20.9 |    2.2 |
-| BTS flights 2024 H1        |  3.5M | 6 CSV files, 110 columns |     10.2 |   19.6 |    3.1 |
-| IMDb                       |   24M | Gzipped TSV, strings     |     11.0 |   25.9 |    1.9 |
-| Binance BTC trades 2024-03 |   60M | CSV, 5 GB, numeric       |     14.5 |   24.8 |    2.8 |
-| Ookla speedtest 2024 Q1    |   10M | Parquet, long strings    |     14.7 |    8.9 |    2.6 |
-| **Total**                  |       |                          |   **98** |**166** | **32** |
-| **Geomean vs. Dataiter**   |       |                          | **1.00** |**1.60**|**0.31**|
+| UK road safety             |  2.1M | 3 CSV files, joins       |      1.7 |    5.9 |    0.5 |
+| UCI household power        |  2.1M | CSV, time series         |      1.8 |    9.0 |    0.5 |
+| JHU COVID-19 US            | <0.1M | 2 CSV, 1,154 columns     |      2.7 |    3.3 |    0.9 |
+| College Scorecard          | <0.1M | CSV, 3,306 columns       |      3.2 |   12.5 |    1.7 |
+| World Bank WDI             |  0.4M | CSV, 70 columns, pivots  |      4.9 |    5.0 |    1.3 |
+| FEC contributions 2014     |  2.2M | CSV, strings             |      5.5 |    8.3 |    0.9 |
+| Cricsheet ball-by-ball     |  3.2M | 7,690 small CSV files    |      5.9 |   24.5 |   17.4 |
+| nflverse NFL 2014–2023     |  0.5M | Parquet, 372 columns     |      6.4 |    4.4 |    1.2 |
+| Backblaze drives 2019-01   |  3.3M | 31 CSV, 129 columns      |      8.0 |   19.4 |    3.1 |
+| Yambda music listens       |   46M | Parquet, integers        |      8.1 |   12.9 |    2.2 |
+| Amazon review polarity     |  3.6M | Parquet, long texts      |     14.8 |   32.2 |    2.5 |
+| Lichess puzzles            |  6.2M | CSV, strings, explode    |     20.9 |   32.5 |    4.2 |
+| NOAA GHCN-Daily 2023       |   38M | CSV, 1.4 GB, strings     |     21.6 |   27.1 |    4.7 |
+| **Total**                  |       |                          |  **105** |**197** | **41** |
+| **Geomean vs. Dataiter**   |       |                          | **1.00** |**1.96**|**0.32**|
 
-- Dataiter's lead over Pandas comes from reading CSV files: Dataiter
-  uses PyArrow, which is much faster than Pandas' default engine, e.g.
-  3.7 s vs. 18.7 s for the 5 GB trades file. Excluding reading, the two
-  are about even, Pandas being around 10% faster (geomean).
+- Dataiter's lead over Pandas comes mostly from CSV files: Dataiter uses
+  PyArrow, which is much faster than Pandas' default engine, e.g. 4.4 s
+  vs. 15.0 s to read the GHCN data and 0.2 s vs. 5.1 s to write the
+  power data. Excluding reading and writing CSV files, the two are about
+  even, Dataiter being around 7% faster (geomean).
 
-- Pandas is faster with Parquet files that have a lot of string data,
-  which Pandas keeps in Arrow format, while Dataiter converts it to
-  NumPy. For the Ookla tiles, reading takes 2.3 s vs. 0.6 s and
-  combining the fixed and mobile data with its long strings and adding
-  columns 2.7 s vs. 0.3 s.
+- Datasets differ mostly by how much of the time is spent on CSV files.
+  Pandas is faster than Dataiter only for the NFL data, which is read
+  from Parquet and wide: Dataiter operations copy all columns, e.g.
+  joining team ratings to the 372-column plays takes 0.35 s vs. 0.01 s.
 
-- Dataiter operations copy all columns, which makes them slow on wide
-  data, e.g. joining route averages to the 68-column flights takes
-  0.9 s vs. 0.2 s in Pandas.
+- Strings are what's slowest in Dataiter, e.g. counting 28M puzzle
+  themes takes 1.3 s vs. 0.2 s if encoded as integers. Pandas keeps
+  strings in Arrow format, which makes e.g. filtering the GHCN data
+  faster, 0.7 s vs. 3.8 s, as well as reading the reviews from Parquet,
+  0.6 s vs. 1.5 s.
 
-- Datetime operations are slower than in Pandas, e.g. `dt.floor` and
-  `dt.hour` of 60M timestamps take 0.6 s and 1.2 s vs. 0.1 s and 0.5 s.
-  Together with the joins, this makes Dataiter slower than Pandas for
-  the trades data after reading. (dt part fixed since in
-  [24af377](https://github.com/otsaloma/dataiter/commit/24af377))
+- Dataiter is faster than Pandas in e.g. sorting by multiple keys,
+  finding listening sessions (1.1 s vs. 3.3 s), exploding themes (2.8 s
+  vs. 8.0 s), parsing datetimes (0.4 s vs. 2.4 s) and calculating the
+  lengths and word counts of reviews (2.3 s vs. 16.8 s).
 
-- Grouping by strings is now on par with or faster than Pandas, e.g.
-  finding each lifter's best result takes 1.8 s vs. 2.7 s and
-  repeat sales of houses (three string keys) 3.2 s vs. 4.1 s.
+- Polars is around three times faster than Dataiter and six times faster
+  than Pandas, largely thanks to multi-threading. The exception is the
+  Cricsheet data, where Polars by default keeps the data read from small
+  files in 15,000 chunks, making writing CSV take 14.9 s. Calling
+  `rechunk` first avoids that, bringing the total to around 3 s.
 
-- Polars is around three times faster than Dataiter and five times
-  faster than Pandas, largely thanks to multi-threading. Polars is not
-  faster for the house sales, where its window function over three
-  string keys takes 7.0 s, and the PUMS households, where its type
-  inference fails unless it scans the whole file, making reading take
-  3.5 s.
-
-- Peak memory use of Dataiter is usually higher than of Pandas and
-  Polars, e.g. 15 GB vs. 7 GB (Pandas) and 10 GB (Polars) for the
-  trades data.
+- Peak memory use of Dataiter is usually higher than of Pandas and close
+  to that of Polars, e.g. 8.4 GB vs. 5.4 GB (Pandas) and 8.5 GB (Polars)
+  for the GHCN data.
