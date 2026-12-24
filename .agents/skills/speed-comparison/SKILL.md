@@ -26,8 +26,10 @@ You may reuse datasets listed there.
    check that the three agree. Use Polars' eager API, as lazy queries
    would defer all work to the final step and break the per-step timing.
 
-3. Run each library in a separate process, interleaved, three rounds,
-   one dataset at a time, and take each library's best total time.
+3. Run one dataset at a time: first read its files once to warm the OS
+   file cache, then do three rounds, interleaving the libraries and
+   starting a new process for every run. Take each library's best total
+   time.
 
 Finally, update the "Speed Comparison" section at the bottom of
 `README.md`: date, versions (Python, NumPy, PyArrow, Pandas, Polars),
